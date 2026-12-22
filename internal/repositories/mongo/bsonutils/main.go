@@ -113,44 +113,53 @@ func WithFieldToRemove(key string) OptsFunc {
 	}
 }
 
+// diveAndOverride replaces the value at the dotted key path (e.g.
+// "items.snapshot.product") with the result of cb. Arrays met along the path
+// are traversed element by element, so the key applies to every element.
+// Missing keys (e.g. omitted by `omitempty`) are skipped silently.
 func diveAndOverride[T any, K any](doc bson.D, key string, cb func(currValue T) (K, error)) error {
-	path := strings.Split(key, ".")
+	return diveAndOverridePath(doc, strings.Split(key, "."), cb)
+}
 
+func diveAndOverridePath[T any, K any](doc bson.D, path []string, cb func(currValue T) (K, error)) error {
 	for i, obj := range doc {
-		if len(path) > 1 && obj.Key == path[0] {
-			if subdoc, ok := obj.Value.(bson.D); ok {
-				return diveAndOverride(subdoc, strings.Join(path[1:], "."), cb)
-			}
+		if obj.Key != path[0] {
+			continue
 		}
 
-		if arr, ok := obj.Value.(bson.A); ok {
-			for j, v := range arr {
-				arrObj, isSubDoc := v.(bson.D)
-				if !isSubDoc {
-					continue
-				}
-				for k, subObj := range arrObj {
-					if subObj.Key == key {
-						newValue, err := cb(subObj.Value.(T))
-						if err != nil {
-							return err
-						}
-						doc[i].Value.(bson.A)[j].(bson.D)[k].Value = newValue
-					}
-				}
+		if len(path) == 1 {
+			if obj.Value == nil {
+				return nil
 			}
-		}
-
-		if obj.Key == key {
-			newValue, err := cb(obj.Value.(T))
+			curr, ok := obj.Value.(T)
+			if !ok {
+				return fmt.Errorf("%w: unexpected type %T for key %q", ErrInvalidBsonKey, obj.Value, obj.Key)
+			}
+			newValue, err := cb(curr)
 			if err != nil {
 				return err
 			}
 			doc[i].Value = newValue
 			return nil
 		}
+
+		return diveIntoValue(obj.Value, path[1:], cb)
 	}
-	return ErrInvalidBsonKey
+	return nil
+}
+
+func diveIntoValue[T any, K any](val any, path []string, cb func(currValue T) (K, error)) error {
+	switch v := val.(type) {
+	case bson.D:
+		return diveAndOverridePath(v, path, cb)
+	case bson.A:
+		for _, elem := range v {
+			if err := diveIntoValue(elem, path, cb); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
 }
 
 func (bu *BsonUtils) append(doc bson.D, e bson.E) bson.D {
