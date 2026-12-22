@@ -257,11 +257,7 @@ templ creationForm(title, postTo, submitStr string, close ...bool) {
 
 templ form(action, path string, attrs ...templ.Attributes) {
 	<form
-		if attrs != nil && attrs[0]["class"] != nil {
-			class={ attrs[0]["class"].(string) }
-		} else {
-			class="entry-container grid gap-4"
-		}
+		class={ formClass(attrs...) }
 		{ templ.Attributes{fmt.Sprintf("hx-%s", action): string(templ.SafeURL(path))}... }
 		hx-swap="outerHTML"
 		if attrs != nil {
@@ -346,6 +342,15 @@ func alpineJoin(prefixKey, suffixKey string) string {
 	pre := strings.ReplaceAll(prefixKey, "`", "")
 	suf := strings.ReplaceAll(suffixKey, "`", "")
 	return fmt.Sprintf("`%s-${%s}`", pre, suf)
+}
+
+func formClass(attrs ...templ.Attributes) string {
+	if len(attrs) > 0 && attrs[0] != nil {
+		if c, ok := attrs[0]["class"].(string); ok {
+			return c
+		}
+	}
+	return "entry-container grid gap-4"
 }
 
 func withoutClass(a templ.Attributes) templ.Attributes {

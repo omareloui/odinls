@@ -73,17 +73,19 @@ func (h *handler) EditUser(w http.ResponseWriter, r *http.Request) (templ.Compon
 
 	usr.ID = id
 
-	usr, err = h.app.UserService.UpdateUserByID(id, usr)
+	updated, err := h.app.UserService.UpdateUserByID(id, usr)
 	if err != nil {
+		opts := &views.EditUserOpts{WithCraftsmanInfo: usr.IsCraftsman()}
+
 		vfd := new(views.UserFormData)
 		h.fm.MapToForm(usr, err, vfd)
-		vcomp := views.EditUser(usr, vfd)
+		vcomp := views.EditUser(usr, vfd, opts)
 
 		cfd := new(views.UserFormData)
 		h.fm.MapToForm(usr, nil, cfd)
 		cfd.Email.Error = "Email or Username already exists, try another one"
 		cfd.Username.Error = "Email or Username already exists, try another one"
-		ccomp := views.EditUser(usr, cfd)
+		ccomp := views.EditUser(usr, cfd, opts)
 
 		return responder.Error(err,
 			responder.WithComponentIfValidationErr(vcomp),
@@ -91,8 +93,8 @@ func (h *handler) EditUser(w http.ResponseWriter, r *http.Request) (templ.Compon
 	}
 
 	claims := getClaims(r.Context())
-	if claims.ID == usr.ID {
-		cookiesPair, err := h.newCookiesPairFromUser(usr)
+	if claims.ID == updated.ID {
+		cookiesPair, err := h.newCookiesPairFromUser(updated)
 		if err != nil {
 			return responder.Error(err)
 		}
@@ -101,7 +103,7 @@ func (h *handler) EditUser(w http.ResponseWriter, r *http.Request) (templ.Compon
 		http.SetCookie(w, cookiesPair.Refresh)
 	}
 
-	comp := views.User(usr)
+	comp := views.User(updated)
 	return responder.OK(responder.WithComponent(comp))
 }
 
@@ -129,6 +131,6 @@ func (h *handler) UnsetCraftsman(w http.ResponseWriter, r *http.Request) (templ.
 }
 
 func (h *handler) GetCraftsmanForm(w http.ResponseWriter, r *http.Request) (templ.Component, error) {
-	comp := views.CraftsmanForm(&views.UserFormData{})
+	comp := views.CraftsmanForm(nil)
 	return responder.OK(responder.WithComponent(comp))
 }

@@ -15,10 +15,14 @@ type NameFormData struct {
 }
 
 type UserFormData struct {
-	Name       NameFormData
-	Email      formmap.FormInputData
-	Username   formmap.FormInputData
-	Role       formmap.FormInputData
+	Name      NameFormData
+	Email     formmap.FormInputData
+	Username  formmap.FormInputData
+	Role      formmap.FormInputData
+	Craftsman *CraftsmanFormData
+}
+
+type CraftsmanFormData struct {
 	HourlyRate formmap.FormInputData
 }
 
@@ -96,7 +100,7 @@ templ EditUser(user *user.User, data *UserFormData, opts ...*EditUserOpts) {
 		@input("Email", "email", "email", "e.g. contact@omareloui.com", "", data.Email)
 		@selectInput("Role", "role", "Select a role", "", getRolesMap(), data.Role)
 		if opts != nil && opts[0] != nil && opts[0].WithCraftsmanInfo {
-			@CraftsmanForm(data)
+			@CraftsmanForm(data.Craftsman)
 		} else {
 			<button
 				type="button"
@@ -116,8 +120,12 @@ templ UserOOB(user *user.User) {
 	</div>
 }
 
-templ CraftsmanForm(data *UserFormData) {
-	@input("Hourly Rate", "number", "hourly_rate", "e.g. 45", "", data.HourlyRate)
+templ CraftsmanForm(data *CraftsmanFormData) {
+	if data == nil {
+		@input("Hourly Rate", "number", "hourly_rate", "e.g. 45", "", formmap.FormInputData{})
+	} else {
+		@input("Hourly Rate", "number", "hourly_rate", "e.g. 45", "", data.HourlyRate)
+	}
 }
 
 func getRolesMap() map[string]string {
