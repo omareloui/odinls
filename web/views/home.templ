@@ -2,11 +2,67 @@ package views
 
 import "github.com/omareloui/odinls/internal/adapters/jwt"
 
+var homeTiles = []struct {
+	Href  templ.SafeURL
+	Title string
+	Desc  string
+}{
+	{"/orders", "Orders", "Commissions from first stitch to delivery."},
+	{"/products", "Products", "The collection, its variants and true cost."},
+	{"/clients", "Clients", "Patrons, their notes and contact details."},
+	{"/materials", "Materials", "Hides, hardware, thread and dye on hand."},
+	{"/suppliers", "Suppliers", "The tanneries and merchants we trust."},
+	{"/users", "Craftsmen", "The hands behind every piece."},
+}
+
 templ Homepage(accessClaims *jwtadapter.AccessClaims) {
 	@baseLayout(accessClaims, "Odin Leather Store") {
-		@container() {
-			<h1 class="text-2xl mb-2">Odin Leather Store</h1>
-			<p>This is the homepage</p>
+		if accessClaims == nil {
+			<section class="mx-auto max-w-3xl px-5 pt-20 pb-12 text-center md:pt-32">
+				<img src="/images/icons/logo.svg" alt="Odin" class="mx-auto size-28 md:size-36"/>
+				<p class="eyebrow mt-8">Handcrafted leather goods</p>
+				<h1 class="mt-4 font-display text-5xl font-semibold leading-[1.05] md:text-7xl">
+					Made slowly.
+					<br/>
+					<span class="italic text-cognac">Made to last.</span>
+				</h1>
+				<p class="mx-auto mt-6 max-w-xl text-walnut leading-relaxed">
+					Full-grain hides, hand-stitched seams and burnished edges — each piece cut,
+					shaped and finished by hand in our atelier.
+				</p>
+				<div class="mt-10 flex justify-center gap-3" hx-boost="true">
+					<a href="/login" class="btn btn-primary px-8">Enter the workshop</a>
+				</div>
+			</section>
+			<div class="mx-auto max-w-5xl px-5">
+				<div class="grid gap-px overflow-hidden rounded-sm border border-vellum bg-vellum sm:grid-cols-3">
+					@pillar("Full-grain", "Only the strongest layer of the hide, aged to a rich patina.")
+					@pillar("Saddle-stitched", "Two needles, waxed linen thread — seams that outlive machines.")
+					@pillar("Hand-finished", "Edges sanded, dyed and burnished by hand, layer after layer.")
+				</div>
+			</div>
+		} else {
+			@container() {
+				@pageHeader("The atelier", "Welcome back, "+accessClaims.Name.First)
+				<div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3" hx-boost="true">
+					for _, t := range homeTiles {
+						<a href={ t.Href } class="card stitch group block p-6 transition-shadow hover:shadow-lg">
+							<div class="relative z-10">
+								<h2 class="text-2xl group-hover:text-cognac transition-colors">{ t.Title }</h2>
+								<p class="mt-2 text-sm text-walnut">{ t.Desc }</p>
+								<p class="mt-5 text-xs uppercase tracking-[0.2em] text-brass group-hover:text-cognac transition-colors">Open →</p>
+							</div>
+						</a>
+					}
+				</div>
+			}
 		}
 	}
+}
+
+templ pillar(title, desc string) {
+	<div class="bg-linen p-6 md:p-8">
+		<h3 class="text-2xl">{ title }</h3>
+		<p class="mt-2 text-sm leading-relaxed text-walnut">{ desc }</p>
+	</div>
 }

@@ -2,14 +2,12 @@ package views
 
 import (
 	"fmt"
-	"time"
 	"strconv"
 
+	"github.com/omareloui/formmap"
 	"github.com/omareloui/odinls/internal/adapters/jwt"
 	"github.com/omareloui/odinls/internal/application/core/material"
 	"github.com/omareloui/odinls/internal/application/core/supplier"
-	"github.com/omareloui/formmap"
-	"strings"
 )
 
 type MaterialFormData struct {
@@ -28,8 +26,9 @@ type MaterialFormData struct {
 templ MaterialsPage(access *jwtadapter.AccessClaims, materials []material.Material, suppliers []supplier.Supplier, formdata *MaterialFormData) {
 	@baseLayout(access, "Materials | Odin LS") {
 		@container() {
+			@pageHeader("Hides, hardware & thread", "Materials")
 			@CreateMaterialForm(formdata, suppliers, true)
-			<h2 class="text-3xl font-bold mb-3">Materials</h2>
+			@sectionTitle("Inventory")
 			@materialsList(materials)
 		}
 	}
@@ -50,48 +49,71 @@ templ materialsList(materials []material.Material) {
 }
 
 templ Material(mat *material.Material) {
-	<div hx-target="this" class="entry-container">
-		<p>ID: { mat.ID }</p>
-		<p>Name: { mat.Name }</p>
+	<article hx-target="this" class="entry-container">
+		<div class="flex flex-wrap items-start justify-between gap-4">
+			<div>
+				if mat.Category != "" {
+					<p class="eyebrow">{ mat.Category.View() }</p>
+				}
+				<h3 class="text-2xl">{ mat.Name }</h3>
+				<p class="mono-id mt-0.5">{ mat.ID }</p>
+			</div>
+			<div class="flex items-center gap-3">
+				<div class="text-right">
+					<p class="figure">{ strconv.FormatFloat(mat.PricePerUnit, 'f', 2, 64) } <span class="text-sm font-sans font-normal text-walnut">EGP / { string(mat.Unit) }</span></p>
+				</div>
+				@editButton(fmt.Sprintf("/materials/%s/edit", mat.ID))
+			</div>
+		</div>
 		if mat.Description != "" {
-			<p>Description: { mat.Description }</p>
+			<p class="mt-3 text-sm leading-relaxed text-walnut">{ mat.Description }</p>
 		}
-		if mat.Category != "" {
-			<p>Category: { mat.Category.View() }</p>
-		}
-		<p>Unit: { string(mat.Unit) }</p>
-		<p>Price Per Unit: { strconv.FormatFloat(mat.PricePerUnit, 'f', 2, 64) }</p>
-		<p>Quantity On Hand: { strconv.FormatFloat(mat.QuantityOnHand, 'f', 2, 64) }</p>
-		if mat.ReorderLevel > 0 {
-			<p>Reorder Level: { strconv.FormatFloat(mat.ReorderLevel, 'f', 2, 64) }</p>
-		}
-		if mat.ReorderQuantity > 0 {
-			<p>Reorder Quantity: { strconv.FormatFloat(mat.ReorderQuantity, 'f', 2, 64) }</p>
-		}
-		if mat.Supplier != nil {
-			<p>Supplier: { mat.Supplier.Name }</p>
-		} else if mat.SupplierID != "" {
-			<p>Supplier ID: { mat.SupplierID }</p>
-		}
+		<dl class="mt-4 grid gap-4 grid-cols-2 sm:grid-cols-4">
+			@metaItem("On hand") {
+				<span class="tabular-nums">{ strconv.FormatFloat(mat.QuantityOnHand, 'f', 2, 64) } { string(mat.Unit) }</span>
+				if mat.ReorderLevel > 0 && mat.QuantityOnHand <= mat.ReorderLevel {
+					<span class="badge badge-danger ml-1">Low</span>
+				}
+			}
+			if mat.ReorderLevel > 0 {
+				@metaItem("Reorder at") {
+					<span class="tabular-nums">{ strconv.FormatFloat(mat.ReorderLevel, 'f', 2, 64) }</span>
+				}
+			}
+			if mat.ReorderQuantity > 0 {
+				@metaItem("Reorder qty") {
+					<span class="tabular-nums">{ strconv.FormatFloat(mat.ReorderQuantity, 'f', 2, 64) }</span>
+				}
+			}
+			if mat.Supplier != nil {
+				@metaItem("Supplier") {
+					{ mat.Supplier.Name }
+				}
+			} else if mat.SupplierID != "" {
+				@metaItem("Supplier") {
+					<span class="mono-id">{ mat.SupplierID }</span>
+				}
+			}
+			if !mat.LastPriceUpdate.IsZero() {
+				@metaItem("Price updated") {
+					{ mat.LastPriceUpdate.Format("2 Jan 2006") }
+				}
+			}
+		</dl>
 		if len(mat.Tags) > 0 {
-			<p>Tags: { strings.Join(mat.Tags, "; ") }</p>
+			<div class="mt-4 flex flex-wrap gap-1.5">
+				for _, t := range mat.Tags {
+					<span class="badge badge-neutral">{ t }</span>
+				}
+			</div>
 		}
-		if !mat.LastPriceUpdate.IsZero() {
-			<p>Last Price Update: { mat.LastPriceUpdate.Format(time.RFC1123) }</p>
-		}
-		<p>Created At: { mat.CreatedAt.Format(time.RFC1123) }</p>
-		<p>Updated At: { mat.UpdatedAt.Format(time.RFC1123) }</p>
-		<button
-			class="px-5 py-2.5 my-2 text-white bg-blue-700 hover:bg-blue-800 focus:outline-none focus:ring-4 focus:ring-blue-300 font-medium rounded-lg text-sm sm:w-auto text-center"
-			hx-get={ fmt.Sprintf("/materials/%s/edit", mat.ID) }
-			hx-swap="outerHTML"
-		>Edit</button>
-	</div>
+		@timestamps(mat.CreatedAt, mat.UpdatedAt)
+	</article>
 }
 
 templ EditMaterial(mat *material.Material, formdata *MaterialFormData, suppliers []supplier.Supplier) {
 	@form("put", fmt.Sprintf("/materials/%s", mat.ID), templ.Attributes{"hx-target": "this"}) {
-		<p>ID: { mat.ID }</p>
+		<p class="mono-id">Editing { mat.ID }</p>
 		@materialFormBody(mat, formdata, suppliers)
 		@editFormButtons(fmt.Sprintf("/materials/%s", mat.ID))
 	}
@@ -106,12 +128,14 @@ templ MaterialOOB(mat *material.Material) {
 templ materialFormBody(mat *material.Material, formdata *MaterialFormData, suppliers []supplier.Supplier) {
 	@input("Name", "text", "name", "e.g. Italian Vegetable Tanned Leather", mat.ID, formdata.Name)
 	@textarea("Description", "description", "Write a description for this material...", mat.ID, formdata.Description)
-	@selectInput("Category", "category", "Select a category", mat.ID, *getMaterialCategoriesMap(), formdata.Category)
-	@selectInput("Unit", "unit", "Select a unit", mat.ID, *getMaterialUnitsMap(), formdata.Unit)
-	@input("Price Per Unit", "number", "price_per_unit", "e.g. 50.00", mat.ID, formdata.PricePerUnit)
-	@input("Quantity On Hand", "number", "quantity_on_hand", "e.g. 100", mat.ID, formdata.QuantityOnHand)
-	@input("Reorder Level", "number", "reorder_level", "e.g. 10", mat.ID, formdata.ReorderLevel)
-	@input("Reorder Quantity", "number", "reorder_quantity", "e.g. 50", mat.ID, formdata.ReorderQuantity)
+	<div class="grid gap-4 sm:grid-cols-2">
+		@selectInput("Category", "category", "Select a category", mat.ID, *getMaterialCategoriesMap(), formdata.Category)
+		@selectInput("Unit", "unit", "Select a unit", mat.ID, *getMaterialUnitsMap(), formdata.Unit)
+		@input("Price Per Unit", "number", "price_per_unit", "e.g. 50.00", mat.ID, formdata.PricePerUnit)
+		@input("Quantity On Hand", "number", "quantity_on_hand", "e.g. 100", mat.ID, formdata.QuantityOnHand)
+		@input("Reorder Level", "number", "reorder_level", "e.g. 10", mat.ID, formdata.ReorderLevel)
+		@input("Reorder Quantity", "number", "reorder_quantity", "e.g. 50", mat.ID, formdata.ReorderQuantity)
+	</div>
 	@selectInput("Supplier", "supplier_id", "Select a supplier", mat.ID, getSuppliersMap(suppliers), formdata.SupplierID)
 	for i := range formdata.Tags {
 		@input("Tag", "text", "tags", "e.g. premium", mat.ID, formdata.Tags[i])

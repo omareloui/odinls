@@ -2,6 +2,20 @@ package views
 
 import "github.com/omareloui/odinls/internal/adapters/jwt"
 
+type navEntry struct {
+	Href  templ.SafeURL
+	Label string
+}
+
+var dashboardNav = []navEntry{
+	{"/orders", "Orders"},
+	{"/products", "Products"},
+	{"/clients", "Clients"},
+	{"/materials", "Materials"},
+	{"/suppliers", "Suppliers"},
+	{"/users", "Craftsmen & Users"},
+}
+
 templ baseLayout(accessClaims *jwtadapter.AccessClaims, pageTitle string) {
 	<!DOCTYPE html>
 	<html lang="en">
@@ -9,8 +23,10 @@ templ baseLayout(accessClaims *jwtadapter.AccessClaims, pageTitle string) {
 			<meta charset="utf-8"/>
 			<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 			<title>{ pageTitle }</title>
+			<link rel="preconnect" href="https://fonts.googleapis.com"/>
+			<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+			<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Inter:wght@400;500;600&display=swap"/>
 			<link rel="stylesheet" href="/styles/main.css"/>
-			<link rel="stylesheet" href="https://rsms.me/inter/inter.css"/>
 			<link rel="icon" type="image/x-svg" href="/images/favicon.svg"/>
 			<script src="/js/vendor/htmx.lib.js"></script>
 			<script src="/js/vendor/litepicker.lib.js"></script>
@@ -21,12 +37,19 @@ templ baseLayout(accessClaims *jwtadapter.AccessClaims, pageTitle string) {
 			<script defer src="/js/vendor/alpine.lib.js"></script>
 		</head>
 		<body>
-			@container() {
-				@navbar(accessClaims)
+			if accessClaims != nil {
+				<div class="md:flex" x-data="{ navOpen: false }">
+					@sidebar(accessClaims)
+					<main class="flex-1 min-w-0 py-8 md:py-12">
+						{ children... }
+					</main>
+				</div>
+			} else {
+				@publicHeader()
+				<main class="pb-16">
+					{ children... }
+				</main>
 			}
-			<div class="pb-5">
-				{ children... }
-			</div>
 			<script>
 				document.body.addEventListener("htmx:beforeSwap", function (ev) {
 					const status = ev.detail.xhr.status
@@ -45,35 +68,76 @@ templ baseLayout(accessClaims *jwtadapter.AccessClaims, pageTitle string) {
 	</html>
 }
 
-templ navbar(access *jwtadapter.AccessClaims) {
-	<nav class="flex gap-6 items-start my-4">
-		if access != nil {
-			<div class="text font-bold text-green-500">
-				<p>{ access.Name.FullName() }</p>
-			</div>
+templ wordmark(light bool) {
+	<a href="/" class="group flex items-center gap-3">
+		if light {
+			<img src="/images/icons/logo_white.svg" alt="" class="size-11 opacity-90 transition-opacity group-hover:opacity-100"/>
+		} else {
+			<img src="/images/icons/logo.svg" alt="" class="size-11"/>
 		}
-		<div hx-boost="true" class="flex gap-6 justify-between w-full">
-			<div class="flex gap-6 items-start">
-				@navlink("/")
-				if access!= nil {
-					@navlink("/users")
-					@navlink("/materials")
-					@navlink("/suppliers")
-					@navlink("/clients")
-					@navlink("/products")
-					@navlink("/orders")
-				}
-			</div>
-			<div class="flex gap-6 items-start">
-				if access== nil {
-					@navlink("/login")
-					@navlink("/register")
-				} else {
-					<button hx-post="/logout" class="text-sm font-bold text-blue-500 rounded-sm focus:ring focus:ring-blue-300 focus:outline-none">
-						/logout
-					</button>
-				}
-			</div>
+		<span class="leading-none">
+			<span
+				class={ "block font-display text-2xl font-semibold tracking-wide",
+					templ.KV("text-parchment", light), templ.KV("text-espresso", !light) }
+			>Odin</span>
+			<span class="eyebrow block mt-1 text-[0.6rem]">Leather Atelier</span>
+		</span>
+	</a>
+}
+
+templ sidebar(access *jwtadapter.AccessClaims) {
+	<!-- mobile top bar -->
+	<div class="md:hidden sticky top-0 z-30 flex items-center justify-between bg-espresso px-5 py-3 shadow-md">
+		@wordmark(true)
+		<button
+			type="button"
+			class="btn btn-ghost px-3 text-parchment hover:bg-white/10 hover:text-parchment"
+			aria-label="toggle navigation"
+			@click="navOpen = !navOpen"
+		>
+			<span x-text="navOpen ? 'Close' : 'Menu'"></span>
+		</button>
+	</div>
+	<aside
+		class="bg-espresso text-parchment md:sticky md:top-0 md:h-screen md:w-64 md:shrink-0 md:flex md:flex-col border-r border-brass/20"
+		:class="navOpen ? 'block' : 'hidden md:flex'"
+		x-data="{ path: window.location.pathname }"
+	>
+		<div class="hidden md:block px-6 pt-8 pb-6">
+			@wordmark(true)
 		</div>
-	</nav>
+		<div class="hidden md:block mx-6 h-px bg-gradient-to-r from-brass/60 to-transparent"></div>
+		<nav hx-boost="true" class="flex-1 py-6 grid content-start gap-0.5">
+			<p class="eyebrow px-5 mb-2 text-brass/80">Workshop</p>
+			for _, e := range dashboardNav {
+				<a
+					href={ e.Href }
+					class="nav-item"
+					:class={ "{ active: path.startsWith('" + string(e.Href) + "') }" }
+				>{ e.Label }</a>
+			}
+		</nav>
+		<div class="border-t border-brass/20 px-6 py-5">
+			<p class="eyebrow text-brass/80">Signed in as</p>
+			<p class="mt-1 font-display text-lg text-parchment">{ access.Name.FullName() }</p>
+			<button
+				hx-post="/logout"
+				class="mt-3 text-xs uppercase tracking-[0.2em] text-parchment/60 hover:text-brass transition-colors cursor-pointer"
+			>
+				Sign out
+			</button>
+		</div>
+	</aside>
+}
+
+templ publicHeader() {
+	<header class="border-b border-brass/25 bg-linen/70 backdrop-blur-sm">
+		<div class="mx-auto flex max-w-5xl items-center justify-between px-5 py-4">
+			@wordmark(false)
+			<nav hx-boost="true" class="flex items-center gap-2">
+				<a href="/login" class="btn btn-ghost">Sign in</a>
+				<a href="/register" class="btn btn-secondary">Register</a>
+			</nav>
+		</div>
+	</header>
 }

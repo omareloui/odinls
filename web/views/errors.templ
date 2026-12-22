@@ -8,10 +8,14 @@ import (
 
 templ ErrorPage(accessClaims *jwtadapter.AccessClaims, message string, status int) {
 	@baseLayout(accessClaims, "Error | Odin Leather Store") {
-		@container() {
-			<h1 class="text-2xl mb-2">Error</h1>
-			<p>Status: { strconv.Itoa(status) }</p>
-			<p>Message: { message }</p>
-		}
+		<section class="mx-auto max-w-xl px-5 pt-20 pb-12 text-center md:pt-28">
+			<p class="eyebrow">A loose thread</p>
+			<p class="mt-4 font-display text-8xl font-semibold text-cognac md:text-9xl tabular-nums">{ strconv.Itoa(status) }</p>
+			<div class="mx-auto my-6 h-px w-24 bg-brass/60"></div>
+			<p class="font-display text-2xl italic text-walnut">{ message }</p>
+			<div class="mt-10" hx-boost="true">
+				<a href="/" class="btn btn-secondary">Return home</a>
+			</div>
+		</section>
 	}
 }

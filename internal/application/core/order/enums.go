@@ -21,7 +21,7 @@ func (s StatusEnum) View() string {
 	v := map[StatusEnum]string{
 		StatusPendingConfirmation: "Pending Confirmation",
 		StatusConfirmed:           "Confirmed",
-		StatusInProgress:          "In_progress",
+		StatusInProgress:          "In Progress",
 		StatusPendingShipment:     "Pending Shipment",
 		StatusShipping:            "Shipping",
 		StatusCompleted:           "Completed",

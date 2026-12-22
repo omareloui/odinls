@@ -2,11 +2,10 @@ package views
 
 import (
 	"fmt"
-	"time"
 
+	"github.com/omareloui/formmap"
 	"github.com/omareloui/odinls/internal/adapters/jwt"
 	"github.com/omareloui/odinls/internal/application/core/client"
-	"github.com/omareloui/formmap"
 )
 
 type ClientFormData struct {
@@ -22,8 +21,9 @@ type ClientFormData struct {
 templ ClientsPage(access *jwtadapter.AccessClaims, clients []client.Client, formdata *ClientFormData) {
 	@baseLayout(access, "Clients | Odin LS") {
 		@container() {
+			@pageHeader("Patrons", "Clients")
 			@CreateClientForm(formdata, true)
-			<h2 class="text-3xl font-bold mb-3">Clients</h2>
+			@sectionTitle("All clients")
 			@clientsList(clients)
 		}
 	}
@@ -44,53 +44,55 @@ templ clientsList(clients []client.Client) {
 }
 
 templ Client(client *client.Client) {
-	<div hx-target="this" class="entry-container">
-		<p>ID: { client.ID }</p>
-		<p>Name: { client.Name }</p>
-		if client.WholesaleAsDefault {
-			<p>Sell as Wholesale by Default: <span class="font-bold">YES</span></p>
-		} else {
-			<p>Sell as Wholesale by Default: no</p>
-		}
+	<article hx-target="this" class="entry-container">
+		<div class="flex items-start justify-between gap-4">
+			<div>
+				<h3 class="text-2xl">{ client.Name }</h3>
+				<p class="mono-id mt-0.5">{ client.ID }</p>
+			</div>
+			<div class="flex items-center gap-2">
+				if client.WholesaleAsDefault {
+					<span class="badge badge-progress">Wholesale</span>
+				} else {
+					<span class="badge badge-neutral">Retail</span>
+				}
+				@editButton(fmt.Sprintf("/clients/%s/edit", client.ID))
+			</div>
+		</div>
 		if client.Notes != "" {
-			<p><span class="font-bold">Notes:</span> { client.Notes }</p>
+			<p class="mt-3 font-display text-lg italic text-walnut">“{ client.Notes }”</p>
 		}
-		<p>Created At: { client.CreatedAt.Format(time.RFC1123) }</p>
-		<p>Updated At: { client.UpdatedAt.Format(time.RFC1123) }</p>
 		if client.HasContactInfo() {
-			<h3 class="text-lg font-bold">Contact info</h3>
-			if client.ContactInfo.PhoneNumbers != nil {
-				for k,v := range client.ContactInfo.PhoneNumbers {
-					<p><span class="font-bold">Phone Number:</span> { k } :: { v }</p>
+			<dl class="mt-4 grid gap-4 sm:grid-cols-2">
+				for k, v := range client.ContactInfo.PhoneNumbers {
+					@metaItem("Phone · " + k) {
+						{ v }
+					}
 				}
-			}
-			if client.ContactInfo.Emails != nil {
-				for k,v := range client.ContactInfo.Emails {
-					<p><span class="font-bold">Email:</span> { k } :: { v }</p>
+				for k, v := range client.ContactInfo.Emails {
+					@metaItem("Email · " + k) {
+						{ v }
+					}
 				}
-			}
-			if client.ContactInfo.Links != nil {
-				for k,v := range client.ContactInfo.Links {
-					<p><span class="font-bold">Link:</span> { k } :: { v }</p>
+				for k, v := range client.ContactInfo.Links {
+					@metaItem("Link · " + k) {
+						<a class="link break-all" href={ templ.SafeURL(v) } target="_blank" rel="noopener">{ v }</a>
+					}
 				}
-			}
-			if client.ContactInfo.Locations != nil {
-				for k,v := range client.ContactInfo.Locations {
-					<p><span class="font-bold">Location:</span> { k } :: { v }</p>
+				for k, v := range client.ContactInfo.Locations {
+					@metaItem("Location · " + k) {
+						{ v }
+					}
 				}
-			}
+			</dl>
 		}
-		<button
-			class="px-5 py-2.5 my-2 text-white bg-blue-700 hover:bg-blue-800 focus:outline-none focus:ring-4 focus:ring-blue-300 font-medium rounded-lg text-sm sm:w-auto text-center"
-			hx-get={ fmt.Sprintf("/clients/%s/edit", client.ID) }
-			hx-swap="outerHTML"
-		>Edit</button>
-	</div>
+		@timestamps(client.CreatedAt, client.UpdatedAt)
+	</article>
 }
 
 templ EditClient(cli *client.Client, formdata *ClientFormData) {
 	@form("put", fmt.Sprintf("/clients/%s", cli.ID), templ.Attributes{"hx-target": "this"}) {
-		<p>ID: { cli.ID }</p>
+		<p class="mono-id">Editing { cli.ID }</p>
 		@clientFormBody(cli, formdata)
 		@editFormButtons(fmt.Sprintf("/clients/%s", cli.ID))
 	}
@@ -104,10 +106,12 @@ templ ClientOOB(cli *client.Client) {
 
 templ clientFormBody(cli *client.Client, formdata *ClientFormData) {
 	@input("Name", "text", "name", "e.g. John Doe", cli.ID, formdata.Name)
-	@input("Phone Number", "text", "phone", "e.g. +201000000000", cli.ID, formdata.Phone)
-	@input("Email", "email", "email", "e.g. johndoe@example.com", cli.ID, formdata.Email)
-	@input("Link", "url", "link", "e.g. https://fb.com/username", cli.ID, formdata.Link)
-	@input("Location", "text", "location", "Enter location to deliver to here...", cli.ID, formdata.Location)
+	<div class="grid gap-4 sm:grid-cols-2">
+		@input("Phone Number", "text", "phone", "e.g. +201000000000", cli.ID, formdata.Phone)
+		@input("Email", "email", "email", "e.g. johndoe@example.com", cli.ID, formdata.Email)
+		@input("Link", "url", "link", "e.g. https://fb.com/username", cli.ID, formdata.Link)
+		@input("Location", "text", "location", "Enter location to deliver to here...", cli.ID, formdata.Location)
+	</div>
 	@textarea("Notes", "notes", "Enter notes here...", cli.ID, formdata.Notes)
 	@checkbox("Wholesale by default", "wholesale_as_default", cli.ID, formdata.WholesaleAsDefault)
 }

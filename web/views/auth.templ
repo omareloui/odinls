@@ -17,14 +17,14 @@ type LoginFormData struct {
 
 templ Login(formdata *LoginFormData) {
 	@baseLayout(nil, "Login | Odin LS") {
-		@container() {
+		@authShell("Welcome back", "Sign in to the workshop") {
 			@LoginForm(formdata)
 		}
 	}
 }
 
 templ LoginForm(formdata *LoginFormData) {
-	@creationForm("Login", "/login", "Login") {
+	@authCard("/login", "Sign in") {
 		@input("Username or Email", "text", "email_or_username", "e.g. omareloui", "", formdata.Email)
 		@input("Password", "password", "password", "********", "", formdata.Password)
 	}
@@ -32,15 +32,15 @@ templ LoginForm(formdata *LoginFormData) {
 
 templ Register(formdata *RegisterFormData) {
 	@baseLayout(nil, "Register | Odin LS") {
-		@container() {
+		@authShell("Join the atelier", "Create your account") {
 			@RegisterForm(formdata)
 		}
 	}
 }
 
 templ RegisterForm(formdata *RegisterFormData) {
-	@creationForm("Register", "/register", "Register") {
-		<div class="grid grid-cols-2 gap-2">
+	@authCard("/register", "Create account") {
+		<div class="grid grid-cols-2 gap-4">
 			@input("First Name", "text", "first_name", "e.g. Omar", "", formdata.Name.First)
 			@input("Last Name", "text", "last_name", "e.g. Eloui", "", formdata.Name.Last)
 		</div>
@@ -49,4 +49,24 @@ templ RegisterForm(formdata *RegisterFormData) {
 		@input("Password", "password", "password", "********", "", formdata.Password)
 		@input("Confirm Password", "password", "cpassword", "********", "", formdata.ConfirmPassword)
 	}
+}
+
+templ authShell(eyebrow, title string) {
+	<div class="mx-auto w-full max-w-lg px-5 pt-12 md:pt-20">
+		<div class="mb-8 text-center">
+			<p class="eyebrow">{ eyebrow }</p>
+			<h1 class="page-title mt-2">{ title }</h1>
+			<div class="mx-auto mt-4 h-px w-24 bg-brass/60"></div>
+		</div>
+		{ children... }
+	</div>
+}
+
+templ authCard(postTo, submitStr string) {
+	<div class="card stitch px-6 py-8 md:px-10" hx-target="this">
+		@form("post", postTo, templ.Attributes{"class": "relative z-10 grid gap-4"}) {
+			{ children... }
+			<button type="submit" class="btn btn-primary mt-2 w-full py-3">{ submitStr }</button>
+		}
+	</div>
 }

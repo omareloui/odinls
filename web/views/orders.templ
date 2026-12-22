@@ -5,12 +5,12 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/omareloui/odinls/internal/adapters/jwt"
-	"github.com/omareloui/odinls/internal/application/core/order"
-	"strconv"
-	"github.com/omareloui/odinls/internal/application/core/client"
-	"github.com/omareloui/odinls/internal/application/core/product"
 	"github.com/omareloui/formmap"
+	"github.com/omareloui/odinls/internal/adapters/jwt"
+	"github.com/omareloui/odinls/internal/application/core/client"
+	"github.com/omareloui/odinls/internal/application/core/order"
+	"github.com/omareloui/odinls/internal/application/core/product"
+	"strconv"
 )
 
 type OrderFormData struct {
@@ -66,9 +66,10 @@ func NewDefaultOrderFormData() *OrderFormData {
 templ OrdersPage(claims *jwtadapter.AccessClaims, prods []product.Product, clients []client.Client, ords []order.Order) {
 	@baseLayout(claims, "Orders | Odin LS") {
 		@container() {
+			@pageHeader("Commissions", "Orders")
 			@CreateOrderForm(&order.Order{}, prods, clients,
 				NewDefaultOrderFormData(), true)
-			<h2 class="text-3xl font-bold mb-3">Orders</h2>
+			@sectionTitle("Order book")
 			@ordersList(ords)
 		}
 	}
@@ -82,22 +83,26 @@ templ CreateOrderForm(ord *order.Order, prods []product.Product, clients []clien
 
 templ EditOrder(ord *order.Order, prods []product.Product, clients []client.Client, formdata *OrderFormData) {
 	@form("put", fmt.Sprintf("/orders/%s", ord.ID), templ.Attributes{"hx-target": "this"}) {
-		<p>ID: { ord.ID }</p>
+		<p class="mono-id">Editing { ord.ID }</p>
 		@orderFormBody(ord, prods, clients, formdata)
 		@editFormButtons(fmt.Sprintf("/orders/%s", ord.ID))
 	}
 }
 
 templ orderFormBody(ord *order.Order, prods []product.Product, clients []client.Client, formdata *OrderFormData) {
-	@selectInput("Client", "client_id", "Select a client", ord.ID, getClientsMap(clients), formdata.ClientID)
-	@selectInput("Status", "status", "Select a status", ord.ID, getOrderStatusesMap(), formdata.Status)
-	@dateInput("Issuance Date", "issuance_date", ord.ID, formdata.Timeline.IssuanceDate)
-	@dateInput("Due Date", "due_date", ord.ID, formdata.Timeline.DueDate)
-	@dateInput("Deadline", "deadline", ord.ID, formdata.Timeline.Deadline)
+	<div class="grid gap-4 sm:grid-cols-2">
+		@selectInput("Client", "client_id", "Select a client", ord.ID, getClientsMap(clients), formdata.ClientID)
+		@selectInput("Status", "status", "Select a status", ord.ID, getOrderStatusesMap(), formdata.Status)
+	</div>
+	<div class="grid gap-4 sm:grid-cols-3">
+		@dateInput("Issuance Date", "issuance_date", ord.ID, formdata.Timeline.IssuanceDate)
+		@dateInput("Due Date", "due_date", ord.ID, formdata.Timeline.DueDate)
+		@dateInput("Deadline", "deadline", ord.ID, formdata.Timeline.Deadline)
+	</div>
 	@textarea("Note", "note", "Write a note for this order...", ord.ID, formdata.Note)
 	// TODO: make sure to include non-sensitive fields in the products
 	<div
-		class="grid gap-2"
+		class="grid gap-6 mt-2"
 		x-data={ fmt.Sprintf(`{
 			products: %s,
 			productsOptions() { return this.products.map(p => ({value: p.id,view: p.name})) },
@@ -127,35 +132,38 @@ templ orderFormBody(ord *order.Order, prods []product.Product, clients []client.
 		toJSON(getPriceAddonsKindOptions()),
 		toJSON(PriceAddonFormData{})) }
 	>
-		<div class="grid gap-2">
+		<div class="grid gap-3">
+			<p class="eyebrow">Items</p>
 			<template x-for="(item, idx) in items">
 				@orderItemFormBody()
 			</template>
 			<button
 				type="button"
-				class="px-5 py-2.5 mt-4 mb-6 text-white bg-blue-400 hover:bg-blue-500 focus:outline-none focus:ring-4 focus:ring-blue-300 font-medium rounded-lg text text-center place-self-center w-fit"
+				class="btn btn-secondary w-fit"
 				@click="addNewItem"
-			>Add Item</button>
+			>+ Add item</button>
 		</div>
-		<div
-			class="grid gap-2"
-		>
+		<div class="grid gap-3">
+			<p class="eyebrow">Fees, taxes & discounts</p>
 			<template x-for="(price_addon, idx) in priceAddons">
 				@orderPriceAddonFormBody()
 			</template>
 			<button
 				type="button"
-				class="px-5 py-2.5 mt-4 mb-6 text-white bg-blue-400 hover:bg-blue-500 focus:outline-none focus:ring-4 focus:ring-blue-300 font-medium rounded-lg text text-center place-self-center w-fit"
+				class="btn btn-secondary w-fit"
 				@click="addNewPriceAddon"
-			>Add Price Addon</button>
+			>+ Add price addon</button>
 		</div>
-		<p class="self-center justify-self-center mt-5">Subtotal: <span class="font-bold" x-text="`E£${subtotal}`"></span></p>
+		<div class="flex items-baseline justify-between border-t border-b border-brass/40 py-4">
+			<span class="eyebrow">Subtotal</span>
+			<span class="figure text-3xl" x-text="`E£ ${subtotal}`"></span>
+		</div>
 	</div>
 }
 
 templ orderItemFormBody() {
 	<div
-		class="grid gap-2"
+		class="subsection grid gap-4"
 		x-data="{
 			get variantsOptions() {
 				const found = this.products.find(x => x.id === this.item.product_id.value);
@@ -170,38 +178,44 @@ templ orderItemFormBody() {
 			},
 		}"
 	>
-		<h2 class="text-lg my-2">Item #<span class="font-bold" x-text="idx + 1"></span></h2>
+		<div class="flex items-center justify-between">
+			<h3 class="text-xl">Item <span class="text-brass" x-text="'№ ' + (idx + 1)"></span></h3>
+			<button
+				type="button"
+				@click="rmItem(idx)"
+				x-show="!hideRemoveBtn"
+				class="btn btn-danger px-3 py-1 text-xs"
+			>Remove</button>
+		</div>
 		<input type="hidden" :name="`item_id-${idx}`" :value="item.id.value"/>
 		@alpineSelect("Product", "`item_product-${idx}`", "Select a product...", "item.rand", "productsOptions", "item.product_id")
-		<div class="grid gap-5 grid-cols-8">
-			@alpineSelect("Variant", "`item_variant-${idx}`", "Select a variant...", "item.rand", "variantsOptions", "item.variant_id", "col-span-5")
-			@alpineMoneyInput("Custom Price", "`item_custom_price-${idx}`", "item.rand", "item.custom_price", "col-span-2")
-			<p class="self-center justify-self-center mt-5">Price: <span class="font-bold" x-text="`E£${variantPrice}`"></span></p>
+		<div class="grid gap-4 sm:grid-cols-6">
+			@alpineSelect("Variant", "`item_variant-${idx}`", "Select a variant...", "item.rand", "variantsOptions", "item.variant_id", "sm:col-span-3")
+			@alpineMoneyInput("Custom Price", "`item_custom_price-${idx}`", "item.rand", "item.custom_price", "sm:col-span-2")
+			@alpineInput("Quantity", "number", "`item_quantity-${idx}`", "e.g. 2", "item.rand", "item.quantity")
 		</div>
-		@alpineInput("Quantity", "number", "`item_quantity-${idx}`", "e.g. 2", "item.rand", "item.quantity")
-		<p class="self-center justify-self-center">Total: <span class="font-bold" x-text="`E£${itemTotal}`"></span></p>
-		<button
-			type="button"
-			@click="rmItem(idx)"
-			x-show="!hideRemoveBtn"
-			class="px-5 py-2.5 text-white bg-red-500 hover:bg-red-600 focus:outline-none focus:ring-4 focus:ring-blue-300 font-medium rounded-lg text-sm w-full text-center"
-		>Remove Item</button>
+		<div class="flex justify-end gap-6 text-sm text-walnut">
+			<p>Unit price <span class="ml-1 font-medium tabular-nums text-espresso" x-text="`E£ ${variantPrice}`"></span></p>
+			<p>Line total <span class="ml-1 font-display text-lg font-semibold tabular-nums text-espresso" x-text="`E£ ${itemTotal}`"></span></p>
+		</div>
 	</div>
 }
 
 templ orderPriceAddonFormBody() {
-	<div class="grid gap-2">
-		<h2 class="text-lg my-2">Price Addon #<span class="font-bold" x-text="idx + 1"></span></h2>
+	<div class="subsection grid gap-4">
+		<div class="flex items-center justify-between">
+			<h3 class="text-xl">Addon <span class="text-brass" x-text="'№ ' + (idx + 1)"></span></h3>
+			<button
+				type="button"
+				@click="rmPriceAddon(idx)"
+				class="btn btn-danger px-3 py-1 text-xs"
+			>Remove</button>
+		</div>
 		<div class="grid grid-cols-3 gap-4">
 			@alpineMoneyInput("Amount", "`addon_amount-${idx}`", "price_addon.rand", "price_addon.amount", "col-span-2")
 			@alpineSelect("Kind", "`addon_kind-${idx}`", "Select kind...", "price_addon.rand", "priceAddonsKinds", "price_addon.kind", "self-end")
 		</div>
 		@alpineCheckbox("The amount is a percentage", "`addon_is_percentage-${idx}`", "price_addon.rand", "price_addon.is_percentage")
-		<button
-			type="button"
-			@click="rmPriceAddon(idx)"
-			class="px-5 py-2.5 text-white bg-red-500 hover:bg-red-600 focus:outline-none focus:ring-4 focus:ring-blue-300 font-medium rounded-lg text-sm w-full text-center"
-		>Remove Addon</button>
 	</div>
 }
 
@@ -214,26 +228,65 @@ templ ordersList(ords []order.Order) {
 }
 
 templ Order(ord *order.Order) {
-	<div hx-target="this" class="entry-container">
-		<p>ID: { ord.ID }</p>
-		<!-- for _, crafmanId := range ord.CraftsmenIDs { -->
-		<!-- 	<p>CraftsmanID: { crafmanId }</p> -->
-		<!-- } -->
-		<p>Ref: { ord.RefView() }</p>
-		<p>Subtotal: { strconv.FormatFloat(ord.Subtotal(), 'f', 2, 64) }</p>
-		<p>Created At: { ord.CreatedAt.Format(time.RFC1123) }</p>
-		<p>Updated At: { ord.UpdatedAt.Format(time.RFC1123) }</p>
-		<h3 class="text-lg font-bold">Items ({ strconv.Itoa(len(ord.Items)) })</h3>
-		for i, item := range ord.Items {
-			<h4 class="text font-bold">Item #{ strconv.Itoa(i + 1) }</h4>
-			<p>ID: { item.ID }</p>
+	<article hx-target="this" class="entry-container">
+		<div class="flex flex-wrap items-start justify-between gap-4">
+			<div>
+				<p class="eyebrow">Order { ord.RefView() }</p>
+				<h3 class="text-2xl">
+					if ord.Client != nil {
+						{ ord.Client.Name }
+					} else if ord.CustomerName != "" {
+						{ ord.CustomerName }
+					} else {
+						Unnamed client
+					}
+				</h3>
+				<p class="mono-id mt-0.5">{ ord.ID }</p>
+			</div>
+			<div class="flex items-center gap-2">
+				<span class={ "badge", orderStatusTone(ord.Status) }>{ ord.Status.View() }</span>
+				@editButton(fmt.Sprintf("/orders/%s/edit", ord.ID))
+			</div>
+		</div>
+		if len(ord.Items) > 0 {
+			<ul class="mt-4 divide-y divide-vellum border-y border-vellum">
+				for _, item := range ord.Items {
+					<li class="flex items-center justify-between gap-4 py-2.5 text-sm">
+						<div>
+							<span class="text-espresso">{ item.Snapshot.ProductName }</span>
+							if item.Snapshot.VariantName != "" {
+								<span class="text-walnut">· { item.Snapshot.VariantName }</span>
+							}
+							<span class="ml-1 text-walnut/70 tabular-nums">× { strconv.Itoa(int(item.Quantity)) }</span>
+						</div>
+						if item.Progress != "" {
+							<span class="badge badge-neutral">{ item.Progress.View() }</span>
+						}
+					</li>
+				}
+			</ul>
 		}
-		<button
-			class="px-5 py-2.5 my-2 text-white bg-blue-700 hover:bg-blue-800 focus:outline-none focus:ring-4 focus:ring-blue-300 font-medium rounded-lg text-sm sm:w-auto text-center"
-			hx-get={ fmt.Sprintf("/orders/%s/edit", ord.ID) }
-			hx-swap="outerHTML"
-		>Edit</button>
-	</div>
+		<div class="mt-4 flex flex-wrap items-end justify-between gap-4">
+			<dl class="flex flex-wrap gap-6">
+				@metaItem("Issued") {
+					{ ord.Timeline.IssuanceDate.Format("2 Jan 2006") }
+				}
+				if !ord.Timeline.DueDate.IsZero() {
+					@metaItem("Due") {
+						{ ord.Timeline.DueDate.Format("2 Jan 2006") }
+					}
+				}
+			</dl>
+			<div class="text-right">
+				<p class="meta-label">Subtotal</p>
+				<p class="figure text-3xl">E£ { strconv.FormatFloat(ord.Subtotal(), 'f', 2, 64) }</p>
+			</div>
+		</div>
+		if ord.Note != "" {
+			<p class="mt-3 font-display text-lg italic text-walnut">“{ ord.Note }”</p>
+		}
+		@timestamps(ord.CreatedAt, ord.UpdatedAt)
+	</article>
 }
 
 templ OrderOOB(ord *order.Order) {
@@ -266,4 +319,17 @@ func getPriceAddonsKindOptions() []SelectOptions {
 		m[i] = SelectOptions{Value: string(enum), View: enum.View()}
 	}
 	return m
+}
+
+func orderStatusTone(s order.StatusEnum) string {
+	switch s {
+	case order.StatusCompleted:
+		return "badge-success"
+	case order.StatusCanceled, order.StatusExpired:
+		return "badge-danger"
+	case order.StatusPendingConfirmation:
+		return "badge-neutral"
+	default:
+		return "badge-progress"
+	}
 }

@@ -2,12 +2,11 @@ package views
 
 import (
 	"fmt"
-	"time"
 	"strconv"
 
+	"github.com/omareloui/formmap"
 	"github.com/omareloui/odinls/internal/adapters/jwt"
 	"github.com/omareloui/odinls/internal/application/core/user"
-	"github.com/omareloui/formmap"
 )
 
 type NameFormData struct {
@@ -30,7 +29,7 @@ type EditUserOpts struct {
 templ UserPage(accessClaims *jwtadapter.AccessClaims, users []user.User) {
 	@baseLayout(accessClaims, "Users | Odin LS") {
 		@container() {
-			<h2 class="text-3xl font-bold mb-3">Users</h2>
+			@pageHeader("The workshop", "Craftsmen & Users")
 			@usersList(users)
 		}
 	}
@@ -45,39 +44,51 @@ templ usersList(users []user.User) {
 }
 
 templ User(user *user.User) {
-	<div hx-target="this" class="entry-container">
-		<p>ID: { user.ID }</p>
-		<p>Name: { user.Name.First } { user.Name.Last }</p>
-		<p>Username: { user.Username }</p>
-		<p>Email: { user.Email }</p>
-		<p>Role: { user.Role.String() }</p>
-		if user.Craftsman != nil {
-			<p>Hourly Rate: { strconv.FormatFloat(user.Craftsman.HourlyRate, 'f', -1, 64) }EGP</p>
-		}
-		<p>Created At: { user.CreatedAt.Format(time.RFC1123) }</p>
-		<p>Updated At: { user.UpdatedAt.Format(time.RFC1123) }</p>
-		<div>
+	<article hx-target="this" class="entry-container">
+		<div class="flex flex-wrap items-start justify-between gap-4">
+			<div>
+				<h3 class="text-2xl">{ user.Name.First } { user.Name.Last }</h3>
+				<p class="meta">{ "@" + user.Username }</p>
+			</div>
+			<div class="flex flex-wrap items-center gap-2">
+				<span class="badge badge-neutral">{ user.Role.View() }</span>
+				if user.IsCraftsman() {
+					<span class="badge badge-progress">Craftsman</span>
+				}
+			</div>
+		</div>
+		<dl class="mt-4 grid gap-4 sm:grid-cols-3">
+			@metaItem("Email") {
+				{ user.Email }
+			}
+			if user.Craftsman != nil {
+				@metaItem("Hourly rate") {
+					<span class="tabular-nums">{ strconv.FormatFloat(user.Craftsman.HourlyRate, 'f', -1, 64) } EGP</span>
+				}
+			}
+			@metaItem("ID") {
+				<span class="mono-id">{ user.ID }</span>
+			}
+		</dl>
+		<div class="mt-4 flex flex-wrap gap-2">
+			@editButton(fmt.Sprintf("/users/%s/edit", user.ID))
 			if user.IsCraftsman() {
 				<button
-					class="px-5 py-2.5 my-2 mr-3 text-white bg-pink-500 hover:bg-pink-600 focus:outline-none focus:ring-4 focus:ring-pink-300 font-medium rounded-lg text-sm sm:w-auto text-center"
+					class="btn btn-danger px-4 py-1.5 text-xs uppercase tracking-[0.15em]"
 					hx-patch={ fmt.Sprintf("/users/%s/unset-craftsman", user.ID) }
 					hx-confirm="Are you sure you want to unset this user as craftsman?"
 					hx-swap="outerHTML"
 				>Unset Craftsman</button>
 			}
-			<button
-				class="px-5 py-2.5 my-2 text-white bg-blue-700 hover:bg-blue-800 focus:outline-none focus:ring-4 focus:ring-blue-300 font-medium rounded-lg text-sm sm:w-auto text-center"
-				hx-get={ fmt.Sprintf("/users/%s/edit", user.ID) }
-				hx-swap="outerHTML"
-			>Edit</button>
 		</div>
-	</div>
+		@timestamps(user.CreatedAt, user.UpdatedAt)
+	</article>
 }
 
 templ EditUser(user *user.User, data *UserFormData, opts ...*EditUserOpts) {
 	@form("put", fmt.Sprintf("/users/%s", user.ID), templ.Attributes{"hx-target": "this"}) {
-		<p>ID: { user.ID }</p>
-		<div class="grid grid-cols-2 gap-2">
+		<p class="mono-id">Editing { user.ID }</p>
+		<div class="grid grid-cols-2 gap-4">
 			@input("First Name", "text", "first_name", "e.g. Omar", "", data.Name.First)
 			@input("Last Name", "text", "last_name", "e.g. Eloui", "", data.Name.Last)
 		</div>
@@ -89,7 +100,7 @@ templ EditUser(user *user.User, data *UserFormData, opts ...*EditUserOpts) {
 		} else {
 			<button
 				type="button"
-				class="px-5 py-2.5 mt-4 mb-6 text-white bg-blue-400 hover:bg-blue-500 focus:outline-none focus:ring-4 focus:ring-blue-300 font-medium rounded-lg text text-center place-self-center w-fit"
+				class="btn btn-secondary w-fit"
 				hx-get="/users/craftsman-form"
 				hx-target="this"
 				hx-swap="outerHTML"

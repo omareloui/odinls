@@ -2,6 +2,7 @@ package views
 
 import "fmt"
 import "strings"
+import "time"
 import "github.com/omareloui/formmap"
 
 type SelectOptions struct {
@@ -124,7 +125,7 @@ templ checkbox(label, name, idSuffix string, data formmap.FormInputData) {
 		} else {
 			<input id={ join(name, idSuffix) } type="checkbox" name={ name }/>
 		}
-		<label for={ join(name, idSuffix) } class="cursor-pointer">{ label }</label>
+		<label for={ join(name, idSuffix) } class="cursor-pointer text-sm text-espresso">{ label }</label>
 	</div>
 }
 
@@ -136,7 +137,7 @@ templ alpineCheckbox(label, nameKey, idSuffix, dataKey string) {
 			type="checkbox"
 			x-model={ dataKey + ".value" }
 		/>
-		<label :for={ alpineJoin(nameKey, idSuffix) } class="cursor-pointer">{ label }</label>
+		<label :for={ alpineJoin(nameKey, idSuffix) } class="cursor-pointer text-sm text-espresso">{ label }</label>
 	</div>
 }
 
@@ -215,50 +216,56 @@ templ alipneErrMessage(msgKey string) {
 templ creationForm(title, postTo, submitStr string, close ...bool) {
 	<div
 		x-data={ fmt.Sprintf("{open: %v, toggle() {this.open = !this.open}}", close == nil || !close[0]) }
-		class="px-6 py-3 mb-6 bg-gray-100 rounded-lg"
+		class="card stitch mb-10 px-6 py-5 md:px-8"
 		hx-target="this"
 	>
 		<div
-			class="flex flex-column justify-between items-center"
+			class="relative z-10 flex justify-between items-center gap-4 cursor-pointer select-none"
 			@click="toggle"
 		>
-			<h2 class="text-xl font-bold">{ title }</h2>
+			<div>
+				<p class="eyebrow">New entry</p>
+				<h2 class="text-2xl md:text-3xl">{ title }</h2>
+			</div>
 			<button
 				x-show="!open"
-				class="form-visibility-button bg-gray-300"
+				class="form-visibility-button border border-brass/60 text-cognac hover:bg-vellum"
 				aria-label="expand form"
 				type="button"
 			>
-				@downIcon("20px")
+				@downIcon("14px", &templ.Attributes{"class": "fill-cognac"})
 			</button>
 			<button
 				x-show="open"
-				class="form-visibility-button bg-red-500 text-white"
+				class="form-visibility-button bg-espresso hover:bg-oxblood"
 				aria-label="collapse form"
 				type="button"
 			>
-				@closeIcon("15px")
+				@closeIcon("12px")
 			</button>
 		</div>
-		@form("post", postTo, templ.Attributes{"x-show": "open", "x-collapse.duration.1000ms": true}) {
+		@form("post", postTo, templ.Attributes{"x-show": "open", "x-collapse.duration.600ms": true, "class": "relative z-10 grid gap-4 pt-6 mt-5 border-t border-vellum"}) {
 			{ children... }
-			<button
-				type="submit"
-				class="text-white bg-blue-700 hover:bg-blue-800 focus:outline-none focus:ring-4 focus:ring-blue-300 font-medium rounded-lg text-lg w-full sm:w-auto px-5 py-2.5 text-center"
-			>
-				{ submitStr }
-			</button>
+			<div class="pt-2">
+				<button type="submit" class="btn btn-primary w-full sm:w-auto px-8">
+					{ submitStr }
+				</button>
+			</div>
 		}
 	</div>
 }
 
 templ form(action, path string, attrs ...templ.Attributes) {
 	<form
-		class="grid gap-2 entry-container"
+		if attrs != nil && attrs[0]["class"] != nil {
+			class={ attrs[0]["class"].(string) }
+		} else {
+			class="entry-container grid gap-4"
+		}
 		{ templ.Attributes{fmt.Sprintf("hx-%s", action): string(templ.SafeURL(path))}... }
 		hx-swap="outerHTML"
 		if attrs != nil {
-			{ attrs[0]... }
+			{ withoutClass(attrs[0])... }
 		}
 	>
 		{ children... }
@@ -266,16 +273,13 @@ templ form(action, path string, attrs ...templ.Attributes) {
 }
 
 templ editFormButtons(entryGetUrl string) {
-	<div class="flex gap-2 mt-2">
-		<button
-			type="submit"
-			class="text-white bg-blue-700 hover:bg-blue-800 focus:outline-none focus:ring-4 focus:ring-blue-300 font-medium rounded-lg text-sm px-5 py-2.5 text-center grow"
-		>
-			Update
+	<div class="flex gap-3 mt-2 pt-4 border-t border-vellum">
+		<button type="submit" class="btn btn-primary grow">
+			Save changes
 		</button>
 		<button
 			type="button"
-			class="text-white bg-red-500 hover:bg-red-600 focus:outline-none focus:ring-4 focus:ring-red-200 font-medium rounded-lg text-sm px-5 py-2.5 text-center w-1/6"
+			class="btn btn-ghost"
 			hx-get={ string(templ.SafeURL(entryGetUrl)) }
 			hx-trigger="click, keyup[key === 'Escape'] from:body"
 		>Cancel</button>
@@ -283,24 +287,73 @@ templ editFormButtons(entryGetUrl string) {
 }
 
 templ container() {
-	<div class="md:max-w-screen-md px-5 mx-auto max-w-full">
+	<div class="mx-auto w-full max-w-5xl px-5 md:px-10">
 		{ children... }
 	</div>
 }
 
-templ link(href templ.SafeURL, text string) {
-	<a href={ href } class="text font-bold text-blue-500 rounded-sm focus:ring focus:ring-blue-300 focus:outline-none">
-		{ text }
-	</a>
+templ narrowContainer() {
+	<div class="mx-auto w-full max-w-md px-5">
+		{ children... }
+	</div>
 }
 
-// TODO(research): update the hx values to SafeURL?
-templ navlink(href templ.SafeURL) {
-	<a href={ href } class="text-sm font-bold text-blue-500 rounded-sm focus:ring focus:ring-blue-300 focus:outline-none">{ string(href) }</a>
+templ pageHeader(eyebrow, title string) {
+	<header class="mb-8">
+		<p class="eyebrow">{ eyebrow }</p>
+		<h1 class="page-title mt-1">{ title }</h1>
+		<hr class="rule mt-4"/>
+	</header>
+}
+
+templ sectionTitle(title string) {
+	<div class="flex items-baseline gap-4 mb-5">
+		<h2 class="text-3xl">{ title }</h2>
+		<div class="h-px flex-1 bg-gradient-to-r from-brass/50 to-transparent"></div>
+	</div>
+}
+
+// metaItem renders a small label/value pair used inside entry cards.
+templ metaItem(label string) {
+	<div>
+		<dt class="meta-label">{ label }</dt>
+		<dd class="mt-0.5 text-sm text-espresso">{ children... }
+</dd>
+	</div>
+}
+
+templ timestamps(created, updated time.Time) {
+	<p class="mt-4 pt-3 border-t border-vellum text-xs text-walnut/70">
+		Added { created.Format("2 Jan 2006") } · Updated { updated.Format("2 Jan 2006, 15:04") }
+	</p>
+}
+
+templ editButton(url string) {
+	<button
+		class="btn btn-secondary px-4 py-1.5 text-xs uppercase tracking-[0.15em]"
+		hx-get={ url }
+		hx-swap="outerHTML"
+	>Edit</button>
+}
+
+templ link(href templ.SafeURL, text string) {
+	<a href={ href } class="link">
+		{ text }
+	</a>
 }
 
 func alpineJoin(prefixKey, suffixKey string) string {
 	pre := strings.ReplaceAll(prefixKey, "`", "")
 	suf := strings.ReplaceAll(suffixKey, "`", "")
 	return fmt.Sprintf("`%s-${%s}`", pre, suf)
+}
+
+func withoutClass(a templ.Attributes) templ.Attributes {
+	out := templ.Attributes{}
+	for k, v := range a {
+		if k != "class" {
+			out[k] = v
+		}
+	}
+	return out
 }

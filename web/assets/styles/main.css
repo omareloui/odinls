@@ -1,34 +1,192 @@
 @import "tailwindcss" source("../../views");
 
-.no-entries:empty:before {
-  content: "No entries yet!";
-  @apply text-gray-400 italic;
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Cormorant Garamond", ui-serif, Georgia, serif;
+
+  --color-parchment: #f6f1e8;
+  --color-linen: #fbf8f2;
+  --color-vellum: #ede4d3;
+  --color-espresso: #2b1d14;
+  --color-walnut: #5a4031;
+  --color-cognac: #8b4a23;
+  --color-cognac-dark: #6e3818;
+  --color-brass: #b08d57;
+  --color-brass-light: #d9c39b;
+  --color-oxblood: #7a1f1f;
+  --color-olive: #5e6b3a;
 }
 
-.entry-container {
-  @apply py-5 px-8 bg-gray-50 rounded-lg;
+@layer base {
+  html {
+    -webkit-font-smoothing: antialiased;
+  }
+
+  body {
+    @apply bg-parchment text-espresso font-sans min-h-screen;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .22 0 0 0 0 .12 0 0 0 .05 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+
+  h1,
+  h2,
+  h3 {
+    @apply font-display font-semibold tracking-tight text-espresso lining-nums;
+  }
+
+  /* Cormorant defaults to old-style figures; prices/refs read better lining */
+  .font-display {
+    @apply lining-nums;
+  }
+
+  ::selection {
+    @apply bg-brass-light text-espresso;
+  }
+
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-brass;
+  }
 }
 
-.input-label {
-  @apply mb-1 block text-sm font-medium text-gray-900;
-}
+@layer components {
+  /* ---------- typography ---------- */
+  .eyebrow {
+    @apply text-[0.7rem] font-medium uppercase tracking-[0.25em] text-brass;
+  }
 
-.input-field {
-  @apply bg-gray-50 border-2 border-gray-300 text-gray-900 text-sm rounded-lg focus:border-blue-300 block w-full p-2.5 focus:outline-none h-11;
-}
+  .page-title {
+    @apply font-display text-4xl md:text-5xl font-semibold text-espresso leading-tight;
+  }
 
-textarea.input-field {
-  @apply h-32;
-}
+  .rule {
+    @apply h-px w-full bg-gradient-to-r from-brass/70 via-brass/30 to-transparent border-0;
+  }
 
-.form-visibility-button {
-  @apply rounded-full grid place-items-center;
+  .meta {
+    @apply text-sm text-walnut;
+  }
 
-  --size: 40px;
-  width: var(--size);
-  height: var(--size);
-}
+  .meta-label {
+    @apply text-[0.7rem] uppercase tracking-[0.18em] text-walnut/70;
+  }
 
-.form-error-message {
-  @apply flex gap-1 text-red-400 mt-1 ml-2 items-center text-sm;
+  .mono-id {
+    @apply font-mono text-[0.7rem] text-walnut/60;
+  }
+
+  .figure {
+    @apply font-display text-2xl font-semibold lining-nums tabular-nums text-espresso;
+  }
+
+  /* ---------- surfaces ---------- */
+  .card,
+  .entry-container {
+    @apply relative bg-linen border border-vellum rounded-sm shadow-[0_1px_2px_rgba(43,29,20,0.04),0_8px_24px_-12px_rgba(43,29,20,0.18)];
+  }
+
+  /* dashed "stitch" line inset inside a card, like hand-stitched leather */
+  .stitch::after {
+    content: "";
+    @apply pointer-events-none absolute inset-1.5 rounded-[1px] border border-dashed border-brass/40;
+  }
+
+  .entry-container {
+    @apply py-5 px-6 md:px-8;
+  }
+
+  .no-entries:empty:before {
+    content: "Nothing here yet.";
+    @apply font-display text-xl italic text-walnut/60;
+  }
+
+  /* ---------- buttons ---------- */
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-sm px-5 py-2.5 text-sm font-medium tracking-wide transition-colors duration-200 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed;
+  }
+
+  .btn-primary {
+    @apply bg-cognac text-linen shadow-sm hover:bg-cognac-dark;
+  }
+
+  .btn-secondary {
+    @apply border border-brass/60 bg-transparent text-cognac hover:bg-vellum/60 hover:border-brass;
+  }
+
+  .btn-ghost {
+    @apply bg-transparent text-walnut hover:bg-vellum/70 hover:text-espresso;
+  }
+
+  .btn-danger {
+    @apply border border-oxblood/40 bg-transparent text-oxblood hover:bg-oxblood hover:text-linen;
+  }
+
+  .link {
+    @apply font-medium text-cognac underline decoration-brass/40 underline-offset-4 hover:decoration-brass transition-colors;
+  }
+
+  /* ---------- badges ---------- */
+  .badge {
+    @apply inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[0.7rem] font-medium uppercase tracking-[0.12em];
+  }
+
+  .badge-neutral {
+    @apply border-brass/50 bg-vellum/50 text-walnut;
+  }
+
+  .badge-progress {
+    @apply border-cognac/40 bg-cognac/10 text-cognac;
+  }
+
+  .badge-success {
+    @apply border-olive/40 bg-olive/10 text-olive;
+  }
+
+  .badge-danger {
+    @apply border-oxblood/40 bg-oxblood/10 text-oxblood;
+  }
+
+  /* ---------- forms ---------- */
+  .input-label {
+    @apply mb-1.5 block text-[0.7rem] font-medium uppercase tracking-[0.18em] text-walnut;
+  }
+
+  .input-field {
+    @apply block w-full h-11 rounded-sm border border-vellum bg-parchment/60 px-3 text-sm text-espresso placeholder:text-walnut/40 transition-colors focus:border-brass focus:bg-linen focus:outline-none focus:ring-2 focus:ring-brass/20;
+  }
+
+  textarea.input-field {
+    @apply h-32 py-2.5;
+  }
+
+  select.input-field {
+    @apply pr-8;
+  }
+
+  input[type="checkbox"] {
+    @apply size-4 accent-cognac align-middle mr-1.5;
+  }
+
+  .form-visibility-button {
+    @apply rounded-full grid place-items-center transition-colors;
+
+    --size: 36px;
+    width: var(--size);
+    height: var(--size);
+  }
+
+  .form-error-message {
+    @apply flex gap-1 text-oxblood mt-1.5 items-center text-xs;
+  }
+
+  .subsection {
+    @apply relative rounded-sm border border-vellum bg-parchment/50 p-4 md:p-5;
+  }
+
+  /* ---------- navigation ---------- */
+  .nav-item {
+    @apply flex items-center gap-3 border-l-2 border-transparent py-2 pl-4 pr-3 text-sm tracking-wide text-parchment/70 transition-colors hover:text-parchment hover:border-brass/50;
+  }
+
+  .nav-item.active {
+    @apply border-brass text-parchment bg-white/5;
+  }
 }
