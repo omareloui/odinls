@@ -255,6 +255,9 @@ func PopulateAggregationByID[T any](ctx context.Context, coll *mongo.Collection,
 	if err != nil {
 		return nil, err
 	}
+	if len(docs) == 0 {
+		return nil, errs.ErrDocumentNotFound
+	}
 
 	return &docs[0], nil
 }

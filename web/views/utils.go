@@ -29,3 +29,20 @@ type alpineInputData struct {
 func toAlpineInput(d formmap.FormInputData) alpineInputData {
 	return alpineInputData{Value: d.Value, Error: d.Error}
 }
+
+// alpineBoolData is alpineInputData for checkboxes: Alpine's x-model needs a
+// real boolean, as the string "false" is truthy.
+type alpineBoolData struct {
+	Value bool   `json:"value"`
+	Error string `json:"error"`
+}
+
+func toAlpineBool(d formmap.FormInputData) alpineBoolData {
+	return alpineBoolData{Value: isChecked(d.Value), Error: d.Error}
+}
+
+// isChecked reports whether a form value means a ticked checkbox: "on" when
+// it comes from a submitted form, "true" when mapped from a model.
+func isChecked(v string) bool {
+	return v == "on" || v == "true"
+}

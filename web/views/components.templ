@@ -120,7 +120,7 @@ templ alpineTextarea(label, nameKey, placeholder, idSuffixKey, dataKey string) {
 
 templ checkbox(label, name, idSuffix string, data formmap.FormInputData) {
 	<div>
-		if data.Value == "on" {
+		if isChecked(data.Value) {
 			<input id={ join(name, idSuffix) } type="checkbox" name={ name } checked/>
 		} else {
 			<input id={ join(name, idSuffix) } type="checkbox" name={ name }/>

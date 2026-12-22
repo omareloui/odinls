@@ -21,10 +21,16 @@ type Application struct {
 	UserService     user.UserService
 }
 
-func NewApplication(repo repository.Repository, validator interfaces.Validator, sanitizer interfaces.Sanitizer) *Application {
+func NewApplication(
+	repo repository.Repository,
+	validator interfaces.Validator,
+	sanitizer interfaces.Sanitizer,
+	storage interfaces.Storage,
+	imageProcessor interfaces.ImageProcessor,
+) *Application {
 	counterService := counter.NewCounterService(repo)
 
-	productService := product.NewProductService(repo, validator, sanitizer, counterService)
+	productService := product.NewProductService(repo, validator, sanitizer, counterService, storage, imageProcessor)
 
 	return &Application{
 		ClientService:   client.NewClientService(repo, validator, sanitizer),

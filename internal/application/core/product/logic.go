@@ -14,14 +14,25 @@ type productService struct {
 	validator      interfaces.Validator
 	sanitizer      interfaces.Sanitizer
 	counterService counter.CounterService
+	storage        interfaces.Storage
+	imageProcessor interfaces.ImageProcessor
 }
 
-func NewProductService(repo ProductRepository, validator interfaces.Validator, sanitizer interfaces.Sanitizer, counterService counter.CounterService) *productService {
+func NewProductService(
+	repo ProductRepository,
+	validator interfaces.Validator,
+	sanitizer interfaces.Sanitizer,
+	counterService counter.CounterService,
+	storage interfaces.Storage,
+	imageProcessor interfaces.ImageProcessor,
+) *productService {
 	return &productService{
 		repo:           repo,
 		validator:      validator,
 		sanitizer:      sanitizer,
 		counterService: counterService,
+		storage:        storage,
+		imageProcessor: imageProcessor,
 	}
 }
 
@@ -68,7 +79,14 @@ func (s *productService) CreateProduct(claims *jwtadapter.AccessClaims, prod *Pr
 		return nil, errs.ErrSanitizer
 	}
 
+	prod.Slug = normalizeSlug(prod.Slug, prod.Name)
+
 	if err := s.validator.Validate(prod); err != nil {
+		return nil, err
+	}
+
+	prod.Slug, err = uniqueSlug(prod.Slug, func(c string) (bool, error) { return s.repo.SlugTaken(c, "") })
+	if err != nil {
 		return nil, err
 	}
 
@@ -78,6 +96,8 @@ func (s *productService) CreateProduct(claims *jwtadapter.AccessClaims, prod *Pr
 	}
 
 	prod.Number = num
+	prod.SlugHistory = nil
+	prod.Images = nil
 
 	fillVariantsDefaults(prod)
 
@@ -94,14 +114,29 @@ func (s *productService) UpdateProductByID(claims *jwtadapter.AccessClaims, id s
 		return nil, errs.ErrSanitizer
 	}
 
-	if err := s.validator.Validate(uprod); err != nil {
-		return nil, err
-	}
-
 	prod, err := s.repo.GetProductByID(id)
 	if err != nil {
 		return nil, err
 	}
+
+	// An empty slug keeps the current one rather than regenerating it, so
+	// links don't change on every save.
+	if uprod.Slug == "" {
+		uprod.Slug = prod.Slug
+	}
+	uprod.Slug = normalizeSlug(uprod.Slug, uprod.Name)
+
+	if err := s.validator.Validate(uprod); err != nil {
+		return nil, err
+	}
+
+	if uprod.Slug != prod.Slug {
+		uprod.Slug, err = uniqueSlug(uprod.Slug, func(c string) (bool, error) { return s.repo.SlugTaken(c, id) })
+		if err != nil {
+			return nil, err
+		}
+	}
+	uprod.SlugHistory = nextSlugHistory(prod.SlugHistory, prod.Slug, uprod.Slug)
 
 	if prod.Category != uprod.Category {
 		newnum, err := s.counterService.AddOneToProduct(claims, uprod.Category.Code())
@@ -115,6 +150,13 @@ func (s *productService) UpdateProductByID(claims *jwtadapter.AccessClaims, id s
 
 	uprod.ID = id
 	uprod.CreatedAt = prod.CreatedAt
+	// Images are managed by the image methods; the form never carries them.
+	uprod.Images = prod.Images
+	for i := range uprod.Variants {
+		if v, ok := prod.VariantByID(uprod.Variants[i].ID); ok {
+			uprod.Variants[i].Images = v.Images
+		}
+	}
 
 	fillVariantsDefaults(uprod)
 
@@ -132,12 +174,41 @@ func (s *productService) UpdateProductByID(claims *jwtadapter.AccessClaims, id s
 	return s.repo.UpdateProductByID(id, uprod, options...)
 }
 
-// fillVariantsDefaults sets each variant's product SKU and, when a price is
-// left empty, its estimated price.
+// normalizeSlug slugifies slug, falling back to the name, then to "product"
+// when neither has any ASCII letters or digits.
+func normalizeSlug(slug, name string) string {
+	if s := Slugify(slug); s != "" {
+		return s
+	}
+	if s := Slugify(name); s != "" {
+		return s
+	}
+	return "product"
+}
+
+// nextSlugHistory returns history after a slug change from oldSlug to
+// newSlug: the old slug is kept (so its links still resolve) and the new one
+// is dropped (it's current again).
+func nextSlugHistory(history []string, oldSlug, newSlug string) []string {
+	if oldSlug == newSlug {
+		return history
+	}
+	out := slices.DeleteFunc(slices.Clone(history), func(s string) bool { return s == newSlug })
+	if oldSlug != "" && !slices.Contains(out, oldSlug) {
+		out = append(out, oldSlug)
+	}
+	return out
+}
+
+// fillVariantsDefaults sets each variant's product SKU, stock mode and, when
+// a price is left empty, its estimated price.
 func fillVariantsDefaults(prod *Product) {
 	for i := range prod.Variants {
 		v := &prod.Variants[i]
 		v.ProductSKU = prod.SKU()
+		if v.StockMode == "" {
+			v.StockMode = MadeToOrder
+		}
 		if v.Price == 0 {
 			// TODO: populate the used materials to set the price
 			v.Price = v.EstPrice()

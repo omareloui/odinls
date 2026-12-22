@@ -41,6 +41,8 @@ services:
       - default
     profiles:
       - prod
+    volumes:
+      - uploads:/app/uploads
 
   odinls-dev:
     container_name: odinls-dev
@@ -62,6 +64,7 @@ services:
         condition: service_healthy
     volumes:
       - ./logs:/usr/src/logs
+      - uploads:/usr/src/uploads
     develop:
       watch:
         - action: rebuild
@@ -95,3 +98,4 @@ networks:
   default:
 volumes:
   db:
+  uploads:

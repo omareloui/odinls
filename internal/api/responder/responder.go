@@ -213,6 +213,17 @@ func Error(err error, opts ...responseOptsFunc) (templ.Component, error) {
 		return unprocessableEntity(_opts)
 	}
 
+	if errors.Is(err, errs.ErrFileTooLarge) {
+		populateComponentIfErrorIs(_opts, err, errs.ErrFileTooLarge)
+		preRespond(_opts)
+		return _opts.component, errs.NewRespError(http.StatusRequestEntityTooLarge, _opts.message)
+	}
+
+	if errors.Is(err, errs.ErrInvalidImage) {
+		populateComponentIfErrorIs(_opts, err, errs.ErrInvalidImage)
+		return unprocessableEntity(_opts)
+	}
+
 	if errors.Is(err, errs.ErrDocumentAlreadyExists) {
 		populateComponentIfErrorIs(_opts, err, errs.ErrDocumentAlreadyExists)
 		return conflict(_opts)

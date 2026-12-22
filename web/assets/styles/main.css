@@ -18,6 +18,10 @@
 }
 
 @layer base {
+  [x-cloak] {
+    display: none !important;
+  }
+
   html {
     -webkit-font-smoothing: antialiased;
   }

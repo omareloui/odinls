@@ -12,10 +12,14 @@ import (
 )
 
 type ProductFormData struct {
-	Name        formmap.FormInputData
-	Description formmap.FormInputData
-	Category    formmap.FormInputData
-	Variants    []ProductVariantFormData
+	Name           formmap.FormInputData
+	Description    formmap.FormInputData
+	Category       formmap.FormInputData
+	Slug           formmap.FormInputData
+	Published      formmap.FormInputData
+	Featured       formmap.FormInputData
+	DepositPercent formmap.FormInputData
+	Variants       []ProductVariantFormData
 }
 
 type ProductVariantFormData struct {
@@ -26,6 +30,9 @@ type ProductVariantFormData struct {
 	Price          formmap.FormInputData   `json:"price"`
 	WholesalePrice formmap.FormInputData   `json:"wholesale_price"`
 	TimeToCraft    formmap.FormInputData   `json:"time_to_craft"`
+	Hidden         formmap.FormInputData   `json:"hidden"`
+	StockMode      formmap.FormInputData   `json:"stock_mode"`
+	StockQty       formmap.FormInputData   `json:"stock_qty"`
 	MaterialUsage  []MaterialUsageFormData `json:"material_usage"`
 }
 
@@ -63,9 +70,23 @@ templ productFormBody(prod *product.Product, formdata *ProductFormData, material
 	@input("Name", "text", "name", "e.g. Minimalist Wallet", prod.ID, formdata.Name)
 	@textarea("Description", "description", "Write a description for this product...", prod.ID, formdata.Description)
 	@selectInput("Category", "category", "Select a category", prod.ID, *getProductCategoriesMap(), formdata.Category)
+	<div class="subsection grid gap-4">
+		<p class="eyebrow">Storefront</p>
+		<div class="grid gap-4 sm:grid-cols-3">
+			<div class="sm:col-span-2">
+				@input("Slug", "text", "slug", "Generated from the name when empty", prod.ID, formdata.Slug)
+			</div>
+			@input("Deposit %", "number", "deposit_percent", "0 = no deposit", prod.ID, formdata.DepositPercent)
+		</div>
+		<div class="flex flex-wrap gap-6">
+			@checkbox("Published (shown in the shop)", "published", prod.ID, formdata.Published)
+			@checkbox("Featured (shown on the landing page)", "featured", prod.ID, formdata.Featured)
+		</div>
+	</div>
 	<div
 		x-data={ fmt.Sprintf(`{
 				hourlyRate: %f,
+				stockModes: %s,
 				materials: %s,
 				materialCategories: %s,
 				variants: %s.map((v) => {
@@ -121,6 +142,7 @@ templ productFormBody(prod *product.Product, formdata *ProductFormData, material
 				get hideRemoveBtn() {return this.variants.length < 2}
 			}`,
 			hourlyRate,
+			toJSON(getStockModeOptions()),
 			toJSON(getMaterialsForJS(materials)),
 			toJSON(getMaterialCategoriesForJS()),
 			toJSON(formdata.Variants),
@@ -225,6 +247,15 @@ templ productVariantFormBody() {
 			</template>
 		</div>
 		@alpineInput("Time to Craft (in minutes)", "number", "`variant_time_to_craft-${idx}`", "e.g. 120", "variant.rand", "variant.time_to_craft")
+		<div class="grid gap-4 sm:grid-cols-3 items-end">
+			@alpineSelect("Stock", "`variant_stock_mode-${idx}`", "Select a stock mode", "variant.rand", "stockModes", "variant.stock_mode")
+			<div x-show="variant.stock_mode.value === 'IN_STOCK'">
+				@alpineInput("Quantity in stock", "number", "`variant_stock_qty-${idx}`", "e.g. 3", "variant.rand", "variant.stock_qty")
+			</div>
+			<div class="pb-3">
+				@alpineCheckbox("Hidden from the shop", "`variant_hidden-${idx}`", "variant.rand", "variant.hidden")
+			</div>
+		</div>
 		<div class="grid grid-cols-3 divide-x divide-vellum rounded-sm border border-vellum bg-linen text-center">
 			<div class="p-3">
 				<p class="meta-label">Materials</p>
@@ -264,9 +295,26 @@ templ Product(prod *product.Product, hourlyRate float64) {
 			</div>
 			@editButton(DashPath("products", prod.ID, "edit"))
 		</div>
+		<div class="mt-3 flex flex-wrap items-center gap-2 text-xs">
+			if prod.Published {
+				<span class="badge badge-success">Published</span>
+			} else {
+				<span class="badge badge-neutral">Draft</span>
+			}
+			if prod.Featured {
+				<span class="badge badge-progress">Featured</span>
+			}
+			if prod.DepositPercent > 0 {
+				<span class="badge badge-neutral">{ strconv.FormatFloat(prod.DepositPercent, 'f', -1, 64) }% deposit</span>
+			}
+			if prod.Slug != "" {
+				<span class="mono-id">/products/{ prod.Slug }</span>
+			}
+		</div>
 		if prod.Description != "" {
 			<p class="mt-3 max-w-2xl text-sm leading-relaxed text-walnut">{ prod.Description }</p>
 		}
+		@ProductImages(prod, false, "")
 		<p class="eyebrow mt-6 mb-3">{ strconv.Itoa(len(prod.Variants)) } variant(s)</p>
 		<div class="grid gap-4">
 			for _, variant := range prod.Variants {
@@ -275,6 +323,20 @@ templ Product(prod *product.Product, hourlyRate float64) {
 						<div>
 							<h4 class="font-display text-2xl font-semibold">{ variant.Name }</h4>
 							<p class="mono-id">{ variant.SKU() }</p>
+							<div class="mt-1 flex flex-wrap gap-2 text-xs">
+								if variant.Hidden {
+									<span class="badge badge-danger">Hidden</span>
+								}
+								if variant.StockMode == product.InStock {
+									if variant.StockQty > 0 {
+										<span class="badge badge-success">{ strconv.Itoa(variant.StockQty) } in stock</span>
+									} else {
+										<span class="badge badge-danger">Out of stock</span>
+									}
+								} else {
+									<span class="badge badge-neutral">Made to order</span>
+								}
+							</div>
 						</div>
 						<div class="flex gap-6 text-right">
 							<div>
@@ -344,10 +406,19 @@ templ ProductOOB(prod *product.Product, hourlyRate float64) {
 	</div>
 }
 
+func getStockModeOptions() []SelectOptions {
+	modes := product.StockModesEnums()
+	out := make([]SelectOptions, len(modes))
+	for i, m := range modes {
+		out[i] = SelectOptions{Value: string(m), View: m.View()}
+	}
+	return out
+}
+
 func getProductCategoriesMap() *map[string]string {
 	m := make(map[string]string)
 	for _, cat := range product.CategoriesEnums() {
-		m[cat.Code()] = string(cat)
+		m[string(cat)] = cat.View()
 	}
 	return &m
 }

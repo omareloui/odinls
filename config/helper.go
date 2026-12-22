@@ -14,6 +14,13 @@ func getEnvironmentValue(key string) string {
 	return v
 }
 
+func getEnvironmentValueWithDefault(key, dflt string) string {
+	if v := os.Getenv(key); v != "" {
+		return v
+	}
+	return dflt
+}
+
 func getEnvironmentInt(key string) int {
 	envStr := getEnvironmentValue(key)
 	prasedInt, err := strconv.Atoi(envStr)

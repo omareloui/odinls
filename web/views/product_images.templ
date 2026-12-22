@@ -1,0 +1,164 @@
+package views
+
+import (
+	"fmt"
+	"slices"
+	"strconv"
+
+	"github.com/omareloui/odinls/internal/application/core/product"
+)
+
+// ProductImages is the image manager on a product card: upload, alt text,
+// variant assignment, reordering and deletion. open expands the manager (it
+// stays open after an action); errMsg is shown above the upload form when the
+// last action failed.
+templ ProductImages(prod *product.Product, open bool, errMsg string) {
+	<section
+		id={ productImagesID(prod.ID) }
+		class="mt-6"
+		x-data={ fmt.Sprintf("{ open: %t }", open) }
+	>
+		<div class="flex items-center justify-between gap-4">
+			<p class="eyebrow">{ strconv.Itoa(len(prod.Images)) } image(s)</p>
+			<button type="button" class="btn btn-ghost px-3 py-1 text-xs" @click="open = !open" x-text="open ? 'Done' : 'Manage images'"></button>
+		</div>
+		if len(prod.Images) > 0 {
+			<ul class="mt-3 flex flex-wrap gap-3" x-show="!open">
+				for _, img := range prod.SortedImages() {
+					<li>
+						<img
+							src={ img.URL(product.ImageThumb) }
+							alt={ img.Alt }
+							loading="lazy"
+							class="h-20 w-20 rounded-sm border border-vellum object-cover"
+						/>
+					</li>
+				}
+			</ul>
+		}
+		<div x-show="open" x-cloak class="mt-3 grid gap-4">
+			@errorMessage(errMsg)
+			<form
+				hx-post={ DashPath("products", prod.ID, "images") }
+				hx-encoding="multipart/form-data"
+				hx-target={ "#" + productImagesID(prod.ID) }
+				hx-swap="outerHTML"
+				hx-disabled-elt="find button"
+				class="grid gap-3 rounded-sm border border-dashed border-brass/50 p-4 sm:grid-cols-[1fr_1fr_auto] sm:items-end"
+			>
+				<div>
+					<label class="input-label" for={ "images-" + prod.ID }>Photos (JPEG, PNG or WebP)</label>
+					<input
+						id={ "images-" + prod.ID }
+						type="file"
+						name="images"
+						accept="image/jpeg,image/png,image/webp"
+						multiple
+						required
+						class="input-field"
+					/>
+				</div>
+				<div>
+					<label class="input-label" for={ "image-alt-" + prod.ID }>Alt text</label>
+					<input id={ "image-alt-" + prod.ID } type="text" name="alt" maxlength="255" placeholder="e.g. Black wallet, open" class="input-field"/>
+				</div>
+				<button type="submit" class="btn btn-primary h-11">
+					Upload
+				</button>
+			</form>
+			if len(prod.Images) == 0 {
+				<p class="font-display text-lg italic text-walnut/60">No images yet.</p>
+			}
+			if len(prod.Images) > 1 {
+				<p class="text-xs text-walnut/70">Drag the photos by their thumbnail to reorder them. The first one is the cover.</p>
+			}
+			<ul
+				id={ productImagesListID(prod.ID) }
+				class="grid gap-3"
+				hx-put={ DashPath("products", prod.ID, "images", "order") }
+				hx-trigger="reorder"
+				hx-include={ "#" + productImagesListID(prod.ID) + " input[name='image']" }
+				hx-target={ "#" + productImagesID(prod.ID) }
+				hx-swap="outerHTML"
+				x-init="Sortable.create($el, {
+					handle: '[data-drag-handle]',
+					animation: 150,
+					ghostClass: 'opacity-40',
+					onEnd: (e) => { if (e.oldIndex !== e.newIndex) htmx.trigger($el, 'reorder') },
+				})"
+			>
+				for i, img := range prod.SortedImages() {
+					@productImageRow(prod, img, i == 0)
+				}
+			</ul>
+		</div>
+	</section>
+}
+
+templ productImageRow(prod *product.Product, img product.Image, first bool) {
+	<li class="grid gap-3 rounded-sm border border-vellum bg-linen p-3 sm:grid-cols-[auto_1fr]">
+		<input type="hidden" name="image" value={ img.ID }/>
+		<div class="flex flex-col items-center gap-2">
+			<div data-drag-handle class="cursor-grab active:cursor-grabbing touch-none" title="Drag to reorder">
+				<img
+					src={ img.URL(product.ImageThumb) }
+					alt={ img.Alt }
+					loading="lazy"
+					draggable="false"
+					class="h-28 w-28 rounded-sm border border-vellum object-cover select-none"
+				/>
+			</div>
+			<a href={ templ.SafeURL(img.URL(product.ImageLarge)) } target="_blank" rel="noopener" class="link text-xs">Full size</a>
+			if first {
+				<span class="badge badge-progress text-xs">Cover</span>
+			}
+		</div>
+		<form
+			hx-put={ DashPath("products", prod.ID, "images", img.ID) }
+			hx-target={ "#" + productImagesID(prod.ID) }
+			hx-swap="outerHTML"
+			class="grid gap-3"
+		>
+			<div>
+				<label class="input-label" for={ "image-alt-" + img.ID }>Alt text</label>
+				<input id={ "image-alt-" + img.ID } type="text" name="alt" maxlength="255" value={ img.Alt } class="input-field"/>
+			</div>
+			if len(prod.Variants) > 1 {
+				<fieldset>
+					<legend class="input-label">Use for variants (none = all)</legend>
+					<div class="flex flex-wrap gap-4">
+						for _, v := range prod.Variants {
+							<label class="flex items-center gap-2 text-sm text-espresso">
+								<input type="checkbox" name="variant" value={ v.ID } checked?={ variantHasImage(v, img.ID) }/>
+								{ v.Name }
+							</label>
+						}
+					</div>
+				</fieldset>
+			}
+			<div class="flex flex-wrap gap-2">
+				<button type="submit" class="btn btn-secondary px-4 py-1.5 text-xs">Save</button>
+				<button
+					type="button"
+					class="btn btn-danger px-4 py-1.5 text-xs"
+					hx-delete={ DashPath("products", prod.ID, "images", img.ID) }
+					hx-target={ "#" + productImagesID(prod.ID) }
+					hx-swap="outerHTML"
+					hx-confirm="Delete this image?"
+				>Delete</button>
+			</div>
+		</form>
+	</li>
+}
+
+func productImagesID(productID string) string {
+	return "product-images-" + productID
+}
+
+func productImagesListID(productID string) string {
+	return "product-images-list-" + productID
+}
+
+func variantHasImage(v product.Variant, imageID string) bool {
+	return slices.ContainsFunc(v.Images, func(img product.Image) bool { return img.ID == imageID })
+}

@@ -1,6 +1,10 @@
 package views
 
-import "encoding/json"
+import (
+	"encoding/json"
+
+	"github.com/omareloui/odinls/internal/application/core/product"
+)
 
 // The Alpine-driven forms read `field.value` / `field.error`, but
 // formmap.FormInputData marshals as `Value` / `Error`. These MarshalJSON
@@ -11,6 +15,10 @@ func (v ProductVariantFormData) MarshalJSON() ([]byte, error) {
 	if usage == nil {
 		usage = []MaterialUsageFormData{}
 	}
+	stockMode := toAlpineInput(v.StockMode)
+	if stockMode.Value == "" {
+		stockMode.Value = string(product.MadeToOrder)
+	}
 	return json.Marshal(struct {
 		ID             alpineInputData         `json:"id"`
 		Suffix         alpineInputData         `json:"suffix"`
@@ -19,6 +27,9 @@ func (v ProductVariantFormData) MarshalJSON() ([]byte, error) {
 		Price          alpineInputData         `json:"price"`
 		WholesalePrice alpineInputData         `json:"wholesale_price"`
 		TimeToCraft    alpineInputData         `json:"time_to_craft"`
+		Hidden         alpineBoolData          `json:"hidden"`
+		StockMode      alpineInputData         `json:"stock_mode"`
+		StockQty       alpineInputData         `json:"stock_qty"`
 		MaterialUsage  []MaterialUsageFormData `json:"material_usage"`
 	}{
 		ID:             toAlpineInput(v.ID),
@@ -28,6 +39,9 @@ func (v ProductVariantFormData) MarshalJSON() ([]byte, error) {
 		Price:          toAlpineInput(v.Price),
 		WholesalePrice: toAlpineInput(v.WholesalePrice),
 		TimeToCraft:    toAlpineInput(v.TimeToCraft),
+		Hidden:         toAlpineBool(v.Hidden),
+		StockMode:      stockMode,
+		StockQty:       toAlpineInput(v.StockQty),
 		MaterialUsage:  usage,
 	})
 }

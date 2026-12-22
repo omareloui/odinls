@@ -2,6 +2,7 @@ package router
 
 import (
 	"fmt"
+	"io/fs"
 	"net/http"
 
 	"github.com/omareloui/odinls/internal/api/handler"
@@ -13,7 +14,10 @@ type Router interface {
 	http.Handler
 }
 
-func New(h handler.Handler) Router {
+// UploadsPrefix is the URL path uploaded files are served under.
+const UploadsPrefix = "/uploads"
+
+func New(h handler.Handler, uploadDir string) Router {
 	mux := http.NewServeMux()
 
 	mux.Handle("GET /{$}", handlePub(h.GetHomepage))
@@ -56,6 +60,11 @@ func New(h handler.Handler) Router {
 	mux.Handle("GET /dashboard/products/{id}/edit", handleStaff(h.GetEditProduct))
 	mux.Handle("PUT /dashboard/products/{id}", handleStaff(h.EditProduct))
 	mux.Handle("POST /dashboard/products", handleStaff(h.CreateProduct))
+	mux.Handle("GET /dashboard/products/{id}/images", handleStaff(h.GetProductImages))
+	mux.Handle("POST /dashboard/products/{id}/images", handleStaff(h.AddProductImage))
+	mux.Handle("PUT /dashboard/products/{id}/images/{imageID}", handleStaff(h.UpdateProductImage))
+	mux.Handle("PUT /dashboard/products/{id}/images/order", handleStaff(h.ReorderProductImages))
+	mux.Handle("DELETE /dashboard/products/{id}/images/{imageID}", handleStaff(h.DeleteProductImage))
 
 	mux.Handle("GET /dashboard/orders", handleStaff(h.GetOrders))
 	mux.Handle("GET /dashboard/orders/{id}", handleStaff(h.GetOrder))
@@ -73,6 +82,7 @@ func New(h handler.Handler) Router {
 	}
 
 	static(mux, []string{"styles", "js", "images"}, "./web/public")
+	uploads(mux, uploadDir)
 	mux.Handle("/", handlePub(h.NotFound))
 
 	return middleware.Recoverer(mux)
@@ -83,6 +93,35 @@ func static(mux *http.ServeMux, paths []string, fspath string) {
 	for _, prefix := range paths {
 		mux.Handle(fmt.Sprintf("GET /%s/{path...}", prefix), middleware.CorrelationID(middleware.RequestLogger(middleware.Recoverer(fs))))
 	}
+}
+
+// uploads serves uploaded files. Their keys are content-hashed, so a URL's
+// content never changes and can be cached for good.
+func uploads(mux *http.ServeMux, dir string) {
+	files := http.StripPrefix(UploadsPrefix+"/", http.FileServer(noDirListing{http.Dir(dir)}))
+	immutable := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
+		w.Header().Set("X-Content-Type-Options", "nosniff")
+		files.ServeHTTP(w, r)
+	})
+	mux.Handle("GET "+UploadsPrefix+"/{path...}", middleware.CorrelationID(middleware.RequestLogger(middleware.Recoverer(immutable))))
+}
+
+// noDirListing hides directories, so /uploads/ paths can't be browsed.
+type noDirListing struct {
+	fs http.FileSystem
+}
+
+func (n noDirListing) Open(name string) (http.File, error) {
+	f, err := n.fs.Open(name)
+	if err != nil {
+		return nil, err
+	}
+	if st, err := f.Stat(); err == nil && st.IsDir() {
+		f.Close()
+		return nil, fs.ErrNotExist
+	}
+	return f, nil
 }
 
 // movedToDashboard permanently redirects an old staff path to its /dashboard

@@ -63,7 +63,7 @@ func newMongoClient(mongoURL string, mongoTimeout int) (*mongo.Client, error) {
 func createIndex(coll *mongo.Collection, idxModel mongo.IndexModel) {
 	_, err := coll.Indexes().CreateOne(context.Background(), idxModel)
 	if err != nil {
-		log.Fatalf("error creating the for the %s model\n", coll.Name())
+		log.Fatalf("error creating an index for the %s collection: %v\n", coll.Name(), err)
 	}
 }
 
@@ -93,6 +93,10 @@ func NewRepository(mongoURL, dbName string, mongoTimeout int) (r.Repository, err
 
 	repo.productsColl = repo.db.Collection(productsCollectionName)
 	createIndex(repo.productsColl, mongo.IndexModel{Keys: bson.D{{Key: "variants._id", Value: 1}}, Options: options.Index().SetUnique(true)})
+	createIndex(repo.productsColl, mongo.IndexModel{Keys: bson.D{{Key: "slug", Value: 1}}, Options: options.Index().SetUnique(true)})
+	createIndex(repo.productsColl, mongo.IndexModel{Keys: bson.D{{Key: "slug_history", Value: 1}}})
+	createIndex(repo.productsColl, mongo.IndexModel{Keys: bson.D{{Key: "name", Value: "text"}, {Key: "description", Value: "text"}}})
+	createIndex(repo.productsColl, mongo.IndexModel{Keys: bson.D{{Key: "published", Value: 1}, {Key: "category", Value: 1}}})
 
 	repo.ordersColl = repo.db.Collection(ordersCollectionName)
 	createIndex(repo.ordersColl, mongo.IndexModel{Keys: bson.D{{Key: "ref", Value: 1}}, Options: options.Index().SetUnique(true)})

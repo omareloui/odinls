@@ -13,6 +13,8 @@ import (
 	"github.com/joho/godotenv"
 	"github.com/omareloui/formmap"
 	"github.com/omareloui/odinls/config"
+	"github.com/omareloui/odinls/internal/adapters/imageproc"
+	"github.com/omareloui/odinls/internal/adapters/storage/local"
 	"github.com/omareloui/odinls/internal/api/handler"
 	"github.com/omareloui/odinls/internal/api/router"
 	application "github.com/omareloui/odinls/internal/application/core"
@@ -42,21 +44,28 @@ func main() {
 		l.Fatal("Error creating repository", zap.Error(err))
 	}
 
+	uploadDir := config.GetUploadDir()
+	storage, err := local.New(uploadDir, router.UploadsPrefix)
+	if err != nil {
+		l := logger.Get()
+		l.Fatal("Error creating the upload storage", zap.Error(err))
+	}
+
 	validator := formmap.NewValidator()
 	sanitizer := conformadaptor.NewSanitizer()
 
-	app := application.NewApplication(repo, validator, sanitizer)
+	app := application.NewApplication(repo, validator, sanitizer, storage, imageproc.New())
 
 	_ = validator.RegisterValidation("not_blank", validators.NotBlank)
 	_ = validator.RegisterValidation("alphanum_with_underscore", IsAlphaNumWithUnderScore)
 
-	h := handler.New(app)
+	h := handler.New(app, handler.Config{UploadMaxBytes: config.GetUploadMaxBytes()})
 
 	port := config.GetApplicationPort()
 
 	srv := http.Server{
 		Addr:    fmt.Sprintf(":%d", port),
-		Handler: router.New(h),
+		Handler: router.New(h, uploadDir),
 	}
 
 	log.Printf("Starting to listen on http://localhost:%d\n", port)

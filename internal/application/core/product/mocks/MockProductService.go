@@ -5,6 +5,8 @@
 package product_mock
 
 import (
+	"io"
+
 	"github.com/omareloui/odinls/internal/adapters/jwt"
 	"github.com/omareloui/odinls/internal/application/core/product"
 	mock "github.com/stretchr/testify/mock"
@@ -44,6 +46,86 @@ type MockProductService_Expecter struct {
 
 func (_m *MockProductService) EXPECT() *MockProductService_Expecter {
 	return &MockProductService_Expecter{mock: &_m.Mock}
+}
+
+// AddProductImage provides a mock function for the type MockProductService
+func (_mock *MockProductService) AddProductImage(claims *jwtadapter.AccessClaims, id string, r io.Reader, alt string) (*product.Product, error) {
+	ret := _mock.Called(claims, id, r, alt)
+
+	if len(ret) == 0 {
+		panic("no return value specified for AddProductImage")
+	}
+
+	var r0 *product.Product
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(*jwtadapter.AccessClaims, string, io.Reader, string) (*product.Product, error)); ok {
+		return returnFunc(claims, id, r, alt)
+	}
+	if returnFunc, ok := ret.Get(0).(func(*jwtadapter.AccessClaims, string, io.Reader, string) *product.Product); ok {
+		r0 = returnFunc(claims, id, r, alt)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*product.Product)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(*jwtadapter.AccessClaims, string, io.Reader, string) error); ok {
+		r1 = returnFunc(claims, id, r, alt)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockProductService_AddProductImage_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'AddProductImage'
+type MockProductService_AddProductImage_Call struct {
+	*mock.Call
+}
+
+// AddProductImage is a helper method to define mock.On call
+//   - claims *jwtadapter.AccessClaims
+//   - id string
+//   - r io.Reader
+//   - alt string
+func (_e *MockProductService_Expecter) AddProductImage(claims any, id any, r any, alt any) *MockProductService_AddProductImage_Call {
+	return &MockProductService_AddProductImage_Call{Call: _e.mock.On("AddProductImage", claims, id, r, alt)}
+}
+
+func (_c *MockProductService_AddProductImage_Call) Run(run func(claims *jwtadapter.AccessClaims, id string, r io.Reader, alt string)) *MockProductService_AddProductImage_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 *jwtadapter.AccessClaims
+		if args[0] != nil {
+			arg0 = args[0].(*jwtadapter.AccessClaims)
+		}
+		var arg1 string
+		if args[1] != nil {
+			arg1 = args[1].(string)
+		}
+		var arg2 io.Reader
+		if args[2] != nil {
+			arg2 = args[2].(io.Reader)
+		}
+		var arg3 string
+		if args[3] != nil {
+			arg3 = args[3].(string)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+			arg3,
+		)
+	})
+	return _c
+}
+
+func (_c *MockProductService_AddProductImage_Call) Return(product1 *product.Product, err error) *MockProductService_AddProductImage_Call {
+	_c.Call.Return(product1, err)
+	return _c
+}
+
+func (_c *MockProductService_AddProductImage_Call) RunAndReturn(run func(claims *jwtadapter.AccessClaims, id string, r io.Reader, alt string) (*product.Product, error)) *MockProductService_AddProductImage_Call {
+	_c.Call.Return(run)
+	return _c
 }
 
 // CreateProduct provides a mock function for the type MockProductService
@@ -129,6 +211,80 @@ func (_c *MockProductService_CreateProduct_Call) Return(product1 *product.Produc
 }
 
 func (_c *MockProductService_CreateProduct_Call) RunAndReturn(run func(claims *jwtadapter.AccessClaims, prod *product.Product, opts ...product.RetrieveOptsFunc) (*product.Product, error)) *MockProductService_CreateProduct_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// DeleteProductImage provides a mock function for the type MockProductService
+func (_mock *MockProductService) DeleteProductImage(claims *jwtadapter.AccessClaims, id string, imageID string) (*product.Product, error) {
+	ret := _mock.Called(claims, id, imageID)
+
+	if len(ret) == 0 {
+		panic("no return value specified for DeleteProductImage")
+	}
+
+	var r0 *product.Product
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(*jwtadapter.AccessClaims, string, string) (*product.Product, error)); ok {
+		return returnFunc(claims, id, imageID)
+	}
+	if returnFunc, ok := ret.Get(0).(func(*jwtadapter.AccessClaims, string, string) *product.Product); ok {
+		r0 = returnFunc(claims, id, imageID)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*product.Product)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(*jwtadapter.AccessClaims, string, string) error); ok {
+		r1 = returnFunc(claims, id, imageID)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockProductService_DeleteProductImage_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'DeleteProductImage'
+type MockProductService_DeleteProductImage_Call struct {
+	*mock.Call
+}
+
+// DeleteProductImage is a helper method to define mock.On call
+//   - claims *jwtadapter.AccessClaims
+//   - id string
+//   - imageID string
+func (_e *MockProductService_Expecter) DeleteProductImage(claims any, id any, imageID any) *MockProductService_DeleteProductImage_Call {
+	return &MockProductService_DeleteProductImage_Call{Call: _e.mock.On("DeleteProductImage", claims, id, imageID)}
+}
+
+func (_c *MockProductService_DeleteProductImage_Call) Run(run func(claims *jwtadapter.AccessClaims, id string, imageID string)) *MockProductService_DeleteProductImage_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 *jwtadapter.AccessClaims
+		if args[0] != nil {
+			arg0 = args[0].(*jwtadapter.AccessClaims)
+		}
+		var arg1 string
+		if args[1] != nil {
+			arg1 = args[1].(string)
+		}
+		var arg2 string
+		if args[2] != nil {
+			arg2 = args[2].(string)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *MockProductService_DeleteProductImage_Call) Return(product1 *product.Product, err error) *MockProductService_DeleteProductImage_Call {
+	_c.Call.Return(product1, err)
+	return _c
+}
+
+func (_c *MockProductService_DeleteProductImage_Call) RunAndReturn(run func(claims *jwtadapter.AccessClaims, id string, imageID string) (*product.Product, error)) *MockProductService_DeleteProductImage_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -388,6 +544,80 @@ func (_c *MockProductService_GetProducts_Call) RunAndReturn(run func(claims *jwt
 	return _c
 }
 
+// ReorderProductImages provides a mock function for the type MockProductService
+func (_mock *MockProductService) ReorderProductImages(claims *jwtadapter.AccessClaims, id string, imageIDs []string) (*product.Product, error) {
+	ret := _mock.Called(claims, id, imageIDs)
+
+	if len(ret) == 0 {
+		panic("no return value specified for ReorderProductImages")
+	}
+
+	var r0 *product.Product
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(*jwtadapter.AccessClaims, string, []string) (*product.Product, error)); ok {
+		return returnFunc(claims, id, imageIDs)
+	}
+	if returnFunc, ok := ret.Get(0).(func(*jwtadapter.AccessClaims, string, []string) *product.Product); ok {
+		r0 = returnFunc(claims, id, imageIDs)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*product.Product)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(*jwtadapter.AccessClaims, string, []string) error); ok {
+		r1 = returnFunc(claims, id, imageIDs)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockProductService_ReorderProductImages_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'ReorderProductImages'
+type MockProductService_ReorderProductImages_Call struct {
+	*mock.Call
+}
+
+// ReorderProductImages is a helper method to define mock.On call
+//   - claims *jwtadapter.AccessClaims
+//   - id string
+//   - imageIDs []string
+func (_e *MockProductService_Expecter) ReorderProductImages(claims any, id any, imageIDs any) *MockProductService_ReorderProductImages_Call {
+	return &MockProductService_ReorderProductImages_Call{Call: _e.mock.On("ReorderProductImages", claims, id, imageIDs)}
+}
+
+func (_c *MockProductService_ReorderProductImages_Call) Run(run func(claims *jwtadapter.AccessClaims, id string, imageIDs []string)) *MockProductService_ReorderProductImages_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 *jwtadapter.AccessClaims
+		if args[0] != nil {
+			arg0 = args[0].(*jwtadapter.AccessClaims)
+		}
+		var arg1 string
+		if args[1] != nil {
+			arg1 = args[1].(string)
+		}
+		var arg2 []string
+		if args[2] != nil {
+			arg2 = args[2].([]string)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *MockProductService_ReorderProductImages_Call) Return(product1 *product.Product, err error) *MockProductService_ReorderProductImages_Call {
+	_c.Call.Return(product1, err)
+	return _c
+}
+
+func (_c *MockProductService_ReorderProductImages_Call) RunAndReturn(run func(claims *jwtadapter.AccessClaims, id string, imageIDs []string) (*product.Product, error)) *MockProductService_ReorderProductImages_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // UpdateProductByID provides a mock function for the type MockProductService
 func (_mock *MockProductService) UpdateProductByID(claims *jwtadapter.AccessClaims, id string, prod *product.Product, opts ...product.RetrieveOptsFunc) (*product.Product, error) {
 	// product.RetrieveOptsFunc
@@ -477,6 +707,92 @@ func (_c *MockProductService_UpdateProductByID_Call) Return(product1 *product.Pr
 }
 
 func (_c *MockProductService_UpdateProductByID_Call) RunAndReturn(run func(claims *jwtadapter.AccessClaims, id string, prod *product.Product, opts ...product.RetrieveOptsFunc) (*product.Product, error)) *MockProductService_UpdateProductByID_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// UpdateProductImage provides a mock function for the type MockProductService
+func (_mock *MockProductService) UpdateProductImage(claims *jwtadapter.AccessClaims, id string, imageID string, alt string, variantIDs []string) (*product.Product, error) {
+	ret := _mock.Called(claims, id, imageID, alt, variantIDs)
+
+	if len(ret) == 0 {
+		panic("no return value specified for UpdateProductImage")
+	}
+
+	var r0 *product.Product
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(*jwtadapter.AccessClaims, string, string, string, []string) (*product.Product, error)); ok {
+		return returnFunc(claims, id, imageID, alt, variantIDs)
+	}
+	if returnFunc, ok := ret.Get(0).(func(*jwtadapter.AccessClaims, string, string, string, []string) *product.Product); ok {
+		r0 = returnFunc(claims, id, imageID, alt, variantIDs)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*product.Product)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(*jwtadapter.AccessClaims, string, string, string, []string) error); ok {
+		r1 = returnFunc(claims, id, imageID, alt, variantIDs)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockProductService_UpdateProductImage_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'UpdateProductImage'
+type MockProductService_UpdateProductImage_Call struct {
+	*mock.Call
+}
+
+// UpdateProductImage is a helper method to define mock.On call
+//   - claims *jwtadapter.AccessClaims
+//   - id string
+//   - imageID string
+//   - alt string
+//   - variantIDs []string
+func (_e *MockProductService_Expecter) UpdateProductImage(claims any, id any, imageID any, alt any, variantIDs any) *MockProductService_UpdateProductImage_Call {
+	return &MockProductService_UpdateProductImage_Call{Call: _e.mock.On("UpdateProductImage", claims, id, imageID, alt, variantIDs)}
+}
+
+func (_c *MockProductService_UpdateProductImage_Call) Run(run func(claims *jwtadapter.AccessClaims, id string, imageID string, alt string, variantIDs []string)) *MockProductService_UpdateProductImage_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 *jwtadapter.AccessClaims
+		if args[0] != nil {
+			arg0 = args[0].(*jwtadapter.AccessClaims)
+		}
+		var arg1 string
+		if args[1] != nil {
+			arg1 = args[1].(string)
+		}
+		var arg2 string
+		if args[2] != nil {
+			arg2 = args[2].(string)
+		}
+		var arg3 string
+		if args[3] != nil {
+			arg3 = args[3].(string)
+		}
+		var arg4 []string
+		if args[4] != nil {
+			arg4 = args[4].([]string)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+			arg3,
+			arg4,
+		)
+	})
+	return _c
+}
+
+func (_c *MockProductService_UpdateProductImage_Call) Return(product1 *product.Product, err error) *MockProductService_UpdateProductImage_Call {
+	_c.Call.Return(product1, err)
+	return _c
+}
+
+func (_c *MockProductService_UpdateProductImage_Call) RunAndReturn(run func(claims *jwtadapter.AccessClaims, id string, imageID string, alt string, variantIDs []string) (*product.Product, error)) *MockProductService_UpdateProductImage_Call {
 	_c.Call.Return(run)
 	return _c
 }

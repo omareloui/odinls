@@ -48,6 +48,11 @@ type Handler interface {
 	GetProduct(w http.ResponseWriter, r *http.Request) (templ.Component, error)
 	GetEditProduct(w http.ResponseWriter, r *http.Request) (templ.Component, error)
 	EditProduct(w http.ResponseWriter, r *http.Request) (templ.Component, error)
+	GetProductImages(w http.ResponseWriter, r *http.Request) (templ.Component, error)
+	AddProductImage(w http.ResponseWriter, r *http.Request) (templ.Component, error)
+	UpdateProductImage(w http.ResponseWriter, r *http.Request) (templ.Component, error)
+	ReorderProductImages(w http.ResponseWriter, r *http.Request) (templ.Component, error)
+	DeleteProductImage(w http.ResponseWriter, r *http.Request) (templ.Component, error)
 
 	GetOrders(w http.ResponseWriter, r *http.Request) (templ.Component, error)
 	CreateOrder(w http.ResponseWriter, r *http.Request) (templ.Component, error)
@@ -65,12 +70,19 @@ type Handler interface {
 	NotFound(w http.ResponseWriter, r *http.Request) (templ.Component, error)
 }
 
+// Config holds handler settings that come from the environment.
+type Config struct {
+	// UploadMaxBytes caps the size of one uploaded file.
+	UploadMaxBytes int64
+}
+
 type handler struct {
 	app *application.Application
 	fm  interfaces.FormMapper
+	cfg Config
 }
 
-func New(app *application.Application) Handler {
+func New(app *application.Application, cfg Config) Handler {
 	mapper := formmap.NewMapper()
 	// Date inputs use "yyyy-mm-dd".
 	mapper.RegisterConverter(reflect.TypeOf(time.Time{}), func(v reflect.Value) string {
@@ -80,5 +92,5 @@ func New(app *application.Application) Handler {
 		}
 		return t.Format(time.DateOnly)
 	})
-	return &handler{app: app, fm: mapper}
+	return &handler{app: app, fm: mapper, cfg: cfg}
 }

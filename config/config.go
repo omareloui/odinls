@@ -32,3 +32,13 @@ func GetMongoCred() options.Credential {
 func GetLogLevel() int {
 	return getEnvironmentIntWithDefault("LOG_LEVEL", 0)
 }
+
+// GetUploadDir is the directory uploaded files are stored under.
+func GetUploadDir() string {
+	return getEnvironmentValueWithDefault("UPLOAD_DIR", "./uploads")
+}
+
+// GetUploadMaxBytes is the max size of one uploaded file.
+func GetUploadMaxBytes() int64 {
+	return int64(getEnvironmentIntWithDefault("UPLOAD_MAX_MB", 10)) << 20
+}

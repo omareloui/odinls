@@ -20,7 +20,7 @@ FROM golang:1.27-trixie AS build
 
 WORKDIR /usr/src/
 
-RUN useradd -u 1001 nonroot && mkdir -p /out/logs && chown nonroot /out/logs
+RUN useradd -u 1001 nonroot && mkdir -p /out/logs /out/uploads && chown nonroot /out/logs /out/uploads
 
 COPY go.mod go.sum ./
 RUN go mod download && go mod verify
@@ -45,6 +45,9 @@ COPY --from=build /usr/local/bin/odinls ./bin/odinls
 COPY --from=build /usr/src/web/public ./web/public
 COPY --from=css /usr/src/web/public/styles ./web/public/styles
 COPY --from=build --chown=nonroot /out/logs ./logs
+# A new named volume mounted here copies this dir's ownership, so nonroot can
+# write uploads.
+COPY --from=build --chown=nonroot /out/uploads ./uploads
 
 USER nonroot
 

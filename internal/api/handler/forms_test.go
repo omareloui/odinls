@@ -86,6 +86,12 @@ func TestPopulateProductForm(t *testing.T) {
 		"variant_name-1":                {"Brown"},
 		"variant_suffix-1":              {"brn"},
 		"variant_wholesale_price-1":     {"150"},
+		"slug":                          {"black-wallet"},
+		"published":                     {"on"},
+		"deposit_percent":               {"25"},
+		"variant_hidden-0":              {"on"},
+		"variant_stock_mode-1":          {"IN_STOCK"},
+		"variant_stock_qty-1":           {"4"},
 	}
 
 	prod := new(product.Product)
@@ -108,4 +114,16 @@ func TestPopulateProductForm(t *testing.T) {
 	assert.Equal(t, "Brown", prod.Variants[1].Name)
 	assert.Equal(t, float64(150), prod.Variants[1].WholesalePrice)
 	assert.Empty(t, prod.Variants[1].MaterialUsage)
+
+	assert.Equal(t, "black-wallet", prod.Slug)
+	assert.True(t, prod.Published)
+	assert.False(t, prod.Featured)
+	assert.Equal(t, float64(25), prod.DepositPercent)
+	assert.True(t, v.Hidden)
+	assert.False(t, prod.Variants[1].Hidden)
+	assert.Equal(t, product.InStock, prod.Variants[1].StockMode)
+	assert.Equal(t, 4, prod.Variants[1].StockQty)
+
+	err := populateProductForm(formRequest(http.MethodPost, url.Values{"variant_stock_qty-0": {"1.5"}}), new(product.Product))
+	assert.Error(t, err)
 }

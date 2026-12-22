@@ -94,3 +94,40 @@ func CategoriesCodes() []string {
 	return categories
 }
 
+type StockModeEnum string
+
+const (
+	MadeToOrder StockModeEnum = "MADE_TO_ORDER"
+	InStock     StockModeEnum = "IN_STOCK"
+)
+
+func (s StockModeEnum) View() string {
+	return map[StockModeEnum]string{
+		MadeToOrder: "Made to order",
+		InStock:     "In stock",
+	}[s]
+}
+
+func StockModesEnums() []StockModeEnum {
+	return []StockModeEnum{MadeToOrder, InStock}
+}
+
+// ImageSize is a stored rendition of an uploaded image, bounded to Width ×
+// Width.
+type ImageSize struct {
+	Name  string
+	Width int
+}
+
+const (
+	ImageThumb  = "thumb"
+	ImageMedium = "medium"
+	ImageLarge  = "large"
+)
+
+// ImageSizes lists the renditions every uploaded image is stored in.
+var ImageSizes = []ImageSize{
+	{Name: ImageThumb, Width: 320},
+	{Name: ImageMedium, Width: 800},
+	{Name: ImageLarge, Width: 1600},
+}

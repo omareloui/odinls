@@ -73,6 +73,13 @@ implements it on one struct. Use the generic helpers in `mongo/utils.go`
 (`Get`, `GetByID`, `InsertStruct`, `UpdateStructByID`, `PopulateAggregation`
 for `$lookup`-based population, etc.) rather than raw driver calls.
 
+### Adapters
+
+`internal/adapters/`: `jwt`, `storage/local` (implements `interfaces.Storage`,
+files served at `/uploads/` with immutable caching — keys are content-hashed),
+`imageproc` (implements `interfaces.ImageProcessor`: sniffs JPEG/PNG/WebP,
+resizes to `product.ImageSizes`, encodes WebP via cgo-free `gen2brain/webp`).
+
 ### HTTP layer
 
 - Handler methods have signature
@@ -108,7 +115,8 @@ and `.mockery.yaml`.
 
 Env vars (see `.env.example`; `.env` is optional when vars come from the
 environment): `PORT`, `DATA_SOURCE`, `MONGO_DB_NAME`, `MONGO_DB_USER`,
-`MONGO_DB_PASSWORD`, `MONGO_DB_QUERY_TIMEOUT` (seconds), `TOKEN_SECRET`.
+`MONGO_DB_PASSWORD`, `MONGO_DB_QUERY_TIMEOUT` (seconds), `TOKEN_SECRET`; optional
+`UPLOAD_DIR` (default `./uploads`, a Docker volume) and `UPLOAD_MAX_MB` (default 10).
 Parsed in `config/config.go`. Tailwind config is `config/.tailwind.config.js`;
 CSS source `web/assets/styles/main.css` → `web/public/styles/main.css`.
 

@@ -11,6 +11,7 @@ import (
 	"github.com/a-h/templ"
 	"github.com/omareloui/odinls/internal/api/responder"
 	"github.com/omareloui/odinls/internal/application/core/product"
+	"github.com/omareloui/odinls/internal/errs"
 	"github.com/omareloui/odinls/internal/logger"
 	"github.com/omareloui/odinls/web/views"
 	"go.uber.org/zap"
@@ -158,6 +159,14 @@ func populateProductForm(r *http.Request, prod *product.Product) error {
 	prod.Name = f.Get("name")
 	prod.Description = f.Get("description")
 	prod.Category = product.CategoryEnum(strings.TrimSpace(f.Get("category")))
+	prod.Slug = f.Get("slug")
+	prod.Published = f.Get("published") != ""
+	prod.Featured = f.Get("featured") != ""
+	deposit, err := parseOptionalFloat(strings.TrimSpace(f.Get("deposit_percent")))
+	if err != nil {
+		return err
+	}
+	prod.DepositPercent = deposit
 
 	variants := map[int]*product.Variant{}
 	usages := map[int]map[int]*product.MaterialUsage{}
@@ -217,6 +226,12 @@ func populateProductForm(r *http.Request, prod *product.Product) error {
 			var mins float64
 			mins, err = parseOptionalFloat(val)
 			v.TimeToCraft = time.Duration(mins * float64(time.Minute))
+		case "hidden":
+			v.Hidden = val != ""
+		case "stock_mode":
+			v.StockMode = product.StockModeEnum(val)
+		case "stock_qty":
+			v.StockQty, err = parseOptionalInt(val)
 		}
 		if err != nil {
 			return err
@@ -241,4 +256,16 @@ func populateProductForm(r *http.Request, prod *product.Product) error {
 	}
 
 	return nil
+}
+
+// parseOptionalInt parses a whole number, treating an empty value as 0.
+func parseOptionalInt(val string) (int, error) {
+	if val == "" {
+		return 0, nil
+	}
+	n, err := strconv.Atoi(val)
+	if err != nil {
+		return 0, errs.ErrInvalidNumber
+	}
+	return n, nil
 }
