@@ -66,13 +66,13 @@ func New(h handler.Handler) Router {
 	static(mux, []string{"styles", "js", "images"}, "./web/public")
 	mux.Handle("/", handle(h.NotFound))
 
-	return mux
+	return middleware.Recoverer(mux)
 }
 
 func static(mux *http.ServeMux, paths []string, fspath string) {
 	fs := http.StripPrefix("/", http.FileServer(http.Dir(fspath)))
 	for _, prefix := range paths {
-		mux.Handle(fmt.Sprintf("GET /%s/{path...}", prefix), middleware.CorrelationID(middleware.RequestLogger(fs)))
+		mux.Handle(fmt.Sprintf("GET /%s/{path...}", prefix), middleware.CorrelationID(middleware.RequestLogger(middleware.Recoverer(fs))))
 	}
 }
 
@@ -89,6 +89,7 @@ func handlePub(h handler.HandlerMethod, appendMiddlewares ...(func(http.Handler)
 	}
 
 	handler = middleware.Auth(handler)
+	handler = middleware.Recoverer(handler)
 	handler = middleware.RequestLogger(handler)
 	handler = middleware.CorrelationID(handler)
 

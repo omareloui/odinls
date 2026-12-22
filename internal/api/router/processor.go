@@ -8,6 +8,7 @@ import (
 	"github.com/omareloui/odinls/internal/errs"
 	"github.com/omareloui/odinls/internal/logger"
 	"go.uber.org/zap"
+	"go.uber.org/zap/zapcore"
 )
 
 type process func(w http.ResponseWriter, r *http.Request) (templ.Component, error)
@@ -16,8 +17,10 @@ func (fn process) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	l := logger.FromCtx(r.Context())
 	defer func() {
 		if p := recover(); p != nil {
-			l.Fatal("panicked", zap.Any("message", p))
-			panic(p)
+			// Log at fatal level, but re-panic instead of os.Exit so the
+			// Recoverer middleware can respond with a 500 and keep serving.
+			l.WithOptions(zap.WithFatalHook(repanicHook{p})).
+				Fatal("panicked", zap.Any("message", p), zap.Stack("stack"))
 		}
 	}()
 
@@ -43,6 +46,14 @@ func (fn process) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
+}
+
+// repanicHook is a zap fatal hook that re-panics with the original value
+// instead of exiting the process.
+type repanicHook struct{ value any }
+
+func (h repanicHook) OnWrite(*zapcore.CheckedEntry, []zapcore.Field) {
+	panic(h.value)
 }
 
 func errorResponse(l *zap.Logger, w http.ResponseWriter, err error) {
