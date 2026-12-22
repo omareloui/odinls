@@ -15,16 +15,19 @@ type LoginFormData struct {
 	Password formmap.FormInputData
 }
 
-templ Login(formdata *LoginFormData) {
+templ Login(formdata *LoginFormData, next string) {
 	@baseLayout(nil, "Login | Odin LS") {
 		@authShell("Welcome back", "Sign in to the workshop") {
-			@LoginForm(formdata)
+			@LoginForm(formdata, next)
 		}
 	}
 }
 
-templ LoginForm(formdata *LoginFormData) {
+templ LoginForm(formdata *LoginFormData, next string) {
 	@authCard("/login", "Sign in") {
+		if next != "" {
+			<input type="hidden" name="next" value={ next }/>
+		}
 		@input("Username or Email", "text", "email_or_username", "e.g. omareloui", "", formdata.Email)
 		@input("Password", "password", "password", "********", "", formdata.Password)
 	}

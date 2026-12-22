@@ -1,21 +1,48 @@
 package views
 
 import (
+	"net/url"
 	"strconv"
 
 	"github.com/omareloui/odinls/internal/adapters/jwt"
 )
 
 templ ErrorPage(accessClaims *jwtadapter.AccessClaims, message string, status int) {
-	@baseLayout(accessClaims, "Error | Odin Leather Store") {
+	@errorLayout(accessClaims, "Error", "A loose thread", status, message) {
+		<a href="/" class="btn btn-secondary">Return home</a>
+	}
+}
+
+templ UnauthorizedPage(next string) {
+	@errorLayout(nil, "Sign in required", "Members only", 401, "You need to sign in to enter this part of the workshop.") {
+		<a href={ loginURL(next) } class="btn btn-primary">Sign in</a>
+		<a href="/" class="btn btn-secondary">Return home</a>
+	}
+}
+
+templ ForbiddenPage(accessClaims *jwtadapter.AccessClaims) {
+	@errorLayout(accessClaims, "Access denied", "Off limits", 403, "You don't have permission to view this page.") {
+		<a href="/" class="btn btn-secondary">Return home</a>
+	}
+}
+
+templ errorLayout(accessClaims *jwtadapter.AccessClaims, title, eyebrow string, status int, message string) {
+	@baseLayout(accessClaims, title+" | Odin Leather Store") {
 		<section class="mx-auto max-w-xl px-5 pt-20 pb-12 text-center md:pt-28">
-			<p class="eyebrow">A loose thread</p>
+			<p class="eyebrow">{ eyebrow }</p>
 			<p class="mt-4 font-display text-8xl font-semibold text-cognac md:text-9xl tabular-nums">{ strconv.Itoa(status) }</p>
 			<div class="mx-auto my-6 h-px w-24 bg-brass/60"></div>
 			<p class="font-display text-2xl italic text-walnut">{ message }</p>
-			<div class="mt-10" hx-boost="true">
-				<a href="/" class="btn btn-secondary">Return home</a>
+			<div class="mt-10 flex flex-wrap items-center justify-center gap-3" hx-boost="true">
+				{ children... }
 			</div>
 		</section>
 	}
+}
+
+func loginURL(next string) templ.SafeURL {
+	if next == "" || next == "/" {
+		return "/login"
+	}
+	return templ.SafeURL("/login?next=" + url.QueryEscape(next))
 }

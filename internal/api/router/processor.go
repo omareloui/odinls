@@ -5,8 +5,11 @@ import (
 	"net/http"
 
 	"github.com/a-h/templ"
+	jwtadapter "github.com/omareloui/odinls/internal/adapters/jwt"
+	"github.com/omareloui/odinls/internal/api/middleware"
 	"github.com/omareloui/odinls/internal/errs"
 	"github.com/omareloui/odinls/internal/logger"
+	"github.com/omareloui/odinls/web/views"
 	"go.uber.org/zap"
 	"go.uber.org/zap/zapcore"
 )
@@ -29,9 +32,10 @@ func (fn process) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 	if err != nil {
 		code = getHTTPError(err).Code
+		if comp == nil {
+			comp = errorPage(r, code)
+		}
 	}
-
-	w.WriteHeader(code)
 
 	if err != nil && comp == nil {
 		errorResponse(l, w, err)
@@ -40,12 +44,38 @@ func (fn process) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 	if comp != nil {
 		w.Header().Set("Content-Type", "text/html")
+	}
+	w.WriteHeader(code)
+
+	if comp != nil {
 		if err = comp.Render(r.Context(), w); err != nil {
 			l.Error("rendering the component")
 			errorResponse(l, w, err)
 			return
 		}
 	}
+}
+
+// errorPage returns a full error page for the given status on regular or
+// boosted navigations, or nil when there's no page for it or the request is a
+// partial htmx swap (which must not get a layout).
+func errorPage(r *http.Request, code int) templ.Component {
+	if middleware.IsPartialHXRequest(r) {
+		return nil
+	}
+
+	switch code {
+	case http.StatusUnauthorized:
+		next := r.URL.RequestURI()
+		if r.URL.Path == "/unauthorized" {
+			next = ""
+		}
+		return views.UnauthorizedPage(next)
+	case http.StatusForbidden:
+		claims, _ := r.Context().Value(middleware.AccessClaimsCtxKey{}).(*jwtadapter.AccessClaims)
+		return views.ForbiddenPage(claims)
+	}
+	return nil
 }
 
 // repanicHook is a zap fatal hook that re-panics with the original value

@@ -2,6 +2,8 @@ package handler
 
 import (
 	"net/http"
+	"net/url"
+	"strings"
 	"time"
 
 	"github.com/a-h/templ"
@@ -25,7 +27,7 @@ type cookiePair struct {
 func (h *handler) GetLogin(w http.ResponseWriter, r *http.Request) (templ.Component, error) {
 	fd := new(views.LoginFormData)
 	h.fm.MapToForm(new(user.User), nil, fd)
-	comp := views.Login(fd)
+	comp := views.Login(fd, safeNext(r.URL.Query().Get("next")))
 	return responder.OK(responder.WithComponent(comp))
 }
 
@@ -98,7 +100,7 @@ func (h *handler) RefreshTokens(w http.ResponseWriter, r *http.Request) (templ.C
 	http.SetCookie(w, cookiesPair.Refresh)
 	http.SetCookie(w, cookiesPair.Access)
 
-	next := r.URL.Query().Get("next")
+	next := safeNext(r.URL.Query().Get("next"))
 	return responder.Redirect(w, responder.WithPath(next))
 }
 
@@ -107,6 +109,7 @@ func (h *handler) Login(w http.ResponseWriter, r *http.Request) (templ.Component
 
 	emailOrUsername := r.FormValue("email_or_username")
 	password := r.FormValue("password")
+	next := safeNext(r.FormValue("next"))
 	inpUser := &user.User{Email: emailOrUsername, Password: password}
 
 	usr, err := h.app.UserService.GetUserByEmailOrUsername(emailOrUsername)
@@ -114,7 +117,7 @@ func (h *handler) Login(w http.ResponseWriter, r *http.Request) (templ.Component
 		fd := new(views.LoginFormData)
 		h.fm.MapToForm(inpUser, nil, fd)
 		fd.Email.Error = "Invalid email or username"
-		comp := views.LoginForm(fd)
+		comp := views.LoginForm(fd, next)
 		return responder.UnprocessableEntity(responder.WithComponent(comp))
 	}
 
@@ -124,7 +127,7 @@ func (h *handler) Login(w http.ResponseWriter, r *http.Request) (templ.Component
 		fd := new(views.LoginFormData)
 		h.fm.MapToForm(inpUser, nil, fd)
 		fd.Password.Error = "Invalid password"
-		comp := views.LoginForm(fd)
+		comp := views.LoginForm(fd, next)
 		return responder.UnprocessableEntity(responder.WithComponent(comp))
 	}
 
@@ -136,7 +139,23 @@ func (h *handler) Login(w http.ResponseWriter, r *http.Request) (templ.Component
 	http.SetCookie(w, cookiesPair.Refresh)
 	http.SetCookie(w, cookiesPair.Access)
 
-	return responder.RedirectHX(w, responder.WithPath("/"))
+	if next == "" {
+		next = "/"
+	}
+	return responder.RedirectHX(w, responder.WithPath(next))
+}
+
+// safeNext returns next if it's a local path (to avoid open redirects to other
+// hosts), or an empty string otherwise.
+func safeNext(next string) string {
+	if !strings.HasPrefix(next, "/") || strings.HasPrefix(next, "//") || strings.HasPrefix(next, "/\\") {
+		return ""
+	}
+	u, err := url.Parse(next)
+	if err != nil || u.Scheme != "" || u.Host != "" {
+		return ""
+	}
+	return next
 }
 
 func (h *handler) Logout(w http.ResponseWriter, r *http.Request) (templ.Component, error) {
