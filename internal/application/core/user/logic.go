@@ -94,15 +94,6 @@ func (s *userService) UpdateUserByID(id string, usr *User) (*User, error) {
 		return nil, errs.ErrDocumentAlreadyExists
 	}
 
-	if usr.Password != "" {
-		hash, err := bcrypt.GenerateFromPassword([]byte(usr.Password), passwordHashCost)
-		if err != nil {
-			return nil, err
-		}
-
-		usr.Password = string(hash)
-	}
-
 	return s.repo.UpdateUserByID(id, usr)
 }
 

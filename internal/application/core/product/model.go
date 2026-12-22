@@ -22,17 +22,17 @@ const (
 )
 
 type Product struct {
-	ID     string `json:"id" bson:"_id,omitempty"`
-	Number uint8  `json:"number" bson:"number,omitempty"`
+	ID     string `json:"id" formfield:"-" bson:"_id,omitempty"`
+	Number uint8  `json:"number" formfield:"-" bson:"number,omitempty"`
 
-	Name        string       `json:"name" bson:"name,omitempty" conform:"trim,title" validate:"required,min=3,max=255"`
-	Description string       `json:"description" bson:"description,omitempty" conform:"trim"`
-	Category    CategoryEnum `json:"category" bson:"category,omitempty" conform:"trim,upper" validate:"required"`
+	Name        string       `json:"name" formfield:"name" bson:"name,omitempty" conform:"trim,title" validate:"required,min=3,max=255"`
+	Description string       `json:"description" formfield:"description" bson:"description,omitempty" conform:"trim"`
+	Category    CategoryEnum `json:"category" formfield:"category" bson:"category,omitempty" conform:"trim,upper" validate:"required"`
 
-	Variants []Variant `json:"variants" bson:"variants" validate:"required,min=1,dive"`
+	Variants []Variant `json:"variants" formfield:"variant" bson:"variants" validate:"required,min=1,dive"`
 
-	CreatedAt time.Time `json:"created_at" bson:"created_at"`
-	UpdatedAt time.Time `json:"updated_at" bson:"updated_at"`
+	CreatedAt time.Time `json:"created_at" formfield:"-" bson:"created_at"`
+	UpdatedAt time.Time `json:"updated_at" formfield:"-" bson:"updated_at"`
 }
 
 func (p *Product) SKU() string {
@@ -40,28 +40,28 @@ func (p *Product) SKU() string {
 }
 
 type MaterialUsage struct {
-	MaterialID string  `json:"material_id" bson:"material_id"`
-	Quantity   float64 `json:"quantity" bson:"quantity"`
+	MaterialID string  `json:"material_id" formfield:"material_id" bson:"material_id"`
+	Quantity   float64 `json:"quantity" formfield:"quantity" bson:"quantity"`
 
-	Material *material.Material `json:"material" bson:"populated_material"`
+	Material *material.Material `json:"material" formfield:"-" bson:"populated_material"`
 }
 
 type Variant struct {
-	ID          string `json:"id" bson:"_id,omitempty"`
-	Suffix      string `json:"suffix" bson:"suffix,omitempty" conform:"trim,lower" validate:"required,min=2,max=255"`
-	Name        string `json:"name" bson:"name,omitempty" conform:"trim,title" validate:"required,min=3,max=255"`
-	Description string `json:"description" conform:"trim" bson:"description,omitempty"`
+	ID          string `json:"id" formfield:"-" bson:"_id,omitempty"`
+	Suffix      string `json:"suffix" formfield:"variant.suffix" bson:"suffix,omitempty" conform:"trim,lower" validate:"required,min=2,max=255"`
+	Name        string `json:"name" formfield:"name" bson:"name,omitempty" conform:"trim,title" validate:"required,min=3,max=255"`
+	Description string `json:"description" formfield:"description" conform:"trim" bson:"description,omitempty"`
 
 	// The options that make this variant
-	Options map[string]string `json:"options" bson:"options,omitempty"`
+	Options map[string]string `json:"options" formfield:"options" bson:"options,omitempty"`
 
-	MaterialUsage []MaterialUsage `json:"material_usage" bson:"material_usage"`
+	MaterialUsage []MaterialUsage `json:"material_usage" formfield:"material" bson:"material_usage"`
 
-	Price          float64 `json:"price" bson:"price"`
-	WholesalePrice float64 `json:"wholesale_price" bson:"wholesale_price"`
+	Price          float64 `json:"price" formfield:"price" bson:"price"`
+	WholesalePrice float64 `json:"wholesale_price" formfield:"wholesale_price" bson:"wholesale_price"`
 
-	TimeToCraft time.Duration `json:"time_to_craft" bson:"time_to_craft,omitempty"`
-	ProductSKU  string        `json:"-" bson:"-"`
+	TimeToCraft time.Duration `json:"time_to_craft" formfield:"time_to_craft" bson:"time_to_craft,omitempty"`
+	ProductSKU  string        `json:"-" formfield:"-" bson:"-"`
 }
 
 func (v *Variant) SKU() string {

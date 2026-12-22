@@ -7,7 +7,7 @@ build: templ css
 
 templ:
 	@echo "Generating the templates..."
-	@templ generate
+	@go tool templ generate
 
 
 
@@ -21,16 +21,12 @@ css-dev:
 css:
 	@pnpm css
 
-seed:
-	@echo "Seeding..."
-	@go run ./cmd/seeder
-
 test:
 	@go test -v ./...
 	
 
 test-cov:
-	@go test -v -converprofile=coverage.txt ./...
+	@go test -v -coverprofile=coverage.txt ./...
 
 mocks:
 	@mockery

@@ -1,0 +1,107 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Project Overview
+
+Odin Leather Store (odinls) is a server-rendered Go web app for managing a
+leather crafting business: clients, products, orders, materials, suppliers, and
+users/craftsmen, with JWT auth. UI is Templ + HTMX + Tailwind. `GOALS.md` holds
+the roadmap and known bugs (e.g. order updating is broken).
+
+## Commands
+
+```bash
+docker compose --profile dev up --watch --build   # dev: MongoDB + odinls-dev (Air live reload)
+pnpm install && pnpm css:dev                      # Tailwind watch (run alongside)
+
+make build        # templ generate + css + go build -o ./tmp/main ./cmd/odinls
+make start        # build and run
+make watch        # Air locally (config/.air.toml; runs `go tool templ generate` pre-build)
+make templ        # go tool templ generate
+make mocks        # mockery (separate install; not a go tool)
+
+go test -v ./...                                         # all tests
+go test -v -run TestName ./internal/application/core/order/   # single test
+```
+
+- Templ is pinned as a Go tool in `go.mod`; always use `go tool templ`, never a
+  global `templ`. Never hand-edit `*_templ.go`.
+- There are currently no active tests: `order/_logic_test.go` is ignored by Go
+  because of the leading underscore.
+- `make test-cov` writes `coverage.txt`.
+- There is no seeder (removed in `7a477a9`); roles are enums in
+  `core/user/enum.go`.
+- `cmd/calc` is an interactive (charmbracelet/huh) product price calculator.
+
+## Architecture
+
+Request flow: `router` → middleware → `handler` → `Application.<X>Service` →
+`<X>Repository` (MongoDB) → back to handler, which returns a Templ component.
+
+### Domains (`internal/application/core/<domain>/`)
+
+Each domain (client, counter, material, order, product, supplier, user) holds:
+`model.go` (structs with `bson`, `validate`, and sanitizer tags), `service.go`
+(the `<X>Service` interface), `repository.go` (the `<X>Repository` interface),
+`logic.go` (service implementation), optionally `enums.go` / `opts.go`.
+
+Service conventions (see `core/supplier/logic.go`):
+
+- Every method takes `*jwtadapter.AccessClaims` first. **Authorization lives in
+  the service layer**, e.g. `claims.Role.IsAdmin()`, `IsModerator()`,
+  `claims.IsCraftsman()`; return `errs.ErrForbidden` on failure.
+- Writes go: `sanitizer.SanitizeStruct` → `validator.Validate` → repo call.
+- `counter` service supplies auto-incrementing refs for products and orders;
+  `OrderService` depends on `ProductService` and `CounterService`.
+
+Wiring is in `core/application.go`; `cmd/odinls/main.go` builds the Mongo repo,
+the formmap validator (registers custom `not_blank` and
+`alphanum_with_underscore` validators), and the conform sanitizer.
+
+### Repositories
+
+`internal/repositories/repository.go` defines a composite `Repository` that
+embeds every domain's repository interface; `internal/repositories/mongo/`
+implements it on one struct. Use the generic helpers in `mongo/utils.go`
+(`Get`, `GetByID`, `InsertStruct`, `UpdateStructByID`, `PopulateAggregation`
+for `$lookup`-based population, etc.) rather than raw driver calls.
+
+### HTTP layer
+
+- Handler methods have signature
+  `func(w, r) (templ.Component, error)` (`handler.HandlerMethod`), and every one
+  must be declared in the `Handler` interface in `handler/handler.go`.
+- `router/processor.go` turns that into an `http.Handler`: an error is mapped to
+  a status via `errs.RespError` (anything else → 500); a non-nil component is
+  rendered even on error (used to re-render forms with validation errors).
+- Build return values with `api/responder` (`OK`, `Created`, `Error`,
+  `RedirectHX`, `WithComponent`, `WithComponentIfValidationErr`,
+  `WithOOBComponent` for HTMX out-of-band swaps).
+- Request bodies are parsed with `former.Populate(r, &model)`; service errors are
+  mapped back into a `views.<X>FormData` with `h.fm.MapToForm` (formmap).
+- Routes in `router/router.go`: `handle()` = protected (adds
+  `middleware.Protected`), `handlePub()` = public. Both wrap with
+  CorrelationID → RequestLogger → Auth. Static files served from `web/public`.
+- Use `logger.FromCtx(ctx)` (zap, carries correlation ID) for logging.
+
+### Adding a new domain
+
+Touch: `core/<domain>/` files, `repositories/repository.go` (embed interface),
+`repositories/mongo/<domain>.go`, `core/application.go`, `handler/handler.go`
+interface + `handler/<domain>.go`, `router/router.go`, `web/views/<domain>.templ`,
+and `.mockery.yaml`.
+
+## Configuration
+
+Env vars (see `.env.example`; `.env` is optional when vars come from the
+environment): `PORT`, `DATA_SOURCE`, `MONGO_DB_NAME`, `MONGO_DB_USER`,
+`MONGO_DB_PASSWORD`, `MONGO_DB_QUERY_TIMEOUT` (seconds), `TOKEN_SECRET`.
+Parsed in `config/config.go`. Tailwind config is `config/.tailwind.config.js`;
+CSS source `web/assets/styles/main.css` → `web/public/styles/main.css`.
+
+## Conventions
+
+- Commits use Conventional Commits with a domain scope, e.g.
+  `feat(materials): ...`, `fix(supplier): ...`, `chore(core): ...`.
+- Go 1.26+ (Docker images use 1.27).

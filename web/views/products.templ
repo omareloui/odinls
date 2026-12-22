@@ -7,6 +7,7 @@ import (
 
 	"github.com/omareloui/odinls/internal/adapters/jwt"
 	"github.com/omareloui/odinls/internal/application/core/product"
+	"github.com/omareloui/odinls/internal/application/core/material"
 	"math"
 	"github.com/omareloui/formmap"
 )
@@ -19,54 +20,109 @@ type ProductFormData struct {
 }
 
 type ProductVariantFormData struct {
-	ID             formmap.FormInputData `json:"id"`
-	Suffix         formmap.FormInputData `json:"suffix"`
-	Name           formmap.FormInputData `json:"name"`
-	Description    formmap.FormInputData `json:"description"`
-	Price          formmap.FormInputData `json:"price"`
-	WholesalePrice formmap.FormInputData `json:"wholesale_price"`
-	TimeToCraft    formmap.FormInputData `json:"time_to_craft"`
-	MaterialsCost  formmap.FormInputData `json:"materials_cost"`
+	ID             formmap.FormInputData   `json:"id"`
+	Suffix         formmap.FormInputData   `json:"suffix"`
+	Name           formmap.FormInputData   `json:"name"`
+	Description    formmap.FormInputData   `json:"description"`
+	Price          formmap.FormInputData   `json:"price"`
+	WholesalePrice formmap.FormInputData   `json:"wholesale_price"`
+	TimeToCraft    formmap.FormInputData   `json:"time_to_craft"`
+	MaterialUsage  []MaterialUsageFormData `json:"material_usage"`
 }
 
-templ ProductsPage(claims *jwtadapter.AccessClaims, prods []product.Product) {
+type MaterialUsageFormData struct {
+	MaterialID formmap.FormInputData `json:"material_id"`
+	Quantity   formmap.FormInputData `json:"quantity"`
+}
+
+templ ProductsPage(claims *jwtadapter.AccessClaims, prods []product.Product, materials []material.Material) {
 	@baseLayout(claims, "Products | Odin LS") {
 		@container() {
-			@CreateProductForm(&product.Product{}, &ProductFormData{Variants: []ProductVariantFormData{{}}}, claims.Craftsman.HourlyRate, true)
+			@CreateProductForm(&product.Product{}, &ProductFormData{Variants: []ProductVariantFormData{{}}}, materials, claims.Craftsman.HourlyRate, true)
 			<h2 class="text-3xl font-bold mb-3">Products</h2>
 			@productsList(prods, claims.Craftsman.HourlyRate)
 		}
 	}
 }
 
-templ CreateProductForm(prod *product.Product, formdata *ProductFormData, hourlyRate float64, close ...bool) {
+templ CreateProductForm(prod *product.Product, formdata *ProductFormData, materials []material.Material, hourlyRate float64, close ...bool) {
 	@creationForm("Create Product", "/products", "Create Product", close...) {
-		@productFormBody(prod, formdata, hourlyRate)
+		@productFormBody(prod, formdata, materials, hourlyRate)
 	}
 }
 
-templ EditProduct(prod *product.Product, formdata *ProductFormData, hourlyRate float64) {
+templ EditProduct(prod *product.Product, formdata *ProductFormData, materials []material.Material, hourlyRate float64) {
 	@form("put", fmt.Sprintf("/products/%s", prod.ID), templ.Attributes{"hx-target": "this"}) {
 		<p>ID: { prod.ID }</p>
-		@productFormBody(prod, formdata, hourlyRate)
+		@productFormBody(prod, formdata, materials, hourlyRate)
 		@editFormButtons(fmt.Sprintf("/products/%s", prod.ID))
 	}
 }
 
-templ productFormBody(prod *product.Product, formdata *ProductFormData, hourlyRate float64) {
+templ productFormBody(prod *product.Product, formdata *ProductFormData, materials []material.Material, hourlyRate float64) {
 	@input("Name", "text", "name", "e.g. Minimalist Wallet", prod.ID, formdata.Name)
 	@textarea("Description", "description", "Write a description for this product...", prod.ID, formdata.Description)
 	@selectInput("Category", "category", "Select a category", prod.ID, *getProductCategoriesMap(), formdata.Category)
 	<div
 		x-data={ fmt.Sprintf(`{
 				hourlyRate: %f,
-				variants: %s.map((v) => {v.rand = randnum(1000000000, 9999999999); return v}),
-				addNew() {const obj = %s; obj.rand = randnum(1000000000, 9999999999); this.variants.push(obj)},
+				materials: %s,
+				materialCategories: %s,
+				variants: %s.map((v) => {
+					v.rand = randnum(1000000000, 9999999999);
+					if (!v.material_usage) v.material_usage = [];
+					v.material_usage = v.material_usage.map(u => {
+						u.categoryFilter = '';
+						return u;
+					});
+					return v;
+				}),
+				addNew() {
+					const obj = %s;
+					obj.rand = randnum(1000000000, 9999999999);
+					obj.material_usage = [];
+					this.variants.push(obj);
+				},
 				rm(idx) {this.variants.splice(idx,1)},
-				calcEstPrice(variant, profitPercentage) {return Math.floor((((variant.time_to_craft.value / 60 * this.hourlyRate) + (variant.materials_cost.value * 1.05)) * (1 + profitPercentage)) / 5) * 5},
+				addMaterialUsage(variant) {
+					if (!variant.material_usage) variant.material_usage = [];
+					variant.material_usage.push({
+						material_id: {value: ''},
+						quantity: {value: 0},
+						categoryFilter: ''
+					});
+				},
+				rmMaterialUsage(variant, usageIdx) {variant.material_usage.splice(usageIdx, 1)},
+				getFilteredMaterials(categoryFilter) {
+					if (!categoryFilter) return this.materials;
+					return this.materials.filter(m => m.category === categoryFilter);
+				},
+				getMaterialById(id) {
+					return this.materials.find(m => m.id === id);
+				},
+				calcMaterialCost(variant) {
+					let cost = 0;
+					if (!variant.material_usage) return cost;
+					for (const usage of variant.material_usage) {
+						const mat = this.getMaterialById(usage.material_id.value);
+						if (mat && usage.quantity.value) {
+							cost += parseFloat(usage.quantity.value) * mat.price_per_unit;
+						}
+					}
+					return cost * 1.05;
+				},
+				calcEstPrice(variant, profitPercentage) {
+					const materialCost = this.calcMaterialCost(variant);
+					const timeCost = (variant.time_to_craft.value / 60) * this.hourlyRate;
+					const fixedCost = (variant.time_to_craft.value / 60) * (6000 / 176);
+					const totalCost = materialCost + timeCost + fixedCost;
+					return Math.floor((totalCost * (1 + profitPercentage)) / 5) * 5;
+				},
 				get hideRemoveBtn() {return this.variants.length < 2}
 			}`,
 			hourlyRate,
+			toJSON(getMaterialsForJS(materials)),
+			toJSON(getMaterialCategoriesForJS()),
 			toJSON(formdata.Variants),
 			toJSON(ProductVariantFormData{})) }
 		class="grid gap-2"
@@ -83,17 +139,85 @@ templ productFormBody(prod *product.Product, formdata *ProductFormData, hourlyRa
 }
 
 templ productVariantFormBody() {
-	<div class="grid gap-2">
+	<div class="grid gap-2 border-2 border-gray-200 p-4 rounded-lg">
 		<h2 class="text-lg my-2">Variant #<span class="font-bold" x-text="idx + 1"></span></h2>
 		<input type="hidden" :name="`variant_id-${idx}`" :value="variant.id.value"/>
 		@alpineInput("Name", "text", "`variant_name-${idx}`", "e.g. Black", "variant.rand", "variant.name")
 		@alpineInput("Suffix", "text", "`variant_suffix-${idx}`", "e.g. blk", "variant.rand", "variant.suffix")
 		@alpineTextarea("Description", "`variant_description-${idx}`", "Write a description of this variant...", "variant.rand", "variant.description")
-		@alpineInput("Materials Cost", "number", "`variant_materials_cost-${idx}`", "e.g. 60EGP", "variant.rand", "variant.materials_cost")
+		<div class="grid gap-2 mt-2 p-3 bg-gray-50 rounded">
+			<div class="flex justify-between items-center">
+				<h3 class="text-md font-semibold">Material Usage</h3>
+				<button
+					type="button"
+					@click="addMaterialUsage(variant)"
+					class="px-3 py-1.5 text-white bg-green-500 hover:bg-green-600 rounded text-sm"
+				>+ Add Material</button>
+			</div>
+			<div x-show="!variant.material_usage || variant.material_usage.length === 0" class="text-sm text-gray-500 italic py-2">
+				No materials added yet. Click "Add Material" to get started.
+			</div>
+			<template x-for="(usage, usageIdx) in variant.material_usage" :key="usageIdx">
+				<div class="grid gap-2 bg-white p-3 rounded border border-gray-200">
+					<div class="grid grid-cols-2 gap-2">
+						<div>
+							<label class="input-label" :for="`variant_material_category_filter-${idx}-${usageIdx}`">Filter by Category</label>
+							<select
+								:id="`variant_material_category_filter-${idx}-${usageIdx}`"
+								class="input-field"
+								x-model="usage.categoryFilter"
+							>
+								<option value="">All Categories</option>
+								<template x-for="cat in materialCategories" :key="cat.code">
+									<option :value="cat.code" x-text="cat.view"></option>
+								</template>
+							</select>
+						</div>
+						<div>
+							<label class="input-label" :for="`variant_material_id-${idx}-${usageIdx}`">Material</label>
+							<select
+								:id="`variant_material_id-${idx}-${usageIdx}`"
+								:name="`variant_material_id-${idx}-${usageIdx}`"
+								class="input-field"
+								x-model="usage.material_id.value"
+							>
+								<option value="">Select a material</option>
+								<template x-for="mat in getFilteredMaterials(usage.categoryFilter)" :key="mat.id">
+									<option :value="mat.id" x-text="mat.name"></option>
+								</template>
+							</select>
+						</div>
+					</div>
+					<div class="grid grid-cols-[1fr,auto] gap-2 items-end">
+						<div>
+							<label class="input-label" :for="`variant_material_quantity-${idx}-${usageIdx}`">
+								Quantity
+								<span x-show="usage.material_id.value" x-text="getMaterialById(usage.material_id.value) ? '(' + getMaterialById(usage.material_id.value).unit + ')' : ''" class="text-gray-500 font-normal"></span>
+							</label>
+							<input
+								:id="`variant_material_quantity-${idx}-${usageIdx}`"
+								:name="`variant_material_quantity-${idx}-${usageIdx}`"
+								type="number"
+								step="0.01"
+								placeholder="e.g. 2.5"
+								class="input-field"
+								x-model="usage.quantity.value"
+							/>
+						</div>
+						<button
+							type="button"
+							@click="rmMaterialUsage(variant, usageIdx)"
+							class="px-3 py-2 text-white bg-red-500 hover:bg-red-600 rounded text-sm h-fit"
+						>Remove</button>
+					</div>
+				</div>
+			</template>
+		</div>
 		@alpineInput("Time to Craft (in minutes)", "number", "`variant_time_to_craft-${idx}`", "e.g. 120", "variant.rand", "variant.time_to_craft")
-		<div class="text-sm font-light flex gap-2 justify-evenly">
-			<p>Est. price: <span x-text="calcEstPrice(variant, 1)"></span></p>
-			<p>Est. wholesale price: <span x-text="calcEstPrice(variant, 0.4)"></span></p>
+		<div class="text-sm font-light flex gap-2 justify-evenly bg-gray-50 p-2 rounded">
+			<p>Materials Cost: <span x-text="calcMaterialCost(variant).toFixed(2)"></span> EGP</p>
+			<p>Est. Retail: <span x-text="calcEstPrice(variant, 1)"></span> EGP</p>
+			<p>Est. Wholesale: <span x-text="calcEstPrice(variant, 0.5)"></span> EGP</p>
 		</div>
 		@alpineInput("Commercial Price", "number", "`variant_price-${idx}`", "e.g. 200EGP", "variant.rand", "variant.price")
 		@alpineInput("Wholesale Price", "number", "`variant_wholesale_price-${idx}`", "e.g. 180EGP", "variant.rand", "variant.wholesale_price")
@@ -124,16 +248,40 @@ templ Product(prod *product.Product, hourlyRate float64) {
 		<p>Updated At: { prod.UpdatedAt.Format(time.RFC1123) }</p>
 		<h3 class="text-lg font-bold">Variants ({ strconv.Itoa(len(prod.Variants)) })</h3>
 		for _, variant := range prod.Variants {
-			<h4 class="text font-bold">{ variant.Name }</h4>
-			<p>ID: { variant.ID }</p>
-			<p>Description: { variant.Description }</p>
-			<p>Materials Cost: { strconv.FormatFloat(variant.MaterialCost(), 'f', 2, 64) }</p>
-			<p>Time to Craft: { strconv.Itoa(int(variant.TimeToCraft.Hours())) }h { strconv.FormatFloat(variant.TimeToCraft.Minutes() - math.Floor(variant.TimeToCraft.Hours()) * 60, 'f', 0, 64) }m</p>
-			<p>Est. Commercial Price: { strconv.FormatFloat(variant.EstPrice(), 'f', 2, 64) }</p>
-			<p>Est. Wholesale Price: { strconv.FormatFloat(variant.EstWholesalePrice(), 'f', 2, 64) }</p>
-			<p>Commercial Price: { strconv.FormatFloat(variant.Price, 'f', 2, 64) }</p>
-			<p>Wholesale Price: { strconv.FormatFloat(variant.WholesalePrice, 'f', 2, 64) }</p>
-			<p>SKU: { variant.SKU() }</p>
+			<div class="ml-4 my-2 p-3 border-l-4 border-blue-500">
+				<h4 class="text font-bold">{ variant.Name }</h4>
+				<p>ID: { variant.ID }</p>
+				<p>Description: { variant.Description }</p>
+				<p>SKU: { variant.SKU() }</p>
+				if len(variant.MaterialUsage) > 0 {
+					<div class="my-2">
+						<p class="font-semibold">Material Usage:</p>
+						<ul class="ml-4 list-disc">
+							for _, usage := range variant.MaterialUsage {
+								<li>
+									if usage.Material != nil {
+										{ usage.Material.Name }: { strconv.FormatFloat(usage.Quantity, 'f', 2, 64) } { string(usage.Material.Unit) }
+										({ strconv.FormatFloat(usage.Quantity * usage.Material.PricePerUnit, 'f', 2, 64) } EGP)
+									} else {
+										Material ID { usage.MaterialID }: { strconv.FormatFloat(usage.Quantity, 'f', 2, 64) }
+									}
+								</li>
+							}
+						</ul>
+					</div>
+				}
+				<p>Materials Cost: { strconv.FormatFloat(variant.MaterialCost(), 'f', 2, 64) } EGP</p>
+				<p>Time Cost: { strconv.FormatFloat(variant.TimeCost(), 'f', 2, 64) } EGP</p>
+				<p>Fixed Cost: { strconv.FormatFloat(variant.FixedCost(), 'f', 2, 64) } EGP</p>
+				<p>Total Cost: { strconv.FormatFloat(variant.TotalCost(), 'f', 2, 64) } EGP</p>
+				<p>Time to Craft: { strconv.Itoa(int(variant.TimeToCraft.Hours())) }h { strconv.FormatFloat(variant.TimeToCraft.Minutes() - math.Floor(variant.TimeToCraft.Hours()) * 60, 'f', 0, 64) }m</p>
+				<p>Est. Retail Price: { strconv.FormatFloat(variant.EstPrice(), 'f', 2, 64) } EGP</p>
+				<p>Est. Wholesale Price: { strconv.FormatFloat(variant.EstWholesalePrice(), 'f', 2, 64) } EGP</p>
+				<p>Commercial Price: { strconv.FormatFloat(variant.Price, 'f', 2, 64) } EGP</p>
+				<p>Wholesale Price: { strconv.FormatFloat(variant.WholesalePrice, 'f', 2, 64) } EGP</p>
+				<p>Profit (Retail): { strconv.FormatFloat(variant.Profit(variant.Price), 'f', 2, 64) } EGP</p>
+				<p>Profit (Wholesale): { strconv.FormatFloat(variant.Profit(variant.WholesalePrice), 'f', 2, 64) } EGP</p>
+			</div>
 		}
 		<button
 			class="px-5 py-2.5 my-2 text-white bg-blue-700 hover:bg-blue-800 focus:outline-none focus:ring-4 focus:ring-blue-300 font-medium rounded-lg text-sm sm:w-auto text-center"
@@ -155,4 +303,43 @@ func getProductCategoriesMap() *map[string]string {
 		m[cat.Code()] = string(cat)
 	}
 	return &m
+}
+
+type MaterialForJS struct {
+	ID           string  `json:"id"`
+	Name         string  `json:"name"`
+	PricePerUnit float64 `json:"price_per_unit"`
+	Unit         string  `json:"unit"`
+	Category     string  `json:"category"`
+}
+
+type MaterialCategoryForJS struct {
+	Code string `json:"code"`
+	View string `json:"view"`
+}
+
+func getMaterialsForJS(materials []material.Material) []MaterialForJS {
+	result := make([]MaterialForJS, len(materials))
+	for i, mat := range materials {
+		result[i] = MaterialForJS{
+			ID:           mat.ID,
+			Name:         mat.Name,
+			PricePerUnit: mat.PricePerUnit,
+			Unit:         string(mat.Unit),
+			Category:     string(mat.Category),
+		}
+	}
+	return result
+}
+
+func getMaterialCategoriesForJS() []MaterialCategoryForJS {
+	categories := material.MaterialsCategoriesEnums()
+	result := make([]MaterialCategoryForJS, len(categories))
+	for i, cat := range categories {
+		result[i] = MaterialCategoryForJS{
+			Code: string(cat),
+			View: cat.View(),
+		}
+	}
+	return result
 }

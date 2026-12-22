@@ -1,8 +1,26 @@
-FROM golang:1.22-bullseye AS build
+###
+# Build the CSS
+FROM node:24-trixie-slim AS css
 
 WORKDIR /usr/src/
 
-RUN useradd -u 1001 nonroot
+RUN corepack enable
+
+COPY package.json pnpm-lock.yaml ./
+RUN pnpm install --frozen-lockfile
+
+COPY config ./config
+COPY web ./web
+
+RUN pnpm css
+
+###
+# Build the binary
+FROM golang:1.27-trixie AS build
+
+WORKDIR /usr/src/
+
+RUN useradd -u 1001 nonroot && mkdir -p /out/logs && chown nonroot /out/logs
 
 COPY go.mod go.sum ./
 RUN go mod download && go mod verify
@@ -12,10 +30,8 @@ COPY ./config ./config
 COPY ./internal ./internal
 COPY ./web ./web
 
-
-RUN go build -v \
-  -ldflags="-linkmode external -extldflags -static" \
-  -tags netgo \
+RUN go tool templ generate && \
+  CGO_ENABLED=0 go build -v -trimpath -ldflags="-s -w" \
   -o /usr/local/bin/odinls \
   ./cmd/odinls
 
@@ -24,8 +40,11 @@ FROM scratch
 WORKDIR /app
 
 COPY --from=build /etc/passwd /etc/passwd
-COPY --from=build /usr/local/bin/odinls ./bin
-COPY --from=build /usr/local/web/assets ./web/assets
+COPY --from=build /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/
+COPY --from=build /usr/local/bin/odinls ./bin/odinls
+COPY --from=build /usr/src/web/public ./web/public
+COPY --from=css /usr/src/web/public/styles ./web/public/styles
+COPY --from=build --chown=nonroot /out/logs ./logs
 
 USER nonroot
 

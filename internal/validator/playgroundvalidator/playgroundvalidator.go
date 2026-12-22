@@ -6,7 +6,7 @@ import (
 
 	"github.com/go-playground/validator/v10"
 	"github.com/go-playground/validator/v10/non-standard/validators"
-	"github.com/omareloui/odinls/internal/errs"
+	"github.com/omareloui/formmap"
 )
 
 type playgroundValidator struct {
@@ -18,7 +18,7 @@ func (v *playgroundValidator) Validate(input any) error {
 }
 
 func (v *playgroundValidator) ParseError(error any) formmap.ValidationError {
-	valerr := formmap.ValidationErrors{}
+	valerr := formmap.Errors{}
 	for _, err := range error.(validator.ValidationErrors) {
 		namespace := err.Namespace()
 		firstDot := strings.Index(namespace, ".")

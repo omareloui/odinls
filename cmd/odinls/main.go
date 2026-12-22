@@ -1,7 +1,9 @@
 package main
 
 import (
+	"errors"
 	"fmt"
+	"io/fs"
 	"log"
 	"net/http"
 	"regexp"
@@ -21,7 +23,9 @@ import (
 )
 
 func init() {
-	if err := godotenv.Load(); err != nil {
+	// A missing .env is fine when the variables come from the environment
+	// (e.g. docker compose env_file).
+	if err := godotenv.Load(); err != nil && !errors.Is(err, fs.ErrNotExist) {
 		l := logger.Get()
 		l.Fatal("Error loading .env file", zap.Error(err))
 	}

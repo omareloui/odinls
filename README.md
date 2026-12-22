@@ -24,15 +24,3 @@ Install node dependencies then generate the CSS files and watch for changes
 pnpm install
 pnpm css:dev
 ```
-
-### Seed the database
-
-You might need to seed the database with the roles and such. To do so run:
-
-```bash
-# Enter the container
-docker exec -it odinls-dev bash
-
-# Seed the database
-go run cmd/seeder/main.go
-```

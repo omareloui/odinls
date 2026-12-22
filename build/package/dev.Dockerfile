@@ -1,20 +1,17 @@
-FROM golang:1.24-bullseye
+FROM golang:1.27-trixie
 
 # For the bash commands to work properly
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 
 WORKDIR /usr/src/
 
-RUN curl -fsSL https://deb.nodesource.com/setup_20.x | bash -  && \
-    apt-get -y --no-install-recommends install nodejs && \
-    npm i -g tailwindcss && \
-    \
-    go install github.com/air-verse/air@v1.62.0 && \
-    go install github.com/a-h/templ/cmd/templ@v0.3.906
+# templ is pinned as a Go tool in go.mod (run with `go tool templ`), so only air
+# needs a global install.
+RUN go install github.com/air-verse/air@v1.68.0
 
 COPY go.mod go.sum ./
 
-RUN go mod download
+RUN go mod download && go build -o /dev/null github.com/a-h/templ/cmd/templ
 
 COPY Makefile .
 COPY .env .
@@ -23,8 +20,7 @@ COPY config config
 COPY internal internal
 COPY web web
 
-RUN templ generate && go mod tidy
-
+RUN go tool templ generate
 
 ENTRYPOINT [ "air" ]
 CMD ["-c", "config/.air.toml"]

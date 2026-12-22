@@ -2,7 +2,7 @@
 services:
   db:
     container_name: db
-    image: mongo
+    image: mongo:8
     restart: always
     environment:
       MONGO_INITDB_ROOT_USERNAME: ${MONGO_DB_USER}
@@ -32,7 +32,8 @@ services:
     ports:
       - 3000:3000
     depends_on:
-      - db
+      db:
+        condition: service_healthy
     env_file:
       - path: ./.env
         required: true
@@ -57,7 +58,8 @@ services:
     profiles:
       - dev
     depends_on:
-      - db
+      db:
+        condition: service_healthy
     volumes:
       - ./logs:/usr/src/logs
     develop:
