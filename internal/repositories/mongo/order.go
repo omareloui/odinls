@@ -4,7 +4,30 @@ import (
 	"github.com/omareloui/odinls/internal/application/core/order"
 	"github.com/omareloui/odinls/internal/repositories/mongo/bsonutils"
 	"go.mongodb.org/mongo-driver/bson"
+	"go.mongodb.org/mongo-driver/bson/primitive"
 )
+
+var orderObjectIDKeys = []bsonutils.OptsFunc{
+	bsonutils.WithObjectID("client"),
+	bsonutils.WithObjectID("items._id"),
+	bsonutils.WithObjectID("items.craftsman"),
+	bsonutils.WithObjectID("items.snapshot.product"),
+	bsonutils.WithObjectID("items.snapshot.variant_id"),
+	// Populated fields are read-only views; never persist them.
+	bsonutils.WithFieldToRemove("populated_client"),
+}
+
+// assignItemIDs gives every item without an id a new ObjectID, so items can
+// be referenced (and their progress tracked) across updates.
+func assignItemIDs(ord *order.Order) {
+	for i := range ord.Items {
+		if ord.Items[i].ID == "" {
+			ord.Items[i].ID = primitive.NewObjectID().Hex()
+		}
+		ord.Items[i].Product = nil
+		ord.Items[i].Craftsman = nil
+	}
+}
 
 func (r *repository) GetOrders(options ...order.RetrieveOptsFunc) ([]order.Order, error) {
 	opts := order.ParseRetrieveOpts(options...)
@@ -28,14 +51,10 @@ func (r *repository) CreateOrder(ord *order.Order, options ...order.RetrieveOpts
 	ctx, cancel := r.newCtx()
 	defer cancel()
 
-	res, err := InsertStruct(ctx, r.ordersColl, ord,
-		bsonutils.WithObjectID("client"),
-		bsonutils.WithObjectID("craftsmen"),
-		bsonutils.WithObjectID("items._id"),
-		bsonutils.WithObjectID("items.craftsman"),
-		bsonutils.WithObjectID("items.snapshot.product"),
-		bsonutils.WithObjectID("items.snapshot.variant_id"),
-	)
+	assignItemIDs(ord)
+	ord.Client = nil
+
+	res, err := InsertStruct(ctx, r.ordersColl, ord, orderObjectIDKeys...)
 	if err != nil {
 		return nil, err
 	}
@@ -47,14 +66,10 @@ func (r *repository) UpdateOrderByID(id string, ord *order.Order, options ...ord
 	ctx, cancel := r.newCtx()
 	defer cancel()
 
-	_, err := UpdateStructByID(ctx, r.ordersColl, id, ord,
-		bsonutils.WithObjectID("client"),
-		bsonutils.WithObjectID("craftsmen"),
-		bsonutils.WithObjectID("items._id"),
-		bsonutils.WithObjectID("items.craftsman"),
-		bsonutils.WithObjectID("items.snapshot.product"),
-		bsonutils.WithObjectID("items.snapshot.variant_id"),
-	)
+	assignItemIDs(ord)
+	ord.Client = nil
+
+	_, err := UpdateStructByID(ctx, r.ordersColl, id, ord, orderObjectIDKeys...)
 	if err != nil {
 		return nil, err
 	}

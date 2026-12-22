@@ -2,6 +2,7 @@
 package views
 
 import (
+	"encoding/json"
 	"fmt"
 	"time"
 
@@ -13,6 +14,8 @@ import (
 	"strconv"
 )
 
+// OrderFormData mirrors order.Order's field names so formmap can map values
+// and validation errors (e.g. "Items[0].Snapshot.VariantID") onto it.
 type OrderFormData struct {
 	ClientID formmap.FormInputData `json:"client_id"`
 	Status   formmap.FormInputData `json:"status"`
@@ -26,17 +29,40 @@ type OrderFormData struct {
 }
 
 type OrderItemFormData struct {
-	ID          formmap.FormInputData `json:"id"`
-	Product     formmap.FormInputData `json:"product_id"`
-	Variant     formmap.FormInputData `json:"variant_id"`
-	CustomPrice formmap.FormInputData `json:"custom_price"`
-	Quantity    formmap.FormInputData `json:"quantity"`
+	ID              formmap.FormInputData
+	CustomUnitPrice formmap.FormInputData
+	Quantity        formmap.FormInputData
+	Snapshot        OrderItemSnapshotFormData
+}
+
+type OrderItemSnapshotFormData struct {
+	ProductID formmap.FormInputData
+	VariantID formmap.FormInputData
+}
+
+// MarshalJSON flattens the item into the shape the Alpine order form uses.
+func (i OrderItemFormData) MarshalJSON() ([]byte, error) {
+	return json.Marshal(map[string]alpineInputData{
+		"id":           toAlpineInput(i.ID),
+		"product_id":   toAlpineInput(i.Snapshot.ProductID),
+		"variant_id":   toAlpineInput(i.Snapshot.VariantID),
+		"custom_price": toAlpineInput(i.CustomUnitPrice),
+		"quantity":     toAlpineInput(i.Quantity),
+	})
 }
 
 type PriceAddonFormData struct {
-	Kind         formmap.FormInputData `json:"kind"`
-	Amount       formmap.FormInputData `json:"amount"`
-	IsPercentage formmap.FormInputData `json:"is_percentage"`
+	Kind         formmap.FormInputData
+	Amount       formmap.FormInputData
+	IsPercentage formmap.FormInputData
+}
+
+func (p PriceAddonFormData) MarshalJSON() ([]byte, error) {
+	return json.Marshal(map[string]alpineInputData{
+		"kind":          toAlpineInput(p.Kind),
+		"amount":        toAlpineInput(p.Amount),
+		"is_percentage": toAlpineInput(p.IsPercentage),
+	})
 }
 
 type ReceivedAmountFormData struct {
@@ -45,12 +71,12 @@ type ReceivedAmountFormData struct {
 }
 
 type OrderTimelineFormData struct {
-	IssuanceDate formmap.FormInputData `json:"issuance_date"`
-	DueDate      formmap.FormInputData `json:"due_date"`
-	Deadline     formmap.FormInputData `json:"deadline"`
-	DoneOn       formmap.FormInputData `json:"done_on"`
-	ShippedOn    formmap.FormInputData `json:"shipped_on"`
-	ResolvedOn   formmap.FormInputData `json:"resolved_on"`
+	IssuanceDate  formmap.FormInputData `json:"issuance_date"`
+	ScheduledDate formmap.FormInputData `json:"scheduled_date"`
+	DueDate       formmap.FormInputData `json:"due_date"`
+	DoneOn        formmap.FormInputData `json:"done_on"`
+	ShippedOn     formmap.FormInputData `json:"shipped_on"`
+	ResolvedOn    formmap.FormInputData `json:"resolved_on"`
 }
 
 func NewDefaultOrderFormData() *OrderFormData {
@@ -58,7 +84,7 @@ func NewDefaultOrderFormData() *OrderFormData {
 		Status: formmap.FormInputData{Value: string(order.StatusPendingConfirmation)},
 		Timeline: OrderTimelineFormData{
 			IssuanceDate: formmap.FormInputData{Value: time.Now().Format(time.DateOnly)}},
-		Items:       []OrderItemFormData{{Quantity: formmap.FormInputData{Value: "1"}}},
+		Items: []OrderItemFormData{{Quantity: formmap.FormInputData{Value: "1"}}},
 		PriceAddons: []PriceAddonFormData{},
 	}
 }
@@ -97,7 +123,7 @@ templ orderFormBody(ord *order.Order, prods []product.Product, clients []client.
 	<div class="grid gap-4 sm:grid-cols-3">
 		@dateInput("Issuance Date", "issuance_date", ord.ID, formdata.Timeline.IssuanceDate)
 		@dateInput("Due Date", "due_date", ord.ID, formdata.Timeline.DueDate)
-		@dateInput("Deadline", "deadline", ord.ID, formdata.Timeline.Deadline)
+		@dateInput("Scheduled", "scheduled_date", ord.ID, formdata.Timeline.ScheduledDate)
 	</div>
 	@textarea("Note", "note", "Write a note for this order...", ord.ID, formdata.Note)
 	// TODO: make sure to include non-sensitive fields in the products

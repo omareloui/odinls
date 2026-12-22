@@ -25,20 +25,41 @@ func NewProductService(repo ProductRepository, validator interfaces.Validator, s
 	}
 }
 
+// canRead reports whether the claims can view staff product data (costs,
+// materials, wholesale prices).
+func canRead(claims *jwtadapter.AccessClaims) bool {
+	return claims != nil && claims.IsStaff()
+}
+
+// canWrite reports whether the claims can create or update products: admins
+// and craftsmen.
+func canWrite(claims *jwtadapter.AccessClaims) bool {
+	return claims != nil && (claims.Role.IsAdmin() || claims.IsCraftsman())
+}
+
 func (s *productService) GetProducts(claims *jwtadapter.AccessClaims, options ...RetrieveOptsFunc) ([]Product, error) {
+	if !canRead(claims) {
+		return nil, errs.ErrForbidden
+	}
 	return s.repo.GetProducts(options...)
 }
 
 func (s *productService) GetProductByID(claims *jwtadapter.AccessClaims, id string, options ...RetrieveOptsFunc) (*Product, error) {
+	if !canRead(claims) {
+		return nil, errs.ErrForbidden
+	}
 	return s.repo.GetProductByID(id, options...)
 }
 
 func (s *productService) GetProductByVariantID(claims *jwtadapter.AccessClaims, id string, options ...RetrieveOptsFunc) (*Product, error) {
+	if !canRead(claims) {
+		return nil, errs.ErrForbidden
+	}
 	return s.repo.GetProductByVariantID(id, options...)
 }
 
 func (s *productService) CreateProduct(claims *jwtadapter.AccessClaims, prod *Product, options ...RetrieveOptsFunc) (*Product, error) {
-	if claims == nil || !claims.Role.IsAdmin() || !claims.IsCraftsman() {
+	if !canWrite(claims) {
 		return nil, errs.ErrForbidden
 	}
 
@@ -58,23 +79,13 @@ func (s *productService) CreateProduct(claims *jwtadapter.AccessClaims, prod *Pr
 
 	prod.Number = num
 
-	for i := range prod.Variants {
-		prod.Variants[i].ProductSKU = prod.SKU()
-		if prod.Variants[i].Price == 0 {
-			// TODO: populate the used materials to set the price
-			prod.Variants[i].Price = prod.Variants[i].EstPrice()
-		}
-		if prod.Variants[i].WholesalePrice == 0 {
-			// TODO: populate the used materials to set the price
-			prod.Variants[i].Price = prod.Variants[i].EstWholesalePrice()
-		}
-	}
+	fillVariantsDefaults(prod)
 
 	return s.repo.CreateProduct(prod, options...)
 }
 
 func (s *productService) UpdateProductByID(claims *jwtadapter.AccessClaims, id string, uprod *Product, options ...RetrieveOptsFunc) (*Product, error) {
-	if claims == nil || !claims.Role.IsAdmin() || !claims.IsCraftsman() {
+	if !canWrite(claims) {
 		return nil, errs.ErrForbidden
 	}
 
@@ -105,17 +116,7 @@ func (s *productService) UpdateProductByID(claims *jwtadapter.AccessClaims, id s
 	uprod.ID = id
 	uprod.CreatedAt = prod.CreatedAt
 
-	for i := range uprod.Variants {
-		prod.Variants[i].ProductSKU = prod.SKU()
-		if prod.Variants[i].Price == 0 {
-			// TODO: populate the used materials to set the price
-			prod.Variants[i].Price = prod.Variants[i].EstPrice()
-		}
-		if prod.Variants[i].WholesalePrice == 0 {
-			// TODO: populate the used materials to set the price
-			prod.Variants[i].Price = prod.Variants[i].EstWholesalePrice()
-		}
-	}
+	fillVariantsDefaults(uprod)
 
 	// This keeps the variant even if the new update data doesn't
 	// include the same variant.
@@ -129,4 +130,21 @@ func (s *productService) UpdateProductByID(claims *jwtadapter.AccessClaims, id s
 	}
 
 	return s.repo.UpdateProductByID(id, uprod, options...)
+}
+
+// fillVariantsDefaults sets each variant's product SKU and, when a price is
+// left empty, its estimated price.
+func fillVariantsDefaults(prod *Product) {
+	for i := range prod.Variants {
+		v := &prod.Variants[i]
+		v.ProductSKU = prod.SKU()
+		if v.Price == 0 {
+			// TODO: populate the used materials to set the price
+			v.Price = v.EstPrice()
+		}
+		if v.WholesalePrice == 0 {
+			// TODO: populate the used materials to set the price
+			v.WholesalePrice = v.EstWholesalePrice()
+		}
+	}
 }

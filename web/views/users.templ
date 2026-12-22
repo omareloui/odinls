@@ -122,9 +122,9 @@ templ UserOOB(user *user.User) {
 
 templ CraftsmanForm(data *CraftsmanFormData) {
 	if data == nil {
-		@input("Hourly Rate", "number", "hourly_rate", "e.g. 45", "", formmap.FormInputData{})
+		@input("Hourly Rate", "number", "craftsman.hourly_rate", "e.g. 45", "", formmap.FormInputData{})
 	} else {
-		@input("Hourly Rate", "number", "hourly_rate", "e.g. 45", "", data.HourlyRate)
+		@input("Hourly Rate", "number", "craftsman.hourly_rate", "e.g. 45", "", data.HourlyRate)
 	}
 }
 

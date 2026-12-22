@@ -27,8 +27,9 @@ go test -v -run TestName ./internal/application/core/order/   # single test
 
 - Templ is pinned as a Go tool in `go.mod`; always use `go tool templ`, never a
   global `templ`. Never hand-edit `*_templ.go`.
-- There are currently no active tests: `order/_logic_test.go` is ignored by Go
-  because of the leading underscore.
+- Tests use testify + mockery mocks (`core/<domain>/mocks`, mockery v3 config
+  in `.mockery.yaml`; regenerate with `make mocks` after changing a
+  Service/Repository interface).
 - `make test-cov` writes `coverage.txt`.
 - There is no seeder (removed in `7a477a9`); roles are enums in
   `core/user/enum.go`.
@@ -50,7 +51,12 @@ Service conventions (see `core/supplier/logic.go`):
 
 - Every method takes `*jwtadapter.AccessClaims` first. **Authorization lives in
   the service layer**, e.g. `claims.Role.IsAdmin()`, `IsModerator()`,
-  `claims.IsCraftsman()`; return `errs.ErrForbidden` on failure.
+  `claims.IsCraftsman()`, `claims.IsStaff()` (moderator+ or craftsman); return
+  `errs.ErrForbidden` on failure. Staff reads use `IsStaff()`; order/product/
+  client writes allow admins or craftsmen; material/supplier writes are admin
+  only. `user` can't import `jwtadapter` (cycle), so its service takes a
+  `user.Actor` (implemented by `*AccessClaims`; use `actorFromClaims` in
+  handlers).
 - Writes go: `sanitizer.SanitizeStruct` → `validator.Validate` → repo call.
 - `counter` service supplies auto-incrementing refs for products and orders;
   `OrderService` depends on `ProductService` and `CounterService`.
@@ -78,8 +84,14 @@ for `$lookup`-based population, etc.) rather than raw driver calls.
 - Build return values with `api/responder` (`OK`, `Created`, `Error`,
   `RedirectHX`, `WithComponent`, `WithComponentIfValidationErr`,
   `WithOOBComponent` for HTMX out-of-band swaps).
-- Request bodies are parsed with `former.Populate(r, &model)`; service errors are
-  mapped back into a `views.<X>FormData` with `h.fm.MapToForm` (formmap).
+- Request bodies are parsed with `former.Populate(r, &model)` (needs
+  `formfield` tags; can't do indexed lists). Forms with indexed lists
+  (`item_<field>-<idx>`, `variant_<field>-<idx>`) use hand-written parsers:
+  `parseOrderForm`, `populateProductForm`. Service errors are mapped back into a
+  `views.<X>FormData` with `h.fm.MapToForm` (formmap), which matches by **Go
+  field name**, so FormData must mirror the model's field names/nesting. Alpine
+  forms read `field.value`, so list FormData types implement `MarshalJSON`
+  (`views/formjson.go`, `toAlpineInput`).
 - Routes in `router/router.go`: `handle()` = protected (adds
   `middleware.Protected`), `handlePub()` = public. Both wrap with
   CorrelationID → RequestLogger → Auth. Static files served from `web/public`.

@@ -4,434 +4,408 @@ import (
 	"testing"
 	"time"
 
+	"github.com/omareloui/formmap"
 	jwtadapter "github.com/omareloui/odinls/internal/adapters/jwt"
 	counter_mock "github.com/omareloui/odinls/internal/application/core/counter/mocks"
 	"github.com/omareloui/odinls/internal/application/core/order"
 	order_mock "github.com/omareloui/odinls/internal/application/core/order/mocks"
 	"github.com/omareloui/odinls/internal/application/core/product"
+	product_mock "github.com/omareloui/odinls/internal/application/core/product/mocks"
 	"github.com/omareloui/odinls/internal/application/core/user"
 	"github.com/omareloui/odinls/internal/errs"
 	"github.com/omareloui/odinls/internal/sanitizer/conformadaptor"
-	"github.com/omareloui/odinls/internal/validator/playgroundvalidator"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
+	"github.com/stretchr/testify/require"
 )
 
+const (
+	orderID   = "665dbe5ac352603c7e73da4f"
+	clientID  = "665dbe5ac352603c7e73fa5e"
+	prodID    = "665dbe5ac352603c7e68fa5e"
+	variantA  = "665dbe5ac352610c7e73fa5e"
+	variantB  = "665dbe5ac352610c7e73fa5f"
+	itemID    = "665dbe5ac352610c7e73fb01"
+	unknownID = "665dbe5ac352603c7e68fa1e"
+)
+
+var (
+	adminClaims     = &jwtadapter.AccessClaims{ID: "a", Role: user.Admin}
+	craftsmanClaims = &jwtadapter.AccessClaims{ID: "c", Role: user.NoAuthority, Craftsman: &user.Craftsman{HourlyRate: 100}}
+	moderatorClaims = &jwtadapter.AccessClaims{ID: "m", Role: user.Moderator}
+	customerClaims  = &jwtadapter.AccessClaims{ID: "u", Role: user.NoAuthority}
+)
+
+type deps struct {
+	repo    *order_mock.MockOrderRepository
+	prods   *product_mock.MockProductService
+	counter *counter_mock.MockCounterService
+	svc     order.OrderService
+}
+
+func newDeps(t *testing.T) *deps {
+	d := &deps{
+		repo:    order_mock.NewMockOrderRepository(t),
+		prods:   product_mock.NewMockProductService(t),
+		counter: counter_mock.NewMockCounterService(t),
+	}
+	d.svc = order.NewOrderService(d.repo, d.prods, d.counter, formmap.NewValidator(), conformadaptor.NewSanitizer())
+	return d
+}
+
+func newProduct() *product.Product {
+	return &product.Product{
+		ID:       prodID,
+		Number:   7,
+		Name:     "Minimal Wallet",
+		Category: product.Bags,
+		Variants: []product.Variant{
+			{ID: variantA, Name: "Black", Suffix: "blk", Price: 300, TimeToCraft: 2 * time.Hour},
+			{ID: variantB, Name: "Brown", Suffix: "brn", Price: 200, TimeToCraft: time.Hour},
+		},
+	}
+}
+
+func newInput(variantIDs ...string) *order.Order {
+	ord := &order.Order{
+		ClientID: clientID,
+		Status:   order.StatusPendingConfirmation,
+	}
+	for _, id := range variantIDs {
+		ord.Items = append(ord.Items, order.Item{Quantity: 1, Snapshot: order.ItemSnapshot{VariantID: id}})
+	}
+	return ord
+}
+
+// returnArg makes a repo mock return the order it was given.
+func returnArg(ord *order.Order, _ ...order.RetrieveOptsFunc) (*order.Order, error) {
+	return ord, nil
+}
+
+func requireFieldErr(t *testing.T, err error, field string) {
+	t.Helper()
+	var verr *formmap.ValidationError
+	require.ErrorAs(t, err, &verr)
+	assert.True(t, verr.HasError(field), "expected error on %q, got %v", field, verr.Errors)
+}
+
 func TestCreateOrder(t *testing.T) {
-	mockProdS := new(product_mock.MockProductService)
-	mockCounterS := new(counter_mock.MockCounterService)
-	mockRepo := new(order_mock.MockOrderRepository)
+	t.Run("forbidden", func(t *testing.T) {
+		for name, claims := range map[string]*jwtadapter.AccessClaims{
+			"no claims": nil, "customer": customerClaims, "moderator": moderatorClaims,
+		} {
+			t.Run(name, func(t *testing.T) {
+				d := newDeps(t)
+				_, err := d.svc.CreateOrder(claims, newInput(variantA))
+				assert.ErrorIs(t, err, errs.ErrForbidden)
+			})
+		}
+	})
 
-	orderId := "665dbe5ac352603c7e73da4f"
+	for name, claims := range map[string]*jwtadapter.AccessClaims{
+		"admin": adminClaims, "craftsman": craftsmanClaims,
+	} {
+		t.Run("allowed for "+name, func(t *testing.T) {
+			d := newDeps(t)
+			d.prods.EXPECT().GetProductByVariantID(claims, variantA).Return(newProduct(), nil)
+			d.counter.EXPECT().AddOneToOrder(claims).Return(uint(55), nil)
+			d.repo.EXPECT().CreateOrder(mock.Anything).RunAndReturn(returnArg)
 
-	prod := product.Product{
-		ID: "665dbe5ac352603c7e68fa5e",
-		Variants: []product.Variant{{
-			ID:    "665dbe5ac352610c7e73fa5e",
-			Price: 300,
-		}},
+			ord, err := d.svc.CreateOrder(claims, newInput(variantA))
+			require.NoError(t, err)
+			assert.Equal(t, uint(55), ord.Number)
+		})
 	}
 
-	ord := order.Order{
-		ID:       orderId,
-		ClientID: "665dbe5ac352603c7e73fa5e",
-		Status:   order.StatusPendingConfirmation.String(),
-		Timeline: order.Timeline{
-			IssuanceDate: time.Now(),
-		},
-		Items: []order.Item{
-			{ProductID: prod.ID, VariantID: prod.Variants[0].ID},
-		},
-	}
+	t.Run("fills snapshot, ref, progress and issuance date", func(t *testing.T) {
+		d := newDeps(t)
+		d.prods.EXPECT().GetProductByVariantID(adminClaims, variantA).Return(newProduct(), nil)
+		d.prods.EXPECT().GetProductByVariantID(adminClaims, variantB).Return(newProduct(), nil)
+		d.counter.EXPECT().AddOneToOrder(adminClaims).Return(uint(3), nil)
+		d.repo.EXPECT().CreateOrder(mock.Anything).RunAndReturn(returnArg)
 
-	v := playgroundvalidator.NewValidator()
-	sani := conformadaptor.NewSanitizer()
-	s := order.NewOrderService(mockRepo, mockProdS, mockCounterS, v, sani)
+		input := newInput(variantA, variantB)
+		input.Items[0].ID = itemID // client supplied ids are ignored on create
+		input.Items[0].Snapshot.Price = 1
 
-	t.Run("permissions", func(t *testing.T) {
-		ord2 := ord
-		mockRepo.On("CreateOrder", &ord2).Return(nil)
+		before := time.Now()
+		ord, err := d.svc.CreateOrder(adminClaims, input)
+		require.NoError(t, err)
 
-		t.Run("with permissions", func(t *testing.T) {
-			claims := jwtadapter.AccessClaims{
-				Role:          user.Admin,
-				CraftsmanInfo: &user.Craftsman{},
-			}
-			mockProdS.On("GetProductByIDAndVariantID", &claims, ord2.Items[0].ProductID, ord2.Items[0].VariantID).Return(&prod, nil)
-			mockCounterS.On("AddOneToOrder", &claims).Return(uint(55), nil)
+		assert.Len(t, ord.Ref, 8)
+		assert.False(t, ord.Timeline.IssuanceDate.Before(before))
 
-			err := s.CreateOrder(&claims, &ord2)
-			mockRepo.AssertExpectations(t)
+		p := newProduct()
+		v := p.Variants[0]
+		v.ProductSKU = p.SKU()
 
-			assert.Nil(t, err)
-			assert.Equal(t, orderId, ord2.ID)
-		})
+		first := ord.Items[0]
+		assert.Empty(t, first.ID)
+		assert.Equal(t, order.ItemProgressNotStarted, first.Progress)
+		assert.Equal(t, order.ItemSnapshot{
+			ProductID:   prodID,
+			ProductName: "Minimal Wallet",
+			Category:    product.Bags,
+			VariantID:   variantA,
+			VariantName: "Black",
+			SKU:         v.SKU(),
+			Price:       300,
+			TimeToCraft: 2 * time.Hour,
+		}, first.Snapshot)
+		assert.Equal(t, variantB, ord.Items[1].Snapshot.VariantID)
+		assert.Equal(t, float64(200), ord.Items[1].Snapshot.Price)
+		assert.Equal(t, float64(500), ord.Subtotal())
+	})
 
-		t.Run("without permissions", func(t *testing.T) {
-			claims := jwtadapter.AccessClaims{
-				Role: user.Moderator,
-			}
+	t.Run("unknown variant is a validation error on the item", func(t *testing.T) {
+		d := newDeps(t)
+		d.prods.EXPECT().GetProductByVariantID(adminClaims, unknownID).Return(nil, errs.ErrDocumentNotFound)
 
-			err := s.CreateOrder(&claims, &ord2)
-			mockRepo.AssertExpectations(t)
-			assert.ErrorIs(t, errs.ErrForbidden, err)
-		})
+		_, err := d.svc.CreateOrder(adminClaims, newInput(unknownID))
+		requireFieldErr(t, err, "Items[0].Snapshot.VariantID")
+	})
 
-		t.Run("no claims", func(t *testing.T) {
-			err := s.CreateOrder(nil, &ord2)
-			mockRepo.AssertExpectations(t)
-			assert.ErrorIs(t, errs.ErrForbidden, err)
-		})
+	t.Run("missing variant is a validation error on the item", func(t *testing.T) {
+		d := newDeps(t)
+		_, err := d.svc.CreateOrder(adminClaims, newInput(""))
+		requireFieldErr(t, err, "Items[0].Snapshot.VariantID")
+	})
+
+	t.Run("product service failures propagate", func(t *testing.T) {
+		d := newDeps(t)
+		d.prods.EXPECT().GetProductByVariantID(adminClaims, variantA).Return(nil, errs.ErrForbidden)
+		_, err := d.svc.CreateOrder(adminClaims, newInput(variantA))
+		assert.ErrorIs(t, err, errs.ErrForbidden)
 	})
 
 	t.Run("validation", func(t *testing.T) {
-		orderId := "665dbe5ac352603c7e73da4f"
-
-		prod := product.Product{
-			ID: "665dbe5ac352603c7e68fa5e",
-			Variants: []product.Variant{{
-				ID:    "665dbe5ac352610c7e73fa5e",
-				Price: 300,
-			}},
-		}
-
-		ord2 := order.Order{
-			ID:       orderId,
-			ClientID: "665dbe5ac352603c7e73fa5e",
-			Status:   order.StatusPendingConfirmation.String(),
-			Timeline: order.Timeline{
-				IssuanceDate: time.Now(),
-			},
-			Items: []order.Item{
-				{ProductID: prod.ID, VariantID: prod.Variants[0].ID},
-			},
-		}
-
-		claims := jwtadapter.AccessClaims{
-			Role:          role.Role{Name: role.SuperAdmin.String()},
-			CraftsmanInfo: user.Craftsman{},
-		}
-
-		t.Run("valid inputs", func(t *testing.T) {
-			ordNum := uint(18356)
-			ord3 := ord2
-			mockRepo.On("CreateOrder", &ord3).Return(nil)
-			mockProdS.On("GetProductByIDAndVariantID", &claims, ord2.Items[0].ProductID, ord2.Items[0].VariantID).Return(&prod, nil)
-			mockCounterS.On("AddOneToOrder", &claims).Return(ordNum, nil)
-
-			err := s.CreateOrder(&claims, &ord3)
-			mockRepo.AssertExpectations(t)
-
-			assert.Nil(t, err)
-			assert.Equal(t, orderId, ord3.ID)
-			assert.Equal(t, ordNum, ord3.Number)
+		t.Run("no items", func(t *testing.T) {
+			d := newDeps(t)
+			_, err := d.svc.CreateOrder(adminClaims, newInput())
+			requireFieldErr(t, err, "Items")
 		})
 
-		t.Run("items", func(t *testing.T) {
-			t.Run("invalid item array length", func(t *testing.T) {
-				ord3 := ord2
-				ord3.Items = []order.Item{}
-
-				err := s.CreateOrder(&claims, &ord3)
-
-				assert.NotNil(t, err)
-				if valerr, ok := err.(formmap.ValidationError); ok {
-					assert.Contains(t, valerr.Errors["Items"].Msg(), "too short")
-				}
-			})
-
-			t.Run("invalid item product id", func(t *testing.T) {
-				ord3 := ord2
-
-				prodIdExsists := ord3.Items[0].ProductID
-				prodIdDoesntExist := "665dbe5ac352603c7e68fa1e"
-
-				mockProdS.On("GetProductByIDAndVariantID", &claims, prodIdDoesntExist, ord3.Items[0].VariantID).Return(nil, product.ErrProductNotFound)
-				mockProdS.On("GetProductByIDAndVariantID", &claims, ord3.Items[0].ProductID, ord3.Items[0].VariantID).Return(&prod, nil)
-				mockRepo.On("CreateOrder", &ord3).Return(nil)
-
-				ord3.Items[0].ProductID = prodIdDoesntExist
-				err := s.CreateOrder(&claims, &ord3)
-				assert.NotNil(t, err)
-				assert.ErrorIs(t, err, product.ErrProductNotFound)
-
-				ord3.Items[0].ProductID = prodIdExsists
-				err = s.CreateOrder(&claims, &ord3)
-				assert.Nil(t, err)
-			})
-
-			t.Run("invalid item variant id", func(t *testing.T) {
-				ord3 := ord2
-
-				variantIdExsists := ord3.Items[0].VariantID
-				variantIdDoesntExist := "665dbe5ac352603c7e68fa1e"
-
-				mockProdS.On("GetProductByIDAndVariantID", &claims, ord3.Items[0].ProductID, variantIdDoesntExist).Return(nil, product.ErrProductNotFound)
-				mockProdS.On("GetProductByIDAndVariantID", &claims, ord3.Items[0].ProductID, variantIdExsists).Return(&prod, nil)
-				mockRepo.On("CreateOrder", &ord3).Return(nil)
-
-				ord3.Items[0].VariantID = variantIdDoesntExist
-				err := s.CreateOrder(&claims, &ord3)
-				assert.NotNil(t, err)
-				assert.ErrorIs(t, err, product.ErrProductNotFound)
-
-				ord3.Items[0].VariantID = variantIdExsists
-				err = s.CreateOrder(&claims, &ord3)
-				assert.Nil(t, err)
-			})
+		t.Run("zero quantity", func(t *testing.T) {
+			d := newDeps(t)
+			d.prods.EXPECT().GetProductByVariantID(adminClaims, variantA).Return(newProduct(), nil)
+			input := newInput(variantA)
+			input.Items[0].Quantity = 0
+			_, err := d.svc.CreateOrder(adminClaims, input)
+			requireFieldErr(t, err, "Items[0].Quantity")
 		})
 
-		t.Run("price addon", func(t *testing.T) {
-			t.Run("invalid price addon", func(t *testing.T) {
-				ord3 := ord2
-				ord3.PriceAddons = []order.PriceAddon{{
-					Kind:         "invalid_kind",
-					Amount:       -1,
-					IsPercentage: false,
-				}}
+		t.Run("invalid price addon", func(t *testing.T) {
+			d := newDeps(t)
+			d.prods.EXPECT().GetProductByVariantID(adminClaims, variantA).Return(newProduct(), nil)
+			input := newInput(variantA)
+			input.PriceAddons = []order.PriceAddon{{Kind: order.PriceAddonKindFees, Amount: -1}}
+			_, err := d.svc.CreateOrder(adminClaims, input)
+			requireFieldErr(t, err, "PriceAddons[0].Amount")
+		})
 
-				err := s.CreateOrder(&claims, &ord3)
-				assert.NotNil(t, err)
-				if valerr, ok := err.(formmap.ValidationError); ok {
-					assert.Contains(t, valerr.Errors["PriceAddons[0].Amount"].Msg(), "Value is low")
-					assert.Contains(t, valerr.Errors["PriceAddons[0].Kind"].Msg(), "one of")
-				}
-			})
+		t.Run("past issuance date is allowed", func(t *testing.T) {
+			d := newDeps(t)
+			d.prods.EXPECT().GetProductByVariantID(adminClaims, variantA).Return(newProduct(), nil)
+			d.counter.EXPECT().AddOneToOrder(adminClaims).Return(uint(1), nil)
+			d.repo.EXPECT().CreateOrder(mock.Anything).RunAndReturn(returnArg)
+			input := newInput(variantA)
+			input.Timeline.IssuanceDate = time.Now().AddDate(0, 0, -3).Truncate(24 * time.Hour)
+			_, err := d.svc.CreateOrder(adminClaims, input)
+			assert.NoError(t, err)
 		})
 	})
+}
 
-	t.Run("filling and population", func(t *testing.T) {
-		orderId := "665dbe5ac352603c7e73da4f"
-
-		prod := product.Product{
-			ID: "665dbe5ac352603c7e68fa5e",
-			Variants: []product.Variant{{
-				ID:    "665dbe5ac352610c7e73fa5e",
-				Price: 300,
-			}},
-		}
-
-		ord := order.Order{
-			ID:       orderId,
-			ClientID: "665dbe5ac352603c7e73fa5e",
-			Status:   order.StatusPendingConfirmation.String(),
-			Timeline: order.Timeline{
-				IssuanceDate: time.Now(),
+func storedOrder() *order.Order {
+	created := time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)
+	return &order.Order{
+		ID:           orderID,
+		Ref:          "ABCD1234",
+		Number:       42,
+		ClientID:     clientID,
+		CustomerName: "Walk-in",
+		Status:       order.StatusConfirmed,
+		Timeline:     order.Timeline{IssuanceDate: created},
+		CreatedAt:    created,
+		Items: []order.Item{{
+			ID:          itemID,
+			Progress:    order.ItemProgressCrafting,
+			CraftsmanID: "665dbe5ac352610c7e73fc01",
+			Quantity:    1,
+			Snapshot: order.ItemSnapshot{
+				ProductID: prodID, ProductName: "Minimal Wallet", Category: product.Bags,
+				VariantID: variantA, VariantName: "Black", SKU: "BAG007-blk", Price: 250,
 			},
-			Items: []order.Item{
-				{ProductID: prod.ID, VariantID: prod.Variants[0].ID},
-			},
+		}},
+	}
+}
+
+func TestUpdateOrderByID(t *testing.T) {
+	t.Run("forbidden", func(t *testing.T) {
+		for name, claims := range map[string]*jwtadapter.AccessClaims{
+			"no claims": nil, "customer": customerClaims, "moderator": moderatorClaims,
+		} {
+			t.Run(name, func(t *testing.T) {
+				d := newDeps(t)
+				_, err := d.svc.UpdateOrderByID(claims, orderID, newInput(variantA))
+				assert.ErrorIs(t, err, errs.ErrForbidden)
+			})
 		}
-
-		claims := jwtadapter.AccessClaims{
-			Role:          user.Admin,
-			CraftsmanInfo: &user.Craftsman{},
-		}
-
-		t.Run("fills the order number", func(t *testing.T) {
-			claims2 := claims
-
-			ord2 := ord
-
-			num := uint(100)
-
-			mockRepo.On("CreateOrder", &ord2).Return(nil)
-			mockProdS.On("GetProductByIDAndVariantID", &claims2, ord2.Items[0].ProductID, ord2.Items[0].VariantID).Return(&prod, nil)
-			mockCounterS.On("AddOneToOrder", &claims2).Return(num, nil)
-
-			err := s.CreateOrder(&claims2, &ord2)
-
-			assert.Nil(t, err)
-			assert.Equal(t, num, ord2.Number)
-		})
-
-		t.Run("generate a new ref", func(t *testing.T) {
-			num := uint(14)
-			ord2 := ord
-			mockRepo.On("CreateOrder", &ord2).Return(nil)
-			mockProdS.On("GetProductByIDAndVariantID", &claims, ord2.Items[0].ProductID, ord2.Items[0].VariantID).Return(&prod, nil)
-			mockCounterS.On("AddOneToOrder", &claims).Return(num, nil)
-
-			err := s.CreateOrder(&claims, &ord2)
-
-			assert.Nil(t, err)
-			assert.NotZero(t, ord2.Ref)
-			assert.Len(t, ord2.Ref, 8)
-		})
-
-		t.Run("fills order item price", func(t *testing.T) {
-			claims2 := claims
-			ord2 := ord
-			ord2.Items[0].Price = float64(45.99)
-			mockRepo.On("CreateOrder", &ord2).Return(nil)
-			mockProdS.On("GetProductByIDAndVariantID", &claims2, ord2.Items[0].ProductID, ord2.Items[0].VariantID).Return(&prod, nil)
-			mockCounterS.On("AddOneToOrder", &claims2).Return(uint(10), nil)
-
-			err := s.CreateOrder(&claims2, &ord2)
-
-			assert.Nil(t, err)
-			assert.Equal(t, prod.Variants[0].Price, ord2.Items[0].Price)
-		})
-
-		t.Run("fills the order item default progress", func(t *testing.T) {
-			claims2 := claims
-			ord2 := ord
-			ord2.Items[0].Price = float64(45.99)
-			mockRepo.On("CreateOrder", &ord2).Return(nil)
-			mockProdS.On("GetProductByIDAndVariantID", &claims2, ord2.Items[0].ProductID, ord2.Items[0].VariantID).Return(&prod, nil)
-			mockCounterS.On("AddOneToOrder", &claims2).Return(uint(10), nil)
-
-			err := s.CreateOrder(&claims2, &ord2)
-
-			assert.Nil(t, err)
-			assert.Equal(t, order.ItemProgressNotStarted.String(), ord2.Items[0].Progress)
-		})
 	})
 
-	t.Run("calculations", func(t *testing.T) {
-		orderId := "665dbe5ac352603c7e73da4b"
+	t.Run("missing order", func(t *testing.T) {
+		d := newDeps(t)
+		d.repo.EXPECT().GetOrderByID(orderID).Return(nil, errs.ErrDocumentNotFound)
+		_, err := d.svc.UpdateOrderByID(adminClaims, orderID, newInput(variantA))
+		assert.ErrorIs(t, err, errs.ErrDocumentNotFound)
+	})
 
-		prod := product.Product{
-			ID: "665dbe5ac352603c7e68fa5a",
-			Variants: []product.Variant{{
-				ID:    "665dbe5ac352610c7e73fa5f",
-				Price: 300,
-			}, {
-				ID:    "665dbe5ac352610c7e73fa4f",
-				Price: 200,
-			}},
-		}
+	t.Run("keeps stored fields and the snapshot of unchanged items", func(t *testing.T) {
+		d := newDeps(t)
+		d.repo.EXPECT().GetOrderByID(orderID).Return(storedOrder(), nil)
+		var saved *order.Order
+		d.repo.EXPECT().UpdateOrderByID(orderID, mock.Anything).
+			RunAndReturn(func(_ string, ord *order.Order, _ ...order.RetrieveOptsFunc) (*order.Order, error) {
+				saved = ord
+				return ord, nil
+			})
 
+		input := newInput(variantA)
+		input.Items[0].ID = itemID
+		input.Items[0].Quantity = 3
+		input.Status = order.StatusInProgress
+		// The product price changed since; the order must keep its price.
+
+		_, err := d.svc.UpdateOrderByID(adminClaims, orderID, input)
+		require.NoError(t, err)
+
+		stored := storedOrder()
+		assert.Equal(t, orderID, saved.ID)
+		assert.Equal(t, stored.Ref, saved.Ref)
+		assert.Equal(t, stored.Number, saved.Number)
+		assert.Equal(t, stored.CreatedAt, saved.CreatedAt)
+		assert.Equal(t, stored.CustomerName, saved.CustomerName)
+		assert.Equal(t, order.StatusInProgress, saved.Status)
+
+		item := saved.Items[0]
+		assert.Equal(t, itemID, item.ID)
+		assert.Equal(t, uint16(3), item.Quantity)
+		assert.Equal(t, order.ItemProgressCrafting, item.Progress)
+		assert.Equal(t, stored.Items[0].CraftsmanID, item.CraftsmanID)
+		assert.Equal(t, stored.Items[0].Snapshot, item.Snapshot)
+	})
+
+	t.Run("refills the snapshot when the variant changes and for new items", func(t *testing.T) {
+		d := newDeps(t)
+		d.repo.EXPECT().GetOrderByID(orderID).Return(storedOrder(), nil)
+		d.prods.EXPECT().GetProductByVariantID(craftsmanClaims, variantB).Return(newProduct(), nil).Times(2)
+		d.repo.EXPECT().UpdateOrderByID(orderID, mock.Anything).
+			RunAndReturn(func(_ string, ord *order.Order, _ ...order.RetrieveOptsFunc) (*order.Order, error) {
+				return ord, nil
+			})
+
+		input := newInput(variantB, variantB)
+		input.Items[0].ID = itemID
+
+		ord, err := d.svc.UpdateOrderByID(craftsmanClaims, orderID, input)
+		require.NoError(t, err)
+
+		changed := ord.Items[0]
+		assert.Equal(t, itemID, changed.ID)
+		assert.Equal(t, order.ItemProgressCrafting, changed.Progress)
+		assert.Equal(t, "Brown", changed.Snapshot.VariantName)
+		assert.Equal(t, float64(200), changed.Snapshot.Price)
+
+		added := ord.Items[1]
+		assert.Empty(t, added.ID)
+		assert.Equal(t, order.ItemProgressNotStarted, added.Progress)
+		assert.Equal(t, variantB, added.Snapshot.VariantID)
+	})
+
+	t.Run("unknown item ids are treated as new items", func(t *testing.T) {
+		d := newDeps(t)
+		d.repo.EXPECT().GetOrderByID(orderID).Return(storedOrder(), nil)
+		d.prods.EXPECT().GetProductByVariantID(adminClaims, variantA).Return(newProduct(), nil)
+		d.repo.EXPECT().UpdateOrderByID(orderID, mock.Anything).
+			RunAndReturn(func(_ string, ord *order.Order, _ ...order.RetrieveOptsFunc) (*order.Order, error) {
+				return ord, nil
+			})
+
+		input := newInput(variantA)
+		input.Items[0].ID = unknownID
+
+		ord, err := d.svc.UpdateOrderByID(adminClaims, orderID, input)
+		require.NoError(t, err)
+		assert.Empty(t, ord.Items[0].ID)
+		assert.Equal(t, float64(300), ord.Items[0].Snapshot.Price)
+	})
+}
+
+func TestReads(t *testing.T) {
+	for name, claims := range map[string]*jwtadapter.AccessClaims{
+		"no claims": nil, "customer": customerClaims,
+	} {
+		t.Run("forbidden for "+name, func(t *testing.T) {
+			d := newDeps(t)
+			_, err := d.svc.GetOrders(claims)
+			assert.ErrorIs(t, err, errs.ErrForbidden)
+			_, err = d.svc.GetOrderByID(claims, orderID)
+			assert.ErrorIs(t, err, errs.ErrForbidden)
+		})
+	}
+
+	t.Run("allowed for moderators", func(t *testing.T) {
+		d := newDeps(t)
+		d.repo.EXPECT().GetOrders().Return([]order.Order{}, nil)
+		_, err := d.svc.GetOrders(moderatorClaims)
+		assert.NoError(t, err)
+	})
+}
+
+func TestTotalPrice(t *testing.T) {
+	item := func(price float64, qty uint16) order.Item {
+		return order.Item{Quantity: qty, Snapshot: order.ItemSnapshot{Price: price}}
+	}
+
+	t.Run("subtotal sums items, custom price wins", func(t *testing.T) {
+		ord := order.Order{Items: []order.Item{item(300, 2), item(200, 1)}}
+		ord.Items[1].CustomUnitPrice = 150
+		assert.Equal(t, float64(750), ord.Subtotal())
+		assert.Equal(t, float64(750), ord.TotalPrice())
+	})
+
+	t.Run("absolute addons", func(t *testing.T) {
 		ord := order.Order{
-			ID:       orderId,
-			ClientID: "665dbe5ac352603c7e73fa5c",
-			Status:   order.StatusPendingConfirmation.String(),
-			Timeline: order.Timeline{
-				IssuanceDate: time.Now(),
-			},
-			Items: []order.Item{
-				{ProductID: prod.ID, VariantID: prod.Variants[0].ID},
-				{ProductID: prod.ID, VariantID: prod.Variants[0].ID},
-				{ProductID: prod.ID, VariantID: prod.Variants[1].ID},
+			Items: []order.Item{item(300, 2), item(200, 1)},
+			PriceAddons: []order.PriceAddon{
+				{Kind: order.PriceAddonKindFees, Amount: 50},
+				{Kind: order.PriceAddonKindTaxes, Amount: 100},
+				{Kind: order.PriceAddonKindShipping, Amount: 60},
+				{Kind: order.PriceAddonKindDiscount, Amount: 100},
 			},
 		}
+		assert.Equal(t, float64(910), ord.TotalPrice())
+	})
 
-		claims := jwtadapter.AccessClaims{
-			Role:          user.Admin,
-			CraftsmanInfo: &user.Craftsman{},
+	t.Run("percentage addons", func(t *testing.T) {
+		ord := order.Order{
+			Items: []order.Item{item(300, 1)},
+			PriceAddons: []order.PriceAddon{
+				{Kind: order.PriceAddonKindFees, Amount: 10, IsPercentage: true},
+				{Kind: order.PriceAddonKindTaxes, Amount: 20, IsPercentage: true},
+				{Kind: order.PriceAddonKindShipping, Amount: 5, IsPercentage: true},
+				{Kind: order.PriceAddonKindDiscount, Amount: 30, IsPercentage: true},
+			},
 		}
+		assert.InDelta(t, 306, ord.TotalPrice(), 1e-9)
+	})
 
-		t.Run("sum items prices without price addons", func(t *testing.T) {
-			ord2 := ord
-
-			mockProdS.On("GetProductByIDAndVariantID", &claims, prod.ID, prod.Variants[0].ID).Return(&prod, nil)
-			mockProdS.On("GetProductByIDAndVariantID", &claims, prod.ID, prod.Variants[1].ID).Return(&prod, nil)
-			mockCounterS.On("AddOneToOrder", &claims).Return(uint(32), nil)
-
-			mockRepo.On("CreateOrder", &ord2).Return(nil)
-
-			err := s.CreateOrder(&claims, &ord2)
-			assert.Nil(t, err)
-
-			assert.Equal(t, float64(800), ord2.Subtotal)
-		})
-
-		t.Run("calculate subtotal with items and absolute addons", func(t *testing.T) {
-			ord2 := ord
-
-			ord2.PriceAddons = append(ord2.PriceAddons, order.PriceAddon{
-				Kind:         "fees",
-				Amount:       50,
-				IsPercentage: false,
-			}, order.PriceAddon{
-				Kind:         "taxes",
-				Amount:       100,
-				IsPercentage: false,
-			}, order.PriceAddon{
-				Kind:         "shipping",
-				Amount:       60,
-				IsPercentage: false,
-			}, order.PriceAddon{
-				Kind:         "discount",
-				Amount:       100,
-				IsPercentage: false,
-			})
-
-			mockProdS.On("GetProductByIDAndVariantID", &claims, prod.ID, prod.Variants[0].ID).Return(&prod, nil)
-			mockProdS.On("GetProductByIDAndVariantID", &claims, prod.ID, prod.Variants[1].ID).Return(&prod, nil)
-			mockCounterS.On("AddOneToOrder", &claims).Return(uint(32), nil)
-
-			mockRepo.On("CreateOrder", &ord2).Return(nil)
-
-			err := s.CreateOrder(&claims, &ord2)
-			assert.Nil(t, err)
-
-			assert.Equal(t, float64(910), ord2.Subtotal)
-		})
-
-		t.Run("calculate subtotal with items and percentage addons", func(t *testing.T) {
-			ord2 := ord
-			ord2.Items = []order.Item{
-				{ProductID: prod.ID, VariantID: prod.Variants[0].ID},
-			}
-
-			ord2.PriceAddons = append(ord2.PriceAddons, order.PriceAddon{
-				Kind:         "fees",
-				Amount:       10,
-				IsPercentage: true,
-			}, order.PriceAddon{
-				Kind:         "taxes",
-				Amount:       20,
-				IsPercentage: true,
-			}, order.PriceAddon{
-				Kind:         "shipping",
-				Amount:       5,
-				IsPercentage: true,
-			}, order.PriceAddon{
-				Kind:         "discount",
-				Amount:       30,
-				IsPercentage: true,
-			})
-
-			mockProdS.On("GetProductByIDAndVariantID", &claims, prod.ID, prod.Variants[0].ID).Return(&prod, nil)
-			mockCounterS.On("AddOneToOrder", &claims).Return(uint(32), nil)
-
-			mockRepo.On("CreateOrder", &ord2).Return(nil)
-
-			err := s.CreateOrder(&claims, &ord2)
-			assert.Nil(t, err)
-
-			assert.Equal(t, float64(306), ord2.Subtotal)
-		})
-
-		t.Run("calculate subtotal with items and absolute and percentage addons", func(t *testing.T) {
-			ord2 := ord
-			ord2.Items = []order.Item{
-				{ProductID: prod.ID, VariantID: prod.Variants[0].ID},
-			}
-
-			ord2.PriceAddons = append(ord2.PriceAddons, order.PriceAddon{
-				Kind:         "fees",
-				Amount:       10,
-				IsPercentage: true,
-			}, order.PriceAddon{
-				Kind:         "shipping",
-				Amount:       60,
-				IsPercentage: false,
-			}, order.PriceAddon{
-				Kind:         "discount",
-				Amount:       50,
-				IsPercentage: false,
-			})
-
-			mockProdS.On("GetProductByIDAndVariantID", &claims, prod.ID, prod.Variants[0].ID).Return(&prod, nil)
-			mockCounterS.On("AddOneToOrder", &claims).Return(uint(32), nil)
-
-			mockRepo.On("CreateOrder", &ord2).Return(nil)
-
-			err := s.CreateOrder(&claims, &ord2)
-			assert.Nil(t, err)
-
-			assert.Equal(t, float64(340), ord2.Subtotal)
-		})
+	t.Run("remaining amount", func(t *testing.T) {
+		ord := order.Order{
+			Items:           []order.Item{item(300, 1)},
+			ReceivedAmounts: []order.ReceivedAmount{{Amount: 100, Date: time.Now()}},
+		}
+		assert.Equal(t, float64(200), ord.RemainingAmount())
+		assert.True(t, ord.NotFullyPaid())
 	})
 }

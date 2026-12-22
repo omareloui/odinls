@@ -38,9 +38,9 @@ templ ProductsPage(claims *jwtadapter.AccessClaims, prods []product.Product, mat
 	@baseLayout(claims, "Products | Odin LS") {
 		@container() {
 			@pageHeader("The collection", "Products")
-			@CreateProductForm(&product.Product{}, &ProductFormData{Variants: []ProductVariantFormData{{}}}, materials, claims.Craftsman.HourlyRate, true)
+			@CreateProductForm(&product.Product{}, &ProductFormData{Variants: []ProductVariantFormData{{}}}, materials, claims.HourlyRate(), true)
 			@sectionTitle("Catalogue")
-			@productsList(prods, claims.Craftsman.HourlyRate)
+			@productsList(prods, claims.HourlyRate())
 		}
 	}
 }

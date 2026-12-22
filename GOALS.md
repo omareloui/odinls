@@ -4,8 +4,8 @@
 
 - calculate the product's price from the time it takes and the materials cost
 - print the order's invoice
-- fix the bugs with authorization
-- make the order updatable
+- ~~fix the bugs with authorization~~ (done: storefront phase 01)
+- ~~make the order updatable~~ (done: storefront phase 01)
 - make a page to view the order status (and a page for the craftsmen to update
   the status)
 - know how to navigate the app as a user, not a craftsman
@@ -14,8 +14,12 @@
 
 ### Bugs
 
-- on creating the order get the new created order (the variant id doesn't show-up)
-- updating the order doesn't work
+- ~~on creating the order get the new created order (the variant id doesn't
+  show-up)~~ (fixed: storefront phase 01)
+- ~~updating the order doesn't work~~ (fixed: storefront phase 01)
+- `cmd/calc` doesn't compile (uses removed `Variant.MaterialsCost` and old
+  `EstPrice` signature)
+- new registered users get `UnknownAuthority` (role 0) instead of `NoAuthority`
 
 ## Far future
 

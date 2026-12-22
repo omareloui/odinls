@@ -40,7 +40,7 @@ type User struct {
 	CreatedAt time.Time `json:"created_at" bson:"created_at"`
 	UpdatedAt time.Time `json:"updated_at" bson:"updated_at"`
 
-	Craftsman *Craftsman `json:"craftsman" bson:"craftsman,omitempty"`
+	Craftsman *Craftsman `json:"craftsman" formfield:"craftsman" bson:"craftsman,omitempty"`
 }
 
 type Craftsman struct {

@@ -1,41 +1,36 @@
----
-quiet: false
-disable-version-string: true
-with-expecter: false
-
-# NOTE: on external packages set this value to "{{.PackagePath}}"
-dir: "{{.InterfaceDir}}/mocks"
-filename: "Mock{{.InterfaceName}}.go"
-mockname: "Mock{{.InterfaceName}}"
-outpkg: "{{.PackageName}}_mock"
-
+filename: 'Mock{{.InterfaceName}}.go'
+dir: '{{.InterfaceDir}}/mocks'
+structname: Mock{{.InterfaceName}}
+pkgname: '{{.SrcPackageName}}_mock'
+template: testify
+template-data:
+  unroll-variadic: true
 packages:
-  github.com/omareloui/odinls/internal/application/core/product:
-    config:
-    interfaces:
-      ProductService:
-      ProductRepository:
   github.com/omareloui/odinls/internal/application/core/client:
     interfaces:
-      ClientService:
-      ClientRepository:
-  github.com/omareloui/odinls/internal/application/core/user:
-    interfaces:
-      UserService:
-      UserRepository:
+      ClientRepository: {}
+      ClientService: {}
   github.com/omareloui/odinls/internal/application/core/counter:
     interfaces:
-      CounterService:
-      CounterRepository:
-  github.com/omareloui/odinls/internal/application/core/order:
-    interfaces:
-      OrderService:
-      OrderRepository:
-  github.com/omareloui/odinls/internal/application/core/supplier:
-    interfaces:
-      SupplierService:
-      SupplierRepository:
+      CounterRepository: {}
+      CounterService: {}
   github.com/omareloui/odinls/internal/application/core/material:
     interfaces:
-      MaterialService:
-      MaterialRepository:
+      MaterialRepository: {}
+      MaterialService: {}
+  github.com/omareloui/odinls/internal/application/core/order:
+    interfaces:
+      OrderRepository: {}
+      OrderService: {}
+  github.com/omareloui/odinls/internal/application/core/product:
+    interfaces:
+      ProductRepository: {}
+      ProductService: {}
+  github.com/omareloui/odinls/internal/application/core/supplier:
+    interfaces:
+      SupplierRepository: {}
+      SupplierService: {}
+  github.com/omareloui/odinls/internal/application/core/user:
+    interfaces:
+      UserRepository: {}
+      UserService: {}

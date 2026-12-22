@@ -16,7 +16,7 @@ func NewCounterService(repo CounterRepository) *counterService {
 }
 
 func (s *counterService) AddOneToProduct(claims *jwtadapter.AccessClaims, category string) (uint8, error) {
-	if claims == nil || !claims.IsCraftsman() || !claims.Role.IsAdmin() {
+	if claims == nil || (!claims.IsCraftsman() && !claims.Role.IsAdmin()) {
 		return 0, errs.ErrForbidden
 	}
 
@@ -24,7 +24,7 @@ func (s *counterService) AddOneToProduct(claims *jwtadapter.AccessClaims, catego
 }
 
 func (s *counterService) AddOneToOrder(claims *jwtadapter.AccessClaims) (uint, error) {
-	if claims == nil || !claims.IsCraftsman() || !claims.Role.IsAdmin() {
+	if claims == nil || (!claims.IsCraftsman() && !claims.Role.IsAdmin()) {
 		return 0, errs.ErrForbidden
 	}
 

@@ -1,11 +1,13 @@
 package order
 
 import (
-	"log"
+	"errors"
+	"fmt"
 	"slices"
 	"time"
 
 	"github.com/aidarkhanov/nanoid"
+	"github.com/omareloui/formmap"
 	jwtadapter "github.com/omareloui/odinls/internal/adapters/jwt"
 	"github.com/omareloui/odinls/internal/application/core/counter"
 	"github.com/omareloui/odinls/internal/application/core/product"
@@ -36,8 +38,19 @@ func NewOrderService(repo OrderRepository, productService product.ProductService
 	}
 }
 
+// canRead reports whether the claims can view staff order data.
+func canRead(claims *jwtadapter.AccessClaims) bool {
+	return claims != nil && claims.IsStaff()
+}
+
+// canWrite reports whether the claims can create or update orders: admins and
+// craftsmen.
+func canWrite(claims *jwtadapter.AccessClaims) bool {
+	return claims != nil && (claims.Role.IsAdmin() || claims.IsCraftsman())
+}
+
 func (s *orderService) GetOrders(claims *jwtadapter.AccessClaims, options ...RetrieveOptsFunc) ([]Order, error) {
-	if claims == nil || !claims.Role.IsModerator() {
+	if !canRead(claims) {
 		return nil, errs.ErrForbidden
 	}
 
@@ -45,7 +58,7 @@ func (s *orderService) GetOrders(claims *jwtadapter.AccessClaims, options ...Ret
 }
 
 func (s *orderService) GetOrderByID(claims *jwtadapter.AccessClaims, id string, options ...RetrieveOptsFunc) (*Order, error) {
-	if claims == nil || !claims.Role.IsModerator() {
+	if !canRead(claims) {
 		return nil, errs.ErrForbidden
 	}
 
@@ -53,76 +66,200 @@ func (s *orderService) GetOrderByID(claims *jwtadapter.AccessClaims, id string, 
 }
 
 func (s *orderService) CreateOrder(claims *jwtadapter.AccessClaims, ord *Order, options ...RetrieveOptsFunc) (*Order, error) {
-	if claims == nil || !claims.Role.IsAdmin() || !claims.IsCraftsman() {
+	if !canWrite(claims) {
 		return nil, errs.ErrForbidden
 	}
 
-	ord.Ref, _ = nanoid.Generate(refAlphabet, refSize)
+	if ord.Timeline.IssuanceDate.IsZero() {
+		ord.Timeline.IssuanceDate = time.Now()
+	}
+
+	verr := &formmap.ValidationError{Errors: formmap.Errors{}}
+	for i := range ord.Items {
+		ord.Items[i].ID = ""
+		ord.Items[i].Progress = ItemProgressNotStarted
+		if err := s.fillItemSnapshot(claims, &ord.Items[i]); err != nil {
+			if !addItemVariantErr(verr, i, err) {
+				return nil, err
+			}
+		}
+	}
+
+	if err := s.sanitizeAndValidate(ord, verr); err != nil {
+		return nil, err
+	}
 
 	num, err := s.counterService.AddOneToOrder(claims)
 	if err != nil {
 		return nil, err
 	}
 	ord.Number = num
-
-	if ord.Timeline.IssuanceDate.IsZero() {
-		ord.Timeline.IssuanceDate = time.Now()
-	}
-
-	for i, item := range ord.Items {
-		prod, err := s.productService.GetProductByVariantID(claims, item.Snapshot.VariantID)
-		if err != nil {
-			return nil, err
-		}
-
-		variantIdx := slices.IndexFunc(prod.Variants, func(v product.Variant) bool {
-			return v.ID == ord.Items[i].Snapshot.VariantID
-		})
-		if variantIdx == -1 {
-			log.Fatalln("invalid variant index: (searching a variant after getting it back by searching for a product with its id and its variant id)")
-		}
-		variant := prod.Variants[variantIdx]
-
-		ord.Items[i].Snapshot.ProductID = prod.ID
-		ord.Items[i].Snapshot.ProductName = prod.Name
-		ord.Items[i].Snapshot.Category = prod.Category
-
-		ord.Items[i].Snapshot.SKU = variant.SKU()
-		ord.Items[i].Snapshot.VariantName = variant.Name
-		ord.Items[i].Snapshot.Options = variant.Options
-
-		ord.Items[i].Snapshot.Price = variant.Price
-
-		ord.Items[i].Snapshot.TimeToCraft = variant.TimeToCraft
-
-		ord.Items[i].Progress = ItemProgressNotStarted
-	}
-
-	err = s.sanitizer.SanitizeStruct(ord)
+	ord.Ref, err = nanoid.Generate(refAlphabet, refSize)
 	if err != nil {
-		return nil, errs.ErrSanitizer
-	}
-
-	if err := s.validator.Validate(ord); err != nil {
 		return nil, err
 	}
 
 	return s.repo.CreateOrder(ord, options...)
 }
 
+// UpdateOrderByID replaces the editable fields of an order. Fields the edit
+// form doesn't carry (ref, number, customer info, item progress/craftsman) are
+// kept from the stored order. Items that keep their variant keep their stored
+// snapshot, so later product price changes don't reprice existing orders.
 func (s *orderService) UpdateOrderByID(claims *jwtadapter.AccessClaims, id string, uord *Order, options ...RetrieveOptsFunc) (*Order, error) {
-	if claims == nil || !claims.Role.IsAdmin() || !claims.IsCraftsman() {
+	if !canWrite(claims) {
 		return nil, errs.ErrForbidden
 	}
 
-	err := s.sanitizer.SanitizeStruct(uord)
+	curr, err := s.repo.GetOrderByID(id)
 	if err != nil {
-		return nil, errs.ErrSanitizer
+		return nil, err
 	}
 
-	if err := s.validator.Validate(uord); err != nil {
+	uord.ID = id
+	uord.Ref = curr.Ref
+	uord.Number = curr.Number
+	uord.CreatedAt = curr.CreatedAt
+	if uord.CustomerName == "" {
+		uord.CustomerName = curr.CustomerName
+	}
+	if uord.CustomerEmail == "" {
+		uord.CustomerEmail = curr.CustomerEmail
+	}
+	if uord.CustomerPhone == "" {
+		uord.CustomerPhone = curr.CustomerPhone
+	}
+	// The edit form doesn't carry these dates yet; keep the stored ones.
+	for _, d := range []struct{ dst, src *time.Time }{
+		{&uord.Timeline.IssuanceDate, &curr.Timeline.IssuanceDate},
+		{&uord.Timeline.DoneOn, &curr.Timeline.DoneOn},
+		{&uord.Timeline.ShippedOn, &curr.Timeline.ShippedOn},
+		{&uord.Timeline.ResolvedOn, &curr.Timeline.ResolvedOn},
+	} {
+		if d.dst.IsZero() {
+			*d.dst = *d.src
+		}
+	}
+	if len(uord.ReceivedAmounts) == 0 {
+		uord.ReceivedAmounts = curr.ReceivedAmounts
+	}
+
+	verr := &formmap.ValidationError{Errors: formmap.Errors{}}
+	for i := range uord.Items {
+		item := &uord.Items[i]
+
+		var prev *Item
+		if item.ID != "" {
+			if idx := slices.IndexFunc(curr.Items, func(it Item) bool { return it.ID == item.ID }); idx != -1 {
+				prev = &curr.Items[idx]
+			} else {
+				// Unknown item id: treat it as a new item.
+				item.ID = ""
+			}
+		}
+
+		if prev != nil {
+			if item.Progress == "" {
+				item.Progress = prev.Progress
+			}
+			if item.CraftsmanID == "" {
+				item.CraftsmanID = prev.CraftsmanID
+			}
+			if prev.Snapshot.VariantID == item.Snapshot.VariantID {
+				item.Snapshot = prev.Snapshot
+				continue
+			}
+		}
+
+		if item.Progress == "" {
+			item.Progress = ItemProgressNotStarted
+		}
+		if err := s.fillItemSnapshot(claims, item); err != nil {
+			if !addItemVariantErr(verr, i, err) {
+				return nil, err
+			}
+		}
+	}
+
+	if err := s.sanitizeAndValidate(uord, verr); err != nil {
 		return nil, err
 	}
 
 	return s.repo.UpdateOrderByID(id, uord, options...)
+}
+
+// fillItemSnapshot copies the current product/variant data into the item's
+// snapshot, looking the product up by the item's variant id.
+func (s *orderService) fillItemSnapshot(claims *jwtadapter.AccessClaims, item *Item) error {
+	variantID := item.Snapshot.VariantID
+	if variantID == "" {
+		return errVariantRequired
+	}
+
+	prod, err := s.productService.GetProductByVariantID(claims, variantID)
+	if err != nil {
+		return err
+	}
+
+	idx := slices.IndexFunc(prod.Variants, func(v product.Variant) bool {
+		return v.ID == variantID
+	})
+	if idx == -1 {
+		return fmt.Errorf("variant %q in product %q: %w", variantID, prod.ID, errs.ErrDocumentNotFound)
+	}
+	variant := prod.Variants[idx]
+	variant.ProductSKU = prod.SKU()
+
+	item.Snapshot = ItemSnapshot{
+		ProductID:   prod.ID,
+		ProductName: prod.Name,
+		Category:    prod.Category,
+		VariantID:   variant.ID,
+		VariantName: variant.Name,
+		SKU:         variant.SKU(),
+		Options:     variant.Options,
+		Price:       variant.Price,
+		TimeToCraft: variant.TimeToCraft,
+	}
+	return nil
+}
+
+var errVariantRequired = errors.New("variant required")
+
+// addItemVariantErr records a variant lookup failure as a validation error on
+// the item's variant field. It returns false for errors that aren't about the
+// variant itself (e.g. forbidden, db failures), which should be returned as is.
+func addItemVariantErr(verr *formmap.ValidationError, idx int, err error) bool {
+	if !errors.Is(err, errVariantRequired) &&
+		!errors.Is(err, errs.ErrDocumentNotFound) &&
+		!errors.Is(err, errs.ErrInvalidID) {
+		return false
+	}
+	verr.Errors[fmt.Sprintf("Items[%d].Snapshot.VariantID", idx)] = formmap.ValidationField{
+		Tag: "required", Field: "VariantID",
+	}
+	return true
+}
+
+func (s *orderService) sanitizeAndValidate(ord *Order, verr *formmap.ValidationError) error {
+	if ord.PriceAddons == nil {
+		ord.PriceAddons = []PriceAddon{}
+	}
+
+	if err := s.sanitizer.SanitizeStruct(ord); err != nil {
+		return errs.ErrSanitizer
+	}
+
+	if err := s.validator.Validate(ord); err != nil {
+		for k, v := range err.Errors {
+			if _, exists := verr.Errors[k]; !exists {
+				verr.Errors[k] = v
+			}
+		}
+	}
+
+	if !verr.IsEmpty() {
+		return verr
+	}
+	return nil
 }

@@ -2,12 +2,12 @@ package order
 
 import (
 	"fmt"
-	"os/user"
 	"slices"
 	"time"
 
 	"github.com/omareloui/odinls/internal/application/core/client"
 	"github.com/omareloui/odinls/internal/application/core/product"
+	"github.com/omareloui/odinls/internal/application/core/user"
 )
 
 const splitRefOnIdx = 4
@@ -24,7 +24,7 @@ type Order struct {
 
 	Status      StatusEnum   `json:"status" bson:"status" validate:"required"`
 	Items       []Item       `json:"items" bson:"items" validate:"required,min=1,dive"`
-	PriceAddons []PriceAddon `json:"price_addons" bson:"price_addons,omitempty" validate:"dive"`
+	PriceAddons []PriceAddon `json:"price_addons" bson:"price_addons" validate:"dive"`
 
 	ReceivedAmounts []ReceivedAmount `json:"received_amounts" bson:"received_amounts,omitempty" validate:"dive"`
 
@@ -45,7 +45,7 @@ type PriceAddon struct {
 }
 
 type Timeline struct {
-	IssuanceDate  time.Time `json:"issuance_date" bson:"issuance_date" validate:"required,gte=now"`
+	IssuanceDate  time.Time `json:"issuance_date" bson:"issuance_date" validate:"required"`
 	ScheduledDate time.Time `json:"scheduled_date,omitzero" bson:"scheduled_date,omitempty" validate:"omitempty,gtfield=IssuanceDate"`
 	DoneOn        time.Time `json:"done_on,omitzero" bson:"done_on,omitempty" validate:"omitempty,gtfield=IssuanceDate"`
 	ShippedOn     time.Time `json:"shipped_on,omitzero" bson:"shipped_on,omitempty" validate:"omitempty,gtfield=IssuanceDate"`
@@ -54,7 +54,7 @@ type Timeline struct {
 }
 
 type ReceivedAmount struct {
-	Amount float64   `json:"amount" bson:"amount" validate:"required,lte=0"`
+	Amount float64   `json:"amount" bson:"amount" validate:"required,gt=0"`
 	Date   time.Time `json:"date" bson:"date" validate:"required"`
 }
 
@@ -65,11 +65,11 @@ type Item struct {
 	CraftsmanID string `json:"craftsman_id,omitzero" bson:"craftsman,omitempty" validate:"omitempty,mongodb"`
 
 	CustomUnitPrice float64 `json:"custom_price" bson:"custom_price" validate:"gte=0"`
-	Quantity        uint16  `json:"quantity" bson:"quantity"`
+	Quantity        uint16  `json:"quantity" bson:"quantity" validate:"gte=1"`
 
 	Snapshot ItemSnapshot `json:"snapshot" bson:"snapshot,omitempty"`
 
-	Product   *product.Product `json:"product" bson:"populated_product"`
+	Product   *product.Product `json:"product" bson:"populated_product,omitempty"`
 	Craftsman *user.User       `json:"craftsman" bson:"populated_craftsman,omitempty"`
 }
 

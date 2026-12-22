@@ -2,6 +2,8 @@ package handler
 
 import (
 	"net/http"
+	"reflect"
+	"time"
 
 	"github.com/a-h/templ"
 	"github.com/omareloui/formmap"
@@ -69,5 +71,13 @@ type handler struct {
 
 func New(app *application.Application) Handler {
 	mapper := formmap.NewMapper()
+	// Date inputs use "yyyy-mm-dd".
+	mapper.RegisterConverter(reflect.TypeOf(time.Time{}), func(v reflect.Value) string {
+		t := v.Interface().(time.Time)
+		if t.IsZero() {
+			return ""
+		}
+		return t.Format(time.DateOnly)
+	})
 	return &handler{app: app, fm: mapper}
 }

@@ -53,6 +53,27 @@ func (a AccessClaims) IsCraftsman() bool {
 	return a.Craftsman != nil
 }
 
+// ActorID implements user.Actor.
+func (a *AccessClaims) ActorID() string { return a.ID }
+
+// ActorRole implements user.Actor.
+func (a *AccessClaims) ActorRole() user.RoleEnum { return a.Role }
+
+// HourlyRate returns the craftsman's hourly rate, or 0 for non-craftsmen.
+func (a AccessClaims) HourlyRate() float64 {
+	if a.Craftsman == nil {
+		return 0
+	}
+	return a.Craftsman.HourlyRate
+}
+
+// IsStaff reports whether the claims belong to a staff member: a moderator
+// (or higher) or a craftsman. Customers (NoAuthority, non-craftsman) aren't
+// staff.
+func (a AccessClaims) IsStaff() bool {
+	return a.Role.IsModerator() || a.IsCraftsman()
+}
+
 var (
 	ErrInvalidTokenMethod = errors.New("invalid token method")
 	ErrInvalidClaimsType  = errors.New("invalid claims type")

@@ -21,7 +21,7 @@ func NewClientService(clientRepository ClientRepository, validator interfaces.Va
 }
 
 func (s *clientService) GetClients(claims *jwtadapter.AccessClaims) ([]Client, error) {
-	if claims == nil || (!claims.Role.IsModerator() && !claims.IsCraftsman()) {
+	if claims == nil || !claims.IsStaff() {
 		return nil, errs.ErrForbidden
 	}
 
@@ -29,7 +29,7 @@ func (s *clientService) GetClients(claims *jwtadapter.AccessClaims) ([]Client, e
 }
 
 func (s *clientService) GetClientByID(claims *jwtadapter.AccessClaims, id string) (*Client, error) {
-	if claims == nil || !claims.IsCraftsman() {
+	if claims == nil || !claims.IsStaff() {
 		return nil, errs.ErrForbidden
 	}
 
@@ -37,7 +37,7 @@ func (s *clientService) GetClientByID(claims *jwtadapter.AccessClaims, id string
 }
 
 func (s *clientService) CreateClient(claims *jwtadapter.AccessClaims, client *Client) (*Client, error) {
-	if claims == nil || !claims.Role.IsAdmin() || !claims.IsCraftsman() {
+	if !canWrite(claims) {
 		return nil, errs.ErrForbidden
 	}
 
@@ -54,7 +54,7 @@ func (s *clientService) CreateClient(claims *jwtadapter.AccessClaims, client *Cl
 }
 
 func (s *clientService) UpdateClientByID(claims *jwtadapter.AccessClaims, id string, client *Client) (*Client, error) {
-	if claims == nil || !claims.Role.IsAdmin() {
+	if !canWrite(claims) {
 		return nil, errs.ErrForbidden
 	}
 
@@ -68,6 +68,12 @@ func (s *clientService) UpdateClientByID(claims *jwtadapter.AccessClaims, id str
 	}
 
 	return s.repo.UpdateClientByID(id, client)
+}
+
+// canWrite reports whether the claims can create or update clients: admins
+// and craftsmen (who take orders for clients).
+func canWrite(claims *jwtadapter.AccessClaims) bool {
+	return claims != nil && (claims.Role.IsAdmin() || claims.IsCraftsman())
 }
 
 func (s *clientService) sanitizeClient(cli *Client) error {

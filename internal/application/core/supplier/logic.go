@@ -21,7 +21,7 @@ func NewSupplierService(supplierRepository SupplierRepository, validator interfa
 }
 
 func (s *supplierService) GetSuppliers(claims *jwtadapter.AccessClaims) ([]Supplier, error) {
-	if claims == nil || !claims.Role.IsModerator() || !claims.IsCraftsman() {
+	if claims == nil || !claims.IsStaff() {
 		return nil, errs.ErrForbidden
 	}
 
@@ -30,7 +30,7 @@ func (s *supplierService) GetSuppliers(claims *jwtadapter.AccessClaims) ([]Suppl
 }
 
 func (s *supplierService) GetSupplierByID(claims *jwtadapter.AccessClaims, id string) (*Supplier, error) {
-	if claims == nil || !claims.Role.IsModerator() || !claims.IsCraftsman() {
+	if claims == nil || !claims.IsStaff() {
 		return nil, errs.ErrForbidden
 	}
 

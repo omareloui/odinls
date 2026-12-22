@@ -21,7 +21,7 @@ func NewMaterialService(repo MaterialRepository, validator interfaces.Validator,
 }
 
 func (s *materialService) GetMaterials(claims *jwtadapter.AccessClaims, options ...RetrieveOptsFunc) ([]Material, error) {
-	if claims == nil || !claims.Role.IsModerator() {
+	if claims == nil || !claims.IsStaff() {
 		return nil, errs.ErrForbidden
 	}
 
@@ -29,7 +29,7 @@ func (s *materialService) GetMaterials(claims *jwtadapter.AccessClaims, options 
 }
 
 func (s *materialService) GetMaterialByID(claims *jwtadapter.AccessClaims, id string, options ...RetrieveOptsFunc) (*Material, error) {
-	if claims == nil || !claims.Role.IsModerator() {
+	if claims == nil || !claims.IsStaff() {
 		return nil, errs.ErrForbidden
 	}
 

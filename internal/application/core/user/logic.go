@@ -24,8 +24,21 @@ func NewUserService(userRepository UserRepository, validator interfaces.Validato
 	}
 }
 
-func (s *userService) GetUsers() ([]User, error) {
+func (s *userService) GetUsers(actor Actor) ([]User, error) {
+	if actor == nil || !actor.ActorRole().IsAdmin() {
+		return nil, errs.ErrForbidden
+	}
 	return s.repo.GetUsers()
+}
+
+func (s *userService) GetUser(actor Actor, id string) (*User, error) {
+	if actor == nil {
+		return nil, errs.ErrForbidden
+	}
+	if actor.ActorID() != id && !actor.ActorRole().IsAdmin() {
+		return nil, errs.ErrForbidden
+	}
+	return s.repo.GetUser(id)
 }
 
 func (s *userService) GetUserByEmailOrUsername(emailOrUsername string) (*User, error) {
@@ -65,8 +78,26 @@ func (s *userService) CreateUser(usr *User) (*User, error) {
 	return s.repo.CreateUser(usr)
 }
 
-func (s *userService) UpdateUserByID(id string, usr *User) (*User, error) {
-	err := s.sanitizer.SanitizeStruct(usr)
+func (s *userService) UpdateUserByID(actor Actor, id string, usr *User) (*User, error) {
+	curr, err := s.repo.GetUser(id)
+	if err != nil {
+		return nil, err
+	}
+	if !canManage(actor, curr) {
+		return nil, errs.ErrForbidden
+	}
+
+	// Fields the edit form doesn't own are kept from the stored user.
+	usr.ID = id
+	usr.Role = curr.Role
+	usr.OAuthID = curr.OAuthID
+	usr.OAuthProvider = curr.OAuthProvider
+	usr.CreatedAt = curr.CreatedAt
+	if !canManageCraftsman(actor, curr) {
+		usr.Craftsman = curr.Craftsman
+	}
+
+	err = s.sanitizer.SanitizeStruct(usr)
 	if err != nil {
 		return nil, errs.ErrSanitizer
 	}
@@ -97,6 +128,13 @@ func (s *userService) UpdateUserByID(id string, usr *User) (*User, error) {
 	return s.repo.UpdateUserByID(id, usr)
 }
 
-func (s *userService) UnsetCraftsmanByID(id string) (*User, error) {
+func (s *userService) UnsetCraftsmanByID(actor Actor, id string) (*User, error) {
+	curr, err := s.repo.GetUser(id)
+	if err != nil {
+		return nil, err
+	}
+	if !canManageCraftsman(actor, curr) {
+		return nil, errs.ErrForbidden
+	}
 	return s.repo.UnsetCraftsmanByID(id)
 }

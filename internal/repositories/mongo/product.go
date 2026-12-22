@@ -3,6 +3,7 @@ package mongo
 import (
 	"github.com/omareloui/odinls/internal/application/core/product"
 	"github.com/omareloui/odinls/internal/errs"
+	"github.com/omareloui/odinls/internal/repositories/mongo/bsonutils"
 	"go.mongodb.org/mongo-driver/bson"
 	"go.mongodb.org/mongo-driver/bson/primitive"
 )
@@ -44,15 +45,29 @@ func (r *repository) GetProductByVariantID(id string, options ...product.Retriev
 	if err != nil {
 		return nil, err
 	}
+	if len(docs) == 0 {
+		return nil, errs.ErrDocumentNotFound
+	}
 
 	return &docs[0], nil
+}
+
+// assignVariantIDs gives every variant without an id a new ObjectID, so
+// orders can reference variants.
+func assignVariantIDs(prod *product.Product) {
+	for i := range prod.Variants {
+		if prod.Variants[i].ID == "" {
+			prod.Variants[i].ID = primitive.NewObjectID().Hex()
+		}
+	}
 }
 
 func (r *repository) CreateProduct(prod *product.Product, options ...product.RetrieveOptsFunc) (*product.Product, error) {
 	ctx, cancel := r.newCtx()
 	defer cancel()
 
-	doc, err := InsertStruct(ctx, r.productsColl, prod)
+	assignVariantIDs(prod)
+	doc, err := InsertStruct(ctx, r.productsColl, prod, bsonutils.WithObjectID("variants._id"))
 	if err != nil {
 		return nil, err
 	}
@@ -64,7 +79,8 @@ func (r *repository) UpdateProductByID(id string, prod *product.Product, options
 	ctx, cancel := r.newCtx()
 	defer cancel()
 
-	doc, err := UpdateStructByID(ctx, r.productsColl, id, prod)
+	assignVariantIDs(prod)
+	doc, err := UpdateStructByID(ctx, r.productsColl, id, prod, bsonutils.WithObjectID("variants._id"))
 	if err != nil {
 		return nil, err
 	}

@@ -2,9 +2,13 @@ package handler
 
 import (
 	"net/http"
+	"regexp"
+	"slices"
+	"strconv"
+	"strings"
+	"time"
 
 	"github.com/a-h/templ"
-	"github.com/omareloui/former"
 	"github.com/omareloui/odinls/internal/api/responder"
 	"github.com/omareloui/odinls/internal/application/core/product"
 	"github.com/omareloui/odinls/internal/logger"
@@ -43,7 +47,7 @@ func (h *handler) CreateProduct(w http.ResponseWriter, r *http.Request) (templ.C
 	l := logger.FromCtx(ctx)
 
 	prod := new(product.Product)
-	err := former.Populate(r, prod)
+	err := populateProductForm(r, prod)
 	if err != nil {
 		l.Error("populating the product", zap.Error(err))
 		return responder.BadRequest()
@@ -61,7 +65,7 @@ func (h *handler) CreateProduct(w http.ResponseWriter, r *http.Request) (templ.C
 
 		fd := new(views.ProductFormData)
 		h.fm.MapToForm(prod, err, fd)
-		comp := views.CreateProductForm(prod, fd, materials, claims.Craftsman.HourlyRate)
+		comp := views.CreateProductForm(prod, fd, materials, claims.HourlyRate())
 		return responder.Error(err, responder.WithComponentIfValidationErr(comp))
 	}
 
@@ -70,11 +74,11 @@ func (h *handler) CreateProduct(w http.ResponseWriter, r *http.Request) (templ.C
 		return responder.Error(err)
 	}
 
-	oobComp := views.ProductOOB(createdProd, claims.Craftsman.HourlyRate)
+	oobComp := views.ProductOOB(createdProd, claims.HourlyRate())
 	comp := views.CreateProductForm(&product.Product{},
 		&views.ProductFormData{Variants: []views.ProductVariantFormData{{}}},
 		materials,
-		claims.Craftsman.HourlyRate)
+		claims.HourlyRate())
 	return responder.OK(responder.WithOOBComponent(w, ctx, oobComp),
 		responder.WithComponent(comp))
 }
@@ -87,7 +91,7 @@ func (h *handler) GetProduct(w http.ResponseWriter, r *http.Request) (templ.Comp
 	if err != nil {
 		return responder.Error(err)
 	}
-	comp := views.Product(prod, claims.Craftsman.HourlyRate)
+	comp := views.Product(prod, claims.HourlyRate())
 	return responder.OK(responder.WithComponent(comp))
 }
 
@@ -107,7 +111,7 @@ func (h *handler) GetEditProduct(w http.ResponseWriter, r *http.Request) (templ.
 
 	fd := new(views.ProductFormData)
 	h.fm.MapToForm(prod, nil, fd)
-	comp := views.EditProduct(prod, fd, materials, claims.Craftsman.HourlyRate)
+	comp := views.EditProduct(prod, fd, materials, claims.HourlyRate())
 	return responder.OK(responder.WithComponent(comp))
 }
 
@@ -116,12 +120,14 @@ func (h *handler) EditProduct(w http.ResponseWriter, r *http.Request) (templ.Com
 	claims := getClaims(r.Context())
 
 	prod := new(product.Product)
-	err := former.Populate(r, prod)
+	err := populateProductForm(r, prod)
 	if err != nil {
 		return responder.BadRequest()
 	}
 
-	prod, err = h.app.ProductService.UpdateProductByID(claims, id, prod)
+	submitted := *prod
+	submitted.ID = id
+	updated, err := h.app.ProductService.UpdateProductByID(claims, id, prod)
 	if err != nil {
 		materials, matErr := h.app.MaterialService.GetMaterials(claims)
 		if matErr != nil {
@@ -129,10 +135,110 @@ func (h *handler) EditProduct(w http.ResponseWriter, r *http.Request) (templ.Com
 		}
 
 		fd := new(views.ProductFormData)
-		h.fm.MapToForm(prod, err, fd)
-		comp := views.EditProduct(prod, fd, materials, claims.Craftsman.HourlyRate)
+		_ = h.fm.MapToForm(&submitted, err, fd)
+		comp := views.EditProduct(&submitted, fd, materials, claims.HourlyRate())
 		return responder.Error(err, responder.WithComponentIfValidationErr(comp))
 	}
 
-	return responder.OK(responder.WithComponent(views.Product(prod, claims.Craftsman.HourlyRate)))
+	return responder.OK(responder.WithComponent(views.Product(updated, claims.HourlyRate())))
+}
+
+// productVariantKeyRegexp matches indexed variant form keys, e.g.
+// "variant_name-0" or "variant_material_quantity-1-2".
+var productVariantKeyRegexp = regexp.MustCompile(`^variant_([a-z_]+?)-(\d+)(?:-(\d+))?$`)
+
+// populateProductForm fills prod from the product form. Variants (and their
+// material usage) come as indexed fields, which former can't populate.
+func populateProductForm(r *http.Request, prod *product.Product) error {
+	if err := r.ParseForm(); err != nil {
+		return err
+	}
+	f := r.PostForm
+
+	prod.Name = f.Get("name")
+	prod.Description = f.Get("description")
+	prod.Category = product.CategoryEnum(strings.TrimSpace(f.Get("category")))
+
+	variants := map[int]*product.Variant{}
+	usages := map[int]map[int]*product.MaterialUsage{}
+
+	for key, vals := range f {
+		m := productVariantKeyRegexp.FindStringSubmatch(key)
+		if m == nil || len(vals) == 0 {
+			continue
+		}
+		field, val := m[1], strings.TrimSpace(vals[0])
+		idx, _ := strconv.Atoi(m[2])
+
+		v, ok := variants[idx]
+		if !ok {
+			v = &product.Variant{}
+			variants[idx] = v
+		}
+
+		if m[3] != "" {
+			uidx, _ := strconv.Atoi(m[3])
+			if usages[idx] == nil {
+				usages[idx] = map[int]*product.MaterialUsage{}
+			}
+			u, ok := usages[idx][uidx]
+			if !ok {
+				u = &product.MaterialUsage{}
+				usages[idx][uidx] = u
+			}
+			switch field {
+			case "material_id":
+				u.MaterialID = val
+			case "material_quantity":
+				q, err := parseOptionalFloat(val)
+				if err != nil {
+					return err
+				}
+				u.Quantity = q
+			}
+			continue
+		}
+
+		var err error
+		switch field {
+		case "id":
+			v.ID = val
+		case "name":
+			v.Name = val
+		case "suffix":
+			v.Suffix = val
+		case "description":
+			v.Description = val
+		case "price":
+			v.Price, err = parseOptionalFloat(val)
+		case "wholesale_price":
+			v.WholesalePrice, err = parseOptionalFloat(val)
+		case "time_to_craft":
+			var mins float64
+			mins, err = parseOptionalFloat(val)
+			v.TimeToCraft = time.Duration(mins * float64(time.Minute))
+		}
+		if err != nil {
+			return err
+		}
+	}
+
+	prod.Variants = sortedByIndex(variants)
+	idxs := make([]int, 0, len(variants))
+	for idx := range variants {
+		idxs = append(idxs, idx)
+	}
+	slices.Sort(idxs)
+	for i, idx := range idxs {
+		if u := usages[idx]; u != nil {
+			for _, usage := range sortedByIndex(u) {
+				if usage.MaterialID == "" {
+					continue
+				}
+				prod.Variants[i].MaterialUsage = append(prod.Variants[i].MaterialUsage, usage)
+			}
+		}
+	}
+
+	return nil
 }

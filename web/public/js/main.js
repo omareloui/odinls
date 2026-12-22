@@ -1,9 +1,9 @@
 function parseMoney(str) {
-  const numStr = str.replace(/\D/g, "");
+  const numStr = String(str).replace(/[^0-9.]/g, "");
   if (!numStr) {
     return NaN;
   }
-  return parseInt(numStr);
+  return parseFloat(numStr);
 }
 
 function calculateItemPrice(products, item) {
@@ -29,52 +29,35 @@ function calculateItemTotal(products, item) {
   return itemPrice * quantity;
 }
 
+// Mirrors order.Order.TotalPrice on the server.
 function calculateSubtotal(products, items, priceAddons) {
-  let sum = 0;
+  let subtotal = 0;
+  items.forEach((item) => (subtotal += calculateItemTotal(products, item)));
 
-  items.forEach((item) => (sum += calculateItemTotal(products, item)));
-
-  let discountsPercentage = 0;
-  let taxesPercentage = 0;
-  let feesPercentage = 0;
-  let shippingPercentage = 0;
+  let total = 0;
+  const pct = { fees: 0, taxes: 0, shipping: 0, discount: 0 };
 
   priceAddons.forEach((addon) => {
     const amount = parseMoney(addon.amount?.value || "");
-
-    if (!addon.kind?.value || !amount || Number.isNaN(amount)) {
+    const kind = addon.kind?.value?.toLowerCase();
+    if (!kind || !amount || Number.isNaN(amount)) {
       return;
     }
 
     if (!addon.is_percentage?.value) {
-      if (addon.kind?.value === "discount") {
-        return (sum -= amount);
-      }
-      return (sum += amount);
+      total += kind === "discount" ? -amount : amount;
+      return;
     }
-    switch (addon.kind?.value) {
-      case "fees": {
-        feesPercentage += amount / 100;
-        break;
-      }
-      case "taxes": {
-        taxesPercentage += amount / 100;
-        break;
-      }
-      case "shipping": {
-        shippingPercentage += amount / 100;
-        break;
-      }
-      case "discount": {
-        discountsPercentage += amount / 100;
-        break;
-      }
+    if (kind in pct) {
+      pct[kind] = amount / 100;
     }
-    sum += sum * feesPercentage;
-    sum += sum * shippingPercentage;
-    sum -= sum * discountsPercentage;
-    sum += sum * taxesPercentage;
   });
 
-  return sum;
+  total += subtotal;
+  total += subtotal * pct.fees;
+  total += subtotal * pct.shipping;
+  total -= subtotal * pct.discount;
+  total += total * pct.taxes;
+
+  return total;
 }
