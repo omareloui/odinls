@@ -1,6 +1,10 @@
 package views
 
-import "github.com/omareloui/formmap"
+import (
+	"net/url"
+
+	"github.com/omareloui/formmap"
+)
 
 type RegisterFormData struct {
 	Name            NameFormData
@@ -15,10 +19,22 @@ type LoginFormData struct {
 	Password formmap.FormInputData
 }
 
-templ Login(formdata *LoginFormData, next string) {
-	@publicLayout(nil, "Login | Odin LS") {
-		@authShell("Welcome back", "Sign in to the workshop") {
-			@LoginForm(formdata, next)
+// AuthOpts are the sign-in/register page options.
+type AuthOpts struct {
+	// Next is the local path to land on after signing in.
+	Next string
+	// Google shows "Continue with Google".
+	Google bool
+	// Notice is an error shown above the form (e.g. a failed Google sign-in).
+	Notice string
+}
+
+templ Login(formdata *LoginFormData, opts AuthOpts) {
+	@publicLayout(nil, "Sign in | Odin LS") {
+		@authShell("Welcome back", "Sign in to your account") {
+			@authNotice(opts.Notice)
+			@LoginForm(formdata, opts.Next)
+			@authAlternatives(opts, false)
 		}
 	}
 }
@@ -33,16 +49,21 @@ templ LoginForm(formdata *LoginFormData, next string) {
 	}
 }
 
-templ Register(formdata *RegisterFormData) {
+templ Register(formdata *RegisterFormData, opts AuthOpts) {
 	@publicLayout(nil, "Register | Odin LS") {
 		@authShell("Join the atelier", "Create your account") {
-			@RegisterForm(formdata)
+			@authNotice(opts.Notice)
+			@RegisterForm(formdata, opts.Next)
+			@authAlternatives(opts, true)
 		}
 	}
 }
 
-templ RegisterForm(formdata *RegisterFormData) {
+templ RegisterForm(formdata *RegisterFormData, next string) {
 	@authCard("/register", "Create account") {
+		if next != "" {
+			<input type="hidden" name="next" value={ next }/>
+		}
 		<div class="grid grid-cols-2 gap-4">
 			@input("First Name", "text", "first_name", "e.g. Omar", "", formdata.Name.First)
 			@input("Last Name", "text", "last_name", "e.g. Eloui", "", formdata.Name.Last)
@@ -52,6 +73,46 @@ templ RegisterForm(formdata *RegisterFormData) {
 		@input("Password", "password", "password", "********", "", formdata.Password)
 		@input("Confirm Password", "password", "cpassword", "********", "", formdata.ConfirmPassword)
 	}
+}
+
+templ authNotice(msg string) {
+	if msg != "" {
+		<div class="mb-5 rounded-sm border border-oxblood/40 bg-oxblood/5 px-4 py-3 text-sm text-oxblood" role="alert">
+			{ msg }
+		</div>
+	}
+}
+
+// authAlternatives is the "Continue with Google" button and the link to the
+// other auth page, both keeping the next path.
+templ authAlternatives(opts AuthOpts, onRegister bool) {
+	if opts.Google {
+		<div class="my-6 flex items-center gap-4 text-xs uppercase tracking-widest text-walnut">
+			<span class="h-px flex-1 bg-vellum"></span>
+			or
+			<span class="h-px flex-1 bg-vellum"></span>
+		</div>
+		<a href={ authURL("/auth/google", opts.Next) } class="btn btn-secondary w-full py-3">
+			Continue with Google
+		</a>
+	}
+	<p class="mt-6 text-center text-sm text-walnut" hx-boost="true">
+		if onRegister {
+			Already have an account?
+			<a href={ authURL("/login", opts.Next) } class="font-medium text-cognac underline-offset-4 hover:underline">Sign in</a>
+		} else {
+			New here?
+			<a href={ authURL("/register", opts.Next) } class="font-medium text-cognac underline-offset-4 hover:underline">Create an account</a>
+		}
+	</p>
+}
+
+// authURL is path with the next query param, when there's one.
+func authURL(path, next string) templ.SafeURL {
+	if next == "" || next == "/" {
+		return templ.SafeURL(path)
+	}
+	return templ.SafeURL(path + "?next=" + url.QueryEscape(next))
 }
 
 templ authShell(eyebrow, title string) {

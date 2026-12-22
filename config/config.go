@@ -1,6 +1,10 @@
 package config
 
-import "go.mongodb.org/mongo-driver/mongo/options"
+import (
+	"strings"
+
+	"go.mongodb.org/mongo-driver/mongo/options"
+)
 
 func GetApplicationPort() int {
 	return getEnvironmentInt("PORT")
@@ -41,4 +45,38 @@ func GetUploadDir() string {
 // GetUploadMaxBytes is the max size of one uploaded file.
 func GetUploadMaxBytes() int64 {
 	return int64(getEnvironmentIntWithDefault("UPLOAD_MAX_MB", 10)) << 20
+}
+
+// GoogleOAuth is the Google sign-in client. Sign-in with Google is off when
+// any of it is missing.
+type GoogleOAuth struct {
+	ClientID     string
+	ClientSecret string
+	// RedirectURL is the absolute callback URL.
+	RedirectURL string
+}
+
+func (g GoogleOAuth) Enabled() bool {
+	return g.ClientID != "" && g.ClientSecret != "" && g.RedirectURL != ""
+}
+
+// GoogleOAuthCallbackPath is the route Google redirects back to.
+const GoogleOAuthCallbackPath = "/auth/google/callback"
+
+func GetGoogleOAuth() GoogleOAuth {
+	base := strings.TrimRight(GetPublicBaseURL(), "/")
+	g := GoogleOAuth{
+		ClientID:     getEnvironmentValueWithDefault("GOOGLE_CLIENT_ID", ""),
+		ClientSecret: getEnvironmentValueWithDefault("GOOGLE_CLIENT_SECRET", ""),
+	}
+	if base != "" {
+		g.RedirectURL = base + GoogleOAuthCallbackPath
+	}
+	return g
+}
+
+// GetPublicBaseURL is the site's public origin (e.g. https://example.com),
+// used for absolute URLs given to third parties such as OAuth redirects.
+func GetPublicBaseURL() string {
+	return getEnvironmentValueWithDefault("PUBLIC_BASE_URL", "")
 }

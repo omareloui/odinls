@@ -5,6 +5,7 @@ import (
 	"io/fs"
 	"net/http"
 
+	"github.com/omareloui/odinls/config"
 	"github.com/omareloui/odinls/internal/api/handler"
 	"github.com/omareloui/odinls/internal/api/middleware"
 	"github.com/omareloui/odinls/web/views"
@@ -38,6 +39,20 @@ func New(h handler.Handler, uploadDir string) Router {
 	mux.Handle("POST /register", rt.pub(h.Register))
 	mux.Handle("POST /logout", rt.protected(h.Logout))
 	mux.Handle("GET /refresh-tokens", rt.pub(h.RefreshTokens))
+	mux.Handle("GET /auth/google", rt.pub(h.GoogleSignIn))
+	mux.Handle("GET "+config.GoogleOAuthCallbackPath, rt.pub(h.GoogleCallback))
+
+	mux.Handle("GET /account", rt.protected(h.GetAccount))
+	mux.Handle("PUT /account", rt.protected(h.EditAccount))
+	mux.Handle("GET /account/password", rt.protected(h.GetAccountPassword))
+	mux.Handle("PUT /account/password", rt.protected(h.EditAccountPassword))
+	mux.Handle("GET /account/addresses", rt.protected(h.GetAccountAddresses))
+	mux.Handle("POST /account/addresses", rt.protected(h.CreateAccountAddress))
+	mux.Handle("GET /account/addresses/{id}/edit", rt.protected(h.GetEditAccountAddress))
+	mux.Handle("PUT /account/addresses/{id}", rt.protected(h.EditAccountAddress))
+	mux.Handle("DELETE /account/addresses/{id}", rt.protected(h.DeleteAccountAddress))
+	mux.Handle("PATCH /account/addresses/{id}/default", rt.protected(h.SetDefaultAccountAddress))
+	mux.Handle("GET /account/orders", rt.protected(h.GetAccountOrders))
 
 	mux.Handle("GET /dashboard/users", rt.staff(h.GetUsers))
 	mux.Handle("GET /dashboard/users/{id}", rt.staff(h.GetUser))

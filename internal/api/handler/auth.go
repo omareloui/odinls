@@ -27,15 +27,20 @@ type cookiePair struct {
 func (h *handler) GetLogin(w http.ResponseWriter, r *http.Request) (templ.Component, error) {
 	fd := new(views.LoginFormData)
 	h.fm.MapToForm(new(user.User), nil, fd)
-	comp := views.Login(fd, safeNext(r.URL.Query().Get("next")))
+	comp := views.Login(fd, h.authOpts(r.URL.Query().Get("next"), ""))
 	return responder.OK(responder.WithComponent(comp))
 }
 
 func (h *handler) GetRegister(w http.ResponseWriter, r *http.Request) (templ.Component, error) {
 	fd := new(views.RegisterFormData)
 	h.fm.MapToForm(new(user.User), nil, fd)
-	comp := views.Register(fd)
+	comp := views.Register(fd, h.authOpts(r.URL.Query().Get("next"), ""))
 	return responder.OK(responder.WithComponent(comp))
+}
+
+// authOpts are the sign-in/register page options for a (raw) next path.
+func (h *handler) authOpts(next, notice string) views.AuthOpts {
+	return views.AuthOpts{Next: safeNext(next), Google: h.cfg.Google != nil, Notice: notice}
 }
 
 func (h *handler) Register(w http.ResponseWriter, r *http.Request) (templ.Component, error) {
@@ -46,6 +51,7 @@ func (h *handler) Register(w http.ResponseWriter, r *http.Request) (templ.Compon
 	if err != nil {
 		return responder.BadRequest()
 	}
+	next := safeNext(r.FormValue("next"))
 
 	usrCp := *usr
 	usr, err = h.app.UserService.CreateUser(usr)
@@ -54,13 +60,13 @@ func (h *handler) Register(w http.ResponseWriter, r *http.Request) (templ.Compon
 		h.fm.MapToForm(&usrCp, err, vfd)
 		vfd.Password.Value = ""
 		vfd.ConfirmPassword.Value = ""
-		compIfVarErr := views.RegisterForm(vfd)
+		compIfVarErr := views.RegisterForm(vfd, next)
 
 		cfd := new(views.RegisterFormData)
 		h.fm.MapToForm(&usrCp, nil, cfd)
 		cfd.Email.Error = "Email or Username already exists, try another one"
 		cfd.Username.Error = "Email or Username already exists, try another one"
-		compIfAlreadyExists := views.RegisterForm(cfd)
+		compIfAlreadyExists := views.RegisterForm(cfd, next)
 
 		return responder.Error(err,
 			responder.WithComponentIfValidationErr(compIfVarErr),
@@ -68,7 +74,13 @@ func (h *handler) Register(w http.ResponseWriter, r *http.Request) (templ.Compon
 		)
 	}
 
-	l.Info("Created the user", zap.Any("user", usr))
+	l.Info("Created the user", zap.String("user_id", usr.ID))
+
+	// The client is also ensured lazily (account pages, checkout), so a
+	// failure here mustn't fail the sign-up.
+	if _, err := h.app.ClientService.EnsureClientForUser(usr); err != nil {
+		l.Error("creating the client for the new user", zap.String("user_id", usr.ID), zap.Error(err))
+	}
 
 	cookiesPair, err := h.newCookiesPairFromUser(usr)
 	if err != nil {
@@ -78,7 +90,10 @@ func (h *handler) Register(w http.ResponseWriter, r *http.Request) (templ.Compon
 	http.SetCookie(w, cookiesPair.Access)
 	http.SetCookie(w, cookiesPair.Refresh)
 
-	return responder.RedirectHX(w, responder.WithPath("/"))
+	if next == "" {
+		next = "/"
+	}
+	return responder.RedirectHX(w, responder.WithPath(next))
 }
 
 func (h *handler) RefreshTokens(w http.ResponseWriter, r *http.Request) (templ.Component, error) {
@@ -184,6 +199,17 @@ func (h *handler) newCookiesPairFromUser(usr *user.User) (*cookiePair, error) {
 	accessCookie := newCookie(middleware.AccessClaimsCookieName, tokens.Access.Encoded, tokens.Access.Expiration)
 
 	return &cookiePair{Refresh: refreshCookie, Access: accessCookie}, nil
+}
+
+// signIn sets the session cookies for usr.
+func (h *handler) signIn(w http.ResponseWriter, usr *user.User) error {
+	cookiesPair, err := h.newCookiesPairFromUser(usr)
+	if err != nil {
+		return err
+	}
+	http.SetCookie(w, cookiesPair.Refresh)
+	http.SetCookie(w, cookiesPair.Access)
+	return nil
 }
 
 func newCookie(name, value string, exp time.Time) *http.Cookie {

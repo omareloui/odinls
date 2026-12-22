@@ -66,6 +66,14 @@ Service conventions (see `core/supplier/logic.go`):
   nil claims and return `product.PublicProduct` DTOs (no costs, materials,
   hidden variants, or wholesale prices unless the viewer is a wholesale
   client). Never hand staff `Product`s to public views.
+- Customer accounts (`/account/*`, `rt.protected`) act only on the claims'
+  own user/client. `ClientService.EnsureClientForUser`/`SyncClientName` and
+  `UserService.SignInWithOAuth` are system-level (no claims): only pass them
+  users/identities from the DB or the OAuth provider, never request input.
+  `UserService.CreateUser` is public sign-up and always yields a
+  `NoAuthority`, non-craftsman, unverified user. Staff-created clients are
+  linked to accounts by verified email only; Google identities link to
+  existing users only when that user's email is verified.
 - `settings` holds the single store-settings doc (contact, socials, site URL),
   admin-editable at `/dashboard/settings`, cached in the service and injected
   into every page's context by `Handler.StoreContext`; views read it with
@@ -87,7 +95,8 @@ for `$lookup`-based population, etc.) rather than raw driver calls.
 
 `internal/adapters/`: `jwt`, `storage/local` (implements `interfaces.Storage`,
 files served at `/uploads/` with immutable caching — keys are content-hashed),
-`imageproc` (implements `interfaces.ImageProcessor`: sniffs JPEG/PNG/WebP,
+`oauth` (Google sign-in, authorization code + PKCE; the handler's
+`OAuthProvider` port, nil when unconfigured), `imageproc` (implements `interfaces.ImageProcessor`: sniffs JPEG/PNG/WebP,
 resizes to `product.ImageSizes`, encodes WebP via cgo-free `gen2brain/webp`).
 
 ### HTTP layer
@@ -132,7 +141,9 @@ and `.mockery.yaml`.
 Env vars (see `.env.example`; `.env` is optional when vars come from the
 environment): `PORT`, `DATA_SOURCE`, `MONGO_DB_NAME`, `MONGO_DB_USER`,
 `MONGO_DB_PASSWORD`, `MONGO_DB_QUERY_TIMEOUT` (seconds), `TOKEN_SECRET`; optional
-`UPLOAD_DIR` (default `./uploads`, a Docker volume) and `UPLOAD_MAX_MB` (default 10).
+`UPLOAD_DIR` (default `./uploads`, a Docker volume), `UPLOAD_MAX_MB` (default 10),
+`PUBLIC_BASE_URL` and `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET` (Google sign-in is
+off unless all three are set; callback `/auth/google/callback`).
 Parsed in `config/config.go`. Tailwind config is `config/.tailwind.config.js`;
 CSS source `web/assets/styles/main.css` → `web/public/styles/main.css`.
 

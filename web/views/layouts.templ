@@ -244,6 +244,7 @@ templ accountLinks(accessClaims *jwtadapter.AccessClaims) {
 		if accessClaims.IsStaff() {
 			<a href={ DashURL() } class="btn btn-secondary">Dashboard</a>
 		}
+		<a href={ templ.SafeURL(AccountRoot) } class="btn btn-ghost">Account</a>
 		<button hx-post="/logout" class="btn btn-ghost">Sign out</button>
 	}
 }

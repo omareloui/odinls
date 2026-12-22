@@ -293,6 +293,74 @@ func (_c *MockUserRepository_GetUserByEmailOrUsernameFromUser_Call) RunAndReturn
 	return _c
 }
 
+// GetUserByOAuth provides a mock function for the type MockUserRepository
+func (_mock *MockUserRepository) GetUserByOAuth(provider user.OAuthProvider, subject string) (*user.User, error) {
+	ret := _mock.Called(provider, subject)
+
+	if len(ret) == 0 {
+		panic("no return value specified for GetUserByOAuth")
+	}
+
+	var r0 *user.User
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(user.OAuthProvider, string) (*user.User, error)); ok {
+		return returnFunc(provider, subject)
+	}
+	if returnFunc, ok := ret.Get(0).(func(user.OAuthProvider, string) *user.User); ok {
+		r0 = returnFunc(provider, subject)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*user.User)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(user.OAuthProvider, string) error); ok {
+		r1 = returnFunc(provider, subject)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockUserRepository_GetUserByOAuth_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GetUserByOAuth'
+type MockUserRepository_GetUserByOAuth_Call struct {
+	*mock.Call
+}
+
+// GetUserByOAuth is a helper method to define mock.On call
+//   - provider user.OAuthProvider
+//   - subject string
+func (_e *MockUserRepository_Expecter) GetUserByOAuth(provider any, subject any) *MockUserRepository_GetUserByOAuth_Call {
+	return &MockUserRepository_GetUserByOAuth_Call{Call: _e.mock.On("GetUserByOAuth", provider, subject)}
+}
+
+func (_c *MockUserRepository_GetUserByOAuth_Call) Run(run func(provider user.OAuthProvider, subject string)) *MockUserRepository_GetUserByOAuth_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 user.OAuthProvider
+		if args[0] != nil {
+			arg0 = args[0].(user.OAuthProvider)
+		}
+		var arg1 string
+		if args[1] != nil {
+			arg1 = args[1].(string)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockUserRepository_GetUserByOAuth_Call) Return(user1 *user.User, err error) *MockUserRepository_GetUserByOAuth_Call {
+	_c.Call.Return(user1, err)
+	return _c
+}
+
+func (_c *MockUserRepository_GetUserByOAuth_Call) RunAndReturn(run func(provider user.OAuthProvider, subject string) (*user.User, error)) *MockUserRepository_GetUserByOAuth_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // GetUsers provides a mock function for the type MockUserRepository
 func (_mock *MockUserRepository) GetUsers() ([]user.User, error) {
 	ret := _mock.Called()
@@ -344,6 +412,154 @@ func (_c *MockUserRepository_GetUsers_Call) Return(users []user.User, err error)
 }
 
 func (_c *MockUserRepository_GetUsers_Call) RunAndReturn(run func() ([]user.User, error)) *MockUserRepository_GetUsers_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// LinkUserOAuth provides a mock function for the type MockUserRepository
+func (_mock *MockUserRepository) LinkUserOAuth(id string, provider user.OAuthProvider, subject string, picture string) (*user.User, error) {
+	ret := _mock.Called(id, provider, subject, picture)
+
+	if len(ret) == 0 {
+		panic("no return value specified for LinkUserOAuth")
+	}
+
+	var r0 *user.User
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(string, user.OAuthProvider, string, string) (*user.User, error)); ok {
+		return returnFunc(id, provider, subject, picture)
+	}
+	if returnFunc, ok := ret.Get(0).(func(string, user.OAuthProvider, string, string) *user.User); ok {
+		r0 = returnFunc(id, provider, subject, picture)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*user.User)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(string, user.OAuthProvider, string, string) error); ok {
+		r1 = returnFunc(id, provider, subject, picture)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockUserRepository_LinkUserOAuth_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'LinkUserOAuth'
+type MockUserRepository_LinkUserOAuth_Call struct {
+	*mock.Call
+}
+
+// LinkUserOAuth is a helper method to define mock.On call
+//   - id string
+//   - provider user.OAuthProvider
+//   - subject string
+//   - picture string
+func (_e *MockUserRepository_Expecter) LinkUserOAuth(id any, provider any, subject any, picture any) *MockUserRepository_LinkUserOAuth_Call {
+	return &MockUserRepository_LinkUserOAuth_Call{Call: _e.mock.On("LinkUserOAuth", id, provider, subject, picture)}
+}
+
+func (_c *MockUserRepository_LinkUserOAuth_Call) Run(run func(id string, provider user.OAuthProvider, subject string, picture string)) *MockUserRepository_LinkUserOAuth_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 string
+		if args[0] != nil {
+			arg0 = args[0].(string)
+		}
+		var arg1 user.OAuthProvider
+		if args[1] != nil {
+			arg1 = args[1].(user.OAuthProvider)
+		}
+		var arg2 string
+		if args[2] != nil {
+			arg2 = args[2].(string)
+		}
+		var arg3 string
+		if args[3] != nil {
+			arg3 = args[3].(string)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+			arg3,
+		)
+	})
+	return _c
+}
+
+func (_c *MockUserRepository_LinkUserOAuth_Call) Return(user1 *user.User, err error) *MockUserRepository_LinkUserOAuth_Call {
+	_c.Call.Return(user1, err)
+	return _c
+}
+
+func (_c *MockUserRepository_LinkUserOAuth_Call) RunAndReturn(run func(id string, provider user.OAuthProvider, subject string, picture string) (*user.User, error)) *MockUserRepository_LinkUserOAuth_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// SetUserPassword provides a mock function for the type MockUserRepository
+func (_mock *MockUserRepository) SetUserPassword(id string, hash string) (*user.User, error) {
+	ret := _mock.Called(id, hash)
+
+	if len(ret) == 0 {
+		panic("no return value specified for SetUserPassword")
+	}
+
+	var r0 *user.User
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(string, string) (*user.User, error)); ok {
+		return returnFunc(id, hash)
+	}
+	if returnFunc, ok := ret.Get(0).(func(string, string) *user.User); ok {
+		r0 = returnFunc(id, hash)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*user.User)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(string, string) error); ok {
+		r1 = returnFunc(id, hash)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockUserRepository_SetUserPassword_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'SetUserPassword'
+type MockUserRepository_SetUserPassword_Call struct {
+	*mock.Call
+}
+
+// SetUserPassword is a helper method to define mock.On call
+//   - id string
+//   - hash string
+func (_e *MockUserRepository_Expecter) SetUserPassword(id any, hash any) *MockUserRepository_SetUserPassword_Call {
+	return &MockUserRepository_SetUserPassword_Call{Call: _e.mock.On("SetUserPassword", id, hash)}
+}
+
+func (_c *MockUserRepository_SetUserPassword_Call) Run(run func(id string, hash string)) *MockUserRepository_SetUserPassword_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 string
+		if args[0] != nil {
+			arg0 = args[0].(string)
+		}
+		var arg1 string
+		if args[1] != nil {
+			arg1 = args[1].(string)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockUserRepository_SetUserPassword_Call) Return(user1 *user.User, err error) *MockUserRepository_SetUserPassword_Call {
+	_c.Call.Return(user1, err)
+	return _c
+}
+
+func (_c *MockUserRepository_SetUserPassword_Call) RunAndReturn(run func(id string, hash string) (*user.User, error)) *MockUserRepository_SetUserPassword_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -474,6 +690,80 @@ func (_c *MockUserRepository_UpdateUserByID_Call) Return(user11 *user.User, err 
 }
 
 func (_c *MockUserRepository_UpdateUserByID_Call) RunAndReturn(run func(id string, user1 *user.User) (*user.User, error)) *MockUserRepository_UpdateUserByID_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// UpdateUserProfile provides a mock function for the type MockUserRepository
+func (_mock *MockUserRepository) UpdateUserProfile(id string, name user.Name, phone string) (*user.User, error) {
+	ret := _mock.Called(id, name, phone)
+
+	if len(ret) == 0 {
+		panic("no return value specified for UpdateUserProfile")
+	}
+
+	var r0 *user.User
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(string, user.Name, string) (*user.User, error)); ok {
+		return returnFunc(id, name, phone)
+	}
+	if returnFunc, ok := ret.Get(0).(func(string, user.Name, string) *user.User); ok {
+		r0 = returnFunc(id, name, phone)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*user.User)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(string, user.Name, string) error); ok {
+		r1 = returnFunc(id, name, phone)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockUserRepository_UpdateUserProfile_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'UpdateUserProfile'
+type MockUserRepository_UpdateUserProfile_Call struct {
+	*mock.Call
+}
+
+// UpdateUserProfile is a helper method to define mock.On call
+//   - id string
+//   - name user.Name
+//   - phone string
+func (_e *MockUserRepository_Expecter) UpdateUserProfile(id any, name any, phone any) *MockUserRepository_UpdateUserProfile_Call {
+	return &MockUserRepository_UpdateUserProfile_Call{Call: _e.mock.On("UpdateUserProfile", id, name, phone)}
+}
+
+func (_c *MockUserRepository_UpdateUserProfile_Call) Run(run func(id string, name user.Name, phone string)) *MockUserRepository_UpdateUserProfile_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 string
+		if args[0] != nil {
+			arg0 = args[0].(string)
+		}
+		var arg1 user.Name
+		if args[1] != nil {
+			arg1 = args[1].(user.Name)
+		}
+		var arg2 string
+		if args[2] != nil {
+			arg2 = args[2].(string)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *MockUserRepository_UpdateUserProfile_Call) Return(user1 *user.User, err error) *MockUserRepository_UpdateUserProfile_Call {
+	_c.Call.Return(user1, err)
+	return _c
+}
+
+func (_c *MockUserRepository_UpdateUserProfile_Call) RunAndReturn(run func(id string, name user.Name, phone string) (*user.User, error)) *MockUserRepository_UpdateUserProfile_Call {
 	_c.Call.Return(run)
 	return _c
 }

@@ -8,7 +8,8 @@
 - ~~make the order updatable~~ (done: storefront phase 01)
 - make a page to view the order status (and a page for the craftsmen to update
   the status)
-- know how to navigate the app as a user, not a craftsman
+- know how to navigate the app as a user, not a craftsman (customer accounts:
+  storefront phase 05)
 - ~~list the products for the end user~~ (done: storefront phase 04)
 - ~~move the current routes to `/dashboard` parent directory~~ (done: storefront
   phase 02)
@@ -20,7 +21,13 @@
 - ~~updating the order doesn't work~~ (fixed: storefront phase 01)
 - `cmd/calc` doesn't compile (uses removed `Variant.MaterialsCost` and old
   `EstPrice` signature)
-- new registered users get `UnknownAuthority` (role 0) instead of `NoAuthority`
+- ~~new registered users get `UnknownAuthority` (role 0) instead of `NoAuthority`~~
+  (fixed: storefront phase 05)
+- ~~sign-up could post `craftsman.hourly_rate` and become staff~~ (fixed:
+  storefront phase 05)
+- ~~users whose email has uppercase letters can't sign in by email~~ (fixed for
+  new/updated users: storefront phase 05; existing mixed-case emails in the DB
+  need lowercasing)
 
 ## Far future
 

@@ -286,6 +286,204 @@ func (_c *MockClientRepository_GetClients_Call) RunAndReturn(run func() ([]clien
 	return _c
 }
 
+// GetUnlinkedClientByEmail provides a mock function for the type MockClientRepository
+func (_mock *MockClientRepository) GetUnlinkedClientByEmail(email string) (*client.Client, error) {
+	ret := _mock.Called(email)
+
+	if len(ret) == 0 {
+		panic("no return value specified for GetUnlinkedClientByEmail")
+	}
+
+	var r0 *client.Client
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(string) (*client.Client, error)); ok {
+		return returnFunc(email)
+	}
+	if returnFunc, ok := ret.Get(0).(func(string) *client.Client); ok {
+		r0 = returnFunc(email)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*client.Client)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(string) error); ok {
+		r1 = returnFunc(email)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockClientRepository_GetUnlinkedClientByEmail_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GetUnlinkedClientByEmail'
+type MockClientRepository_GetUnlinkedClientByEmail_Call struct {
+	*mock.Call
+}
+
+// GetUnlinkedClientByEmail is a helper method to define mock.On call
+//   - email string
+func (_e *MockClientRepository_Expecter) GetUnlinkedClientByEmail(email any) *MockClientRepository_GetUnlinkedClientByEmail_Call {
+	return &MockClientRepository_GetUnlinkedClientByEmail_Call{Call: _e.mock.On("GetUnlinkedClientByEmail", email)}
+}
+
+func (_c *MockClientRepository_GetUnlinkedClientByEmail_Call) Run(run func(email string)) *MockClientRepository_GetUnlinkedClientByEmail_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 string
+		if args[0] != nil {
+			arg0 = args[0].(string)
+		}
+		run(
+			arg0,
+		)
+	})
+	return _c
+}
+
+func (_c *MockClientRepository_GetUnlinkedClientByEmail_Call) Return(client1 *client.Client, err error) *MockClientRepository_GetUnlinkedClientByEmail_Call {
+	_c.Call.Return(client1, err)
+	return _c
+}
+
+func (_c *MockClientRepository_GetUnlinkedClientByEmail_Call) RunAndReturn(run func(email string) (*client.Client, error)) *MockClientRepository_GetUnlinkedClientByEmail_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// LinkClientToUser provides a mock function for the type MockClientRepository
+func (_mock *MockClientRepository) LinkClientToUser(id string, userID string) (*client.Client, error) {
+	ret := _mock.Called(id, userID)
+
+	if len(ret) == 0 {
+		panic("no return value specified for LinkClientToUser")
+	}
+
+	var r0 *client.Client
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(string, string) (*client.Client, error)); ok {
+		return returnFunc(id, userID)
+	}
+	if returnFunc, ok := ret.Get(0).(func(string, string) *client.Client); ok {
+		r0 = returnFunc(id, userID)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*client.Client)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(string, string) error); ok {
+		r1 = returnFunc(id, userID)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockClientRepository_LinkClientToUser_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'LinkClientToUser'
+type MockClientRepository_LinkClientToUser_Call struct {
+	*mock.Call
+}
+
+// LinkClientToUser is a helper method to define mock.On call
+//   - id string
+//   - userID string
+func (_e *MockClientRepository_Expecter) LinkClientToUser(id any, userID any) *MockClientRepository_LinkClientToUser_Call {
+	return &MockClientRepository_LinkClientToUser_Call{Call: _e.mock.On("LinkClientToUser", id, userID)}
+}
+
+func (_c *MockClientRepository_LinkClientToUser_Call) Run(run func(id string, userID string)) *MockClientRepository_LinkClientToUser_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 string
+		if args[0] != nil {
+			arg0 = args[0].(string)
+		}
+		var arg1 string
+		if args[1] != nil {
+			arg1 = args[1].(string)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockClientRepository_LinkClientToUser_Call) Return(client1 *client.Client, err error) *MockClientRepository_LinkClientToUser_Call {
+	_c.Call.Return(client1, err)
+	return _c
+}
+
+func (_c *MockClientRepository_LinkClientToUser_Call) RunAndReturn(run func(id string, userID string) (*client.Client, error)) *MockClientRepository_LinkClientToUser_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// SetClientAddresses provides a mock function for the type MockClientRepository
+func (_mock *MockClientRepository) SetClientAddresses(id string, addrs []client.Address) (*client.Client, error) {
+	ret := _mock.Called(id, addrs)
+
+	if len(ret) == 0 {
+		panic("no return value specified for SetClientAddresses")
+	}
+
+	var r0 *client.Client
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(string, []client.Address) (*client.Client, error)); ok {
+		return returnFunc(id, addrs)
+	}
+	if returnFunc, ok := ret.Get(0).(func(string, []client.Address) *client.Client); ok {
+		r0 = returnFunc(id, addrs)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*client.Client)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(string, []client.Address) error); ok {
+		r1 = returnFunc(id, addrs)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockClientRepository_SetClientAddresses_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'SetClientAddresses'
+type MockClientRepository_SetClientAddresses_Call struct {
+	*mock.Call
+}
+
+// SetClientAddresses is a helper method to define mock.On call
+//   - id string
+//   - addrs []client.Address
+func (_e *MockClientRepository_Expecter) SetClientAddresses(id any, addrs any) *MockClientRepository_SetClientAddresses_Call {
+	return &MockClientRepository_SetClientAddresses_Call{Call: _e.mock.On("SetClientAddresses", id, addrs)}
+}
+
+func (_c *MockClientRepository_SetClientAddresses_Call) Run(run func(id string, addrs []client.Address)) *MockClientRepository_SetClientAddresses_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 string
+		if args[0] != nil {
+			arg0 = args[0].(string)
+		}
+		var arg1 []client.Address
+		if args[1] != nil {
+			arg1 = args[1].([]client.Address)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockClientRepository_SetClientAddresses_Call) Return(client1 *client.Client, err error) *MockClientRepository_SetClientAddresses_Call {
+	_c.Call.Return(client1, err)
+	return _c
+}
+
+func (_c *MockClientRepository_SetClientAddresses_Call) RunAndReturn(run func(id string, addrs []client.Address) (*client.Client, error)) *MockClientRepository_SetClientAddresses_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // UpdateClientByID provides a mock function for the type MockClientRepository
 func (_mock *MockClientRepository) UpdateClientByID(id string, client1 *client.Client) (*client.Client, error) {
 	ret := _mock.Called(id, client1)
@@ -350,6 +548,74 @@ func (_c *MockClientRepository_UpdateClientByID_Call) Return(client11 *client.Cl
 }
 
 func (_c *MockClientRepository_UpdateClientByID_Call) RunAndReturn(run func(id string, client1 *client.Client) (*client.Client, error)) *MockClientRepository_UpdateClientByID_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// UpdateClientName provides a mock function for the type MockClientRepository
+func (_mock *MockClientRepository) UpdateClientName(id string, name string) (*client.Client, error) {
+	ret := _mock.Called(id, name)
+
+	if len(ret) == 0 {
+		panic("no return value specified for UpdateClientName")
+	}
+
+	var r0 *client.Client
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(string, string) (*client.Client, error)); ok {
+		return returnFunc(id, name)
+	}
+	if returnFunc, ok := ret.Get(0).(func(string, string) *client.Client); ok {
+		r0 = returnFunc(id, name)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*client.Client)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(string, string) error); ok {
+		r1 = returnFunc(id, name)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockClientRepository_UpdateClientName_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'UpdateClientName'
+type MockClientRepository_UpdateClientName_Call struct {
+	*mock.Call
+}
+
+// UpdateClientName is a helper method to define mock.On call
+//   - id string
+//   - name string
+func (_e *MockClientRepository_Expecter) UpdateClientName(id any, name any) *MockClientRepository_UpdateClientName_Call {
+	return &MockClientRepository_UpdateClientName_Call{Call: _e.mock.On("UpdateClientName", id, name)}
+}
+
+func (_c *MockClientRepository_UpdateClientName_Call) Run(run func(id string, name string)) *MockClientRepository_UpdateClientName_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 string
+		if args[0] != nil {
+			arg0 = args[0].(string)
+		}
+		var arg1 string
+		if args[1] != nil {
+			arg1 = args[1].(string)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockClientRepository_UpdateClientName_Call) Return(client1 *client.Client, err error) *MockClientRepository_UpdateClientName_Call {
+	_c.Call.Return(client1, err)
+	return _c
+}
+
+func (_c *MockClientRepository_UpdateClientName_Call) RunAndReturn(run func(id string, name string) (*client.Client, error)) *MockClientRepository_UpdateClientName_Call {
 	_c.Call.Return(run)
 	return _c
 }

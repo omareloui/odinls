@@ -58,6 +58,16 @@ func (s *userService) GetUserByID(id string) (*User, error) {
 }
 
 func (s *userService) CreateUser(usr *User) (*User, error) {
+	// Sign-up input comes straight from a public form: it must never grant
+	// authority (e.g. a posted "craftsman.hourly_rate" would make a staff
+	// member) or claim a verified email or OAuth link.
+	usr.ID = ""
+	usr.Role = NoAuthority
+	usr.Craftsman = nil
+	usr.EmailVerified = false
+	usr.OAuthID = ""
+	usr.OAuthProvider = ""
+
 	err := s.sanitizer.SanitizeStruct(usr)
 	if err != nil {
 		return nil, errs.ErrSanitizer
@@ -92,6 +102,7 @@ func (s *userService) UpdateUserByID(actor Actor, id string, usr *User) (*User, 
 	usr.Role = curr.Role
 	usr.OAuthID = curr.OAuthID
 	usr.OAuthProvider = curr.OAuthProvider
+	usr.EmailVerified = curr.EmailVerified
 	usr.CreatedAt = curr.CreatedAt
 	if !canManageCraftsman(actor, curr) {
 		usr.Craftsman = curr.Craftsman
@@ -100,6 +111,9 @@ func (s *userService) UpdateUserByID(actor Actor, id string, usr *User) (*User, 
 	err = s.sanitizer.SanitizeStruct(usr)
 	if err != nil {
 		return nil, errs.ErrSanitizer
+	}
+	if usr.Email != curr.Email {
+		usr.EmailVerified = false
 	}
 
 	if err := s.validator.Validate(usr); err != nil {

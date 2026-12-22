@@ -1,0 +1,333 @@
+package views
+
+import (
+	"github.com/omareloui/formmap"
+	"github.com/omareloui/odinls/internal/adapters/jwt"
+	"github.com/omareloui/odinls/internal/application/core/client"
+	"github.com/omareloui/odinls/internal/application/core/shipping"
+)
+
+// AccountRoot is the prefix of the signed-in user's own pages.
+const AccountRoot = "/account"
+
+// AccountTab names an account page, for the active tab.
+type AccountTab string
+
+const (
+	AccountProfileTab   AccountTab = "profile"
+	AccountAddressesTab AccountTab = "addresses"
+	AccountOrdersTab    AccountTab = "orders"
+	AccountPasswordTab  AccountTab = "password"
+)
+
+var accountNav = []struct {
+	Tab   AccountTab
+	Href  templ.SafeURL
+	Label string
+}{
+	{AccountProfileTab, AccountRoot, "Profile"},
+	{AccountAddressesTab, AccountRoot + "/addresses", "Addresses"},
+	{AccountOrdersTab, AccountRoot + "/orders", "Orders"},
+	{AccountPasswordTab, AccountRoot + "/password", "Password"},
+}
+
+// ProfileFormData mirrors user.ProfileUpdate for formmap.
+type ProfileFormData struct {
+	Name  NameFormData
+	Phone formmap.FormInputData
+}
+
+// PasswordFormData mirrors user.PasswordChange for formmap.
+type PasswordFormData struct {
+	CurrentPassword formmap.FormInputData
+	Password        formmap.FormInputData
+	ConfirmPassword formmap.FormInputData
+}
+
+// AddressFormData mirrors client.Address for formmap.
+type AddressFormData struct {
+	Label       formmap.FormInputData
+	Governorate formmap.FormInputData
+	City        formmap.FormInputData
+	Street      formmap.FormInputData
+	Building    formmap.FormInputData
+	Notes       formmap.FormInputData
+	Phone       formmap.FormInputData
+	IsDefault   formmap.FormInputData
+}
+
+// AddressForm is the state of the new-address form on the address book.
+type AddressForm struct {
+	Data *AddressFormData
+	// Open shows the form expanded (e.g. to show its errors).
+	Open bool
+	// Error is a form-wide error.
+	Error string
+}
+
+templ accountLayout(access *jwtadapter.AccessClaims, title string, active AccountTab) {
+	@publicLayout(access, pageTitle(title, "Account")) {
+		<div class="mx-auto w-full max-w-5xl px-4 pt-10 md:px-6 md:pt-14">
+			<header class="mb-8">
+				<p class="eyebrow">Your account</p>
+				<h1 class="page-title mt-1">{ title }</h1>
+			</header>
+			<div class="grid gap-8 md:grid-cols-[12rem_1fr]">
+				<nav hx-boost="true" class="flex gap-1 overflow-x-auto border-b border-vellum pb-2 md:flex-col md:border-b-0 md:pb-0" aria-label="Account">
+					for _, e := range accountNav {
+						if e.Tab == active {
+							<a href={ e.Href } class="btn btn-secondary justify-start whitespace-nowrap" aria-current="page">{ e.Label }</a>
+						} else {
+							<a href={ e.Href } class="btn btn-ghost justify-start whitespace-nowrap">{ e.Label }</a>
+						}
+					}
+				</nav>
+				<div class="min-w-0">
+					{ children... }
+				</div>
+			</div>
+		</div>
+	}
+}
+
+templ AccountProfilePage(access *jwtadapter.AccessClaims, email string, emailVerified bool, fd *ProfileFormData) {
+	@accountLayout(access, "Profile", AccountProfileTab) {
+		<div class="card stitch mb-6 px-6 py-5 md:px-8">
+			<div class="relative z-10">
+				<p class="eyebrow">Email</p>
+				<p class="mt-1 break-all text-espresso">{ email }</p>
+				if emailVerified {
+					<p class="meta mt-1 text-xs text-olive">Verified</p>
+				} else {
+					<p class="meta mt-1 text-xs">Not verified yet</p>
+				}
+			</div>
+		</div>
+		@ProfileForm(fd, false)
+	}
+}
+
+templ ProfileForm(fd *ProfileFormData, saved bool) {
+	@form("put", AccountRoot, templ.Attributes{"hx-target": "this", "class": "card stitch px-6 py-6 md:px-8"}) {
+		<div class="relative z-10 grid gap-4">
+			<div class="grid gap-4 sm:grid-cols-2">
+				@input("First name", "text", "first_name", "e.g. Omar", "", fd.Name.First)
+				@input("Last name", "text", "last_name", "e.g. Eloui", "", fd.Name.Last)
+			</div>
+			@input("Phone", "tel", "phone", "e.g. 01001234567", "", fd.Phone)
+			@saveRow("Save profile", saved)
+		</div>
+	}
+}
+
+templ AccountPasswordPage(access *jwtadapter.AccessClaims, hasPassword bool, fd *PasswordFormData) {
+	@accountLayout(access, "Password", AccountPasswordTab) {
+		if !hasPassword {
+			<p class="meta mb-6 max-w-xl">
+				You sign in with Google. Set a password to also sign in with your email or username.
+			</p>
+		}
+		@PasswordForm(hasPassword, fd, false)
+	}
+}
+
+templ PasswordForm(hasPassword bool, fd *PasswordFormData, saved bool) {
+	@form("put", AccountRoot+"/password", templ.Attributes{"hx-target": "this", "class": "card stitch px-6 py-6 md:px-8"}) {
+		<div class="relative z-10 grid gap-4">
+			if hasPassword {
+				@input("Current password", "password", "current_password", "********", "", fd.CurrentPassword)
+			}
+			@input("New password", "password", "password", "********", "", fd.Password)
+			@input("Confirm new password", "password", "cpassword", "********", "", fd.ConfirmPassword)
+			if hasPassword {
+				@saveRow("Change password", saved)
+			} else {
+				@saveRow("Set password", saved)
+			}
+		</div>
+	}
+}
+
+templ saveRow(submitStr string, saved bool) {
+	<div class="flex flex-wrap items-center gap-4 border-t border-vellum pt-5">
+		<button type="submit" class="btn btn-primary px-8">{ submitStr }</button>
+		if saved {
+			<p class="text-sm font-medium text-olive" role="status">Saved.</p>
+		}
+	</div>
+}
+
+templ AccountAddressesPage(access *jwtadapter.AccessClaims, cli *client.Client, newForm AddressForm) {
+	@accountLayout(access, "Addresses", AccountAddressesTab) {
+		@AddressBook(cli, newForm)
+	}
+}
+
+// AddressBook is the address list and the new-address form. Address actions
+// swap it whole, as one change can move the default.
+templ AddressBook(cli *client.Client, newForm AddressForm) {
+	<div id="address-book" class="grid gap-6">
+		if len(cli.Addresses) == 0 {
+			<p class="meta">No saved addresses yet. Add one to check out faster.</p>
+		} else {
+			<div class="grid gap-4 sm:grid-cols-2">
+				for _, a := range cli.Addresses {
+					@AddressCard(a)
+				}
+			</div>
+		}
+		if len(cli.Addresses) < client.MaxAddresses {
+			@NewAddressForm(newForm)
+		}
+	</div>
+}
+
+templ AddressCard(a client.Address) {
+	<article class="card stitch px-5 py-5">
+		<div class="relative z-10 grid gap-3">
+			<div class="flex items-start justify-between gap-3">
+				<p class="font-display text-xl text-espresso">
+					if a.Label != "" {
+						{ a.Label }
+					} else {
+						{ a.Governorate.View() }
+					}
+				</p>
+				if a.IsDefault {
+					<span class="rounded-sm border border-olive/40 px-2 py-0.5 text-xs font-medium text-olive">Default</span>
+				}
+			</div>
+			<address class="text-sm not-italic leading-relaxed text-walnut">
+				{ a.Street }
+				if a.Building != "" {
+					<br/>
+					{ a.Building }
+				}
+				<br/>
+				{ a.City }, { a.Governorate.View() }
+				<br/>
+				<span class="tabular-nums">{ a.Phone }</span>
+				if a.Notes != "" {
+					<br/>
+					<span class="italic">{ a.Notes }</span>
+				}
+			</address>
+			<div class="flex flex-wrap gap-2 border-t border-vellum pt-3">
+				<button
+					type="button"
+					class="btn btn-ghost px-3"
+					hx-get={ addressPath(a.ID, "edit") }
+					hx-target="closest article"
+					hx-swap="outerHTML"
+				>Edit</button>
+				if !a.IsDefault {
+					<button
+						type="button"
+						class="btn btn-ghost px-3"
+						hx-patch={ addressPath(a.ID, "default") }
+						hx-target="#address-book"
+						hx-swap="outerHTML"
+					>Make default</button>
+				}
+				<button
+					type="button"
+					class="btn btn-ghost px-3 text-oxblood"
+					hx-delete={ addressPath(a.ID) }
+					hx-target="#address-book"
+					hx-swap="outerHTML"
+					hx-confirm="Delete this address?"
+				>Delete</button>
+			</div>
+		</div>
+	</article>
+}
+
+templ NewAddressForm(f AddressForm) {
+	<div class="card stitch px-6 py-5 md:px-8" x-data={ templ.JSONString(map[string]bool{"open": f.Open}) } hx-target="this" hx-swap="outerHTML">
+		<div class="relative z-10">
+			<button type="button" class="flex w-full items-center justify-between gap-4 text-left" @click="open = !open" :aria-expanded="open">
+				<span>
+					<span class="eyebrow block">New address</span>
+					<span class="text-2xl">Add an address</span>
+				</span>
+				<span class="text-cognac" x-text="open ? 'Close' : 'Add'">Add</span>
+			</button>
+			<div x-cloak x-show="open" x-collapse class="mt-5 border-t border-vellum pt-5">
+				@errorMessage(f.Error)
+				@form("post", AccountRoot+"/addresses", templ.Attributes{"hx-target": "closest .card", "class": "grid gap-4"}) {
+					@addressFields(f.Data, "new")
+					<div class="pt-2">
+						<button type="submit" class="btn btn-primary w-full px-8 sm:w-auto">Save address</button>
+					</div>
+				}
+			</div>
+		</div>
+	</div>
+}
+
+templ EditAddressForm(id string, fd *AddressFormData) {
+	<article class="card stitch px-5 py-5 sm:col-span-2">
+		@form("put", addressPath(id), templ.Attributes{"hx-target": "closest article", "class": "relative z-10 grid gap-4"}) {
+			@addressFields(fd, id)
+			<div class="flex gap-3 border-t border-vellum pt-4">
+				<button type="submit" class="btn btn-primary grow">Save changes</button>
+				<button
+					type="button"
+					class="btn btn-ghost"
+					hx-get={ AccountRoot + "/addresses" }
+					hx-select="#address-book"
+					hx-target="#address-book"
+					hx-swap="outerHTML"
+				>Cancel</button>
+			</div>
+		}
+	</article>
+}
+
+templ addressFields(fd *AddressFormData, idSuffix string) {
+	@input("Label (optional)", "text", "label", "e.g. Home, Work", idSuffix, fd.Label)
+	<div class="grid gap-4 sm:grid-cols-2">
+		@governorateSelect(idSuffix, fd.Governorate)
+		@input("City / area", "text", "city", "e.g. Nasr City", idSuffix, fd.City)
+	</div>
+	@input("Street address", "text", "street", "e.g. 12 Abbas El Akkad St.", idSuffix, fd.Street)
+	@input("Building, floor, apartment (optional)", "text", "building", "e.g. Bldg 4, floor 3, apt 12", idSuffix, fd.Building)
+	@input("Phone", "tel", "phone", "e.g. 01001234567", idSuffix, fd.Phone)
+	@textarea("Delivery notes (optional)", "notes", "Landmarks, best time to call…", idSuffix, fd.Notes)
+	@checkbox("Use as my default address", "is_default", idSuffix, fd.IsDefault)
+}
+
+templ governorateSelect(idSuffix string, data formmap.FormInputData) {
+	<div>
+		<label for={ join("governorate", idSuffix) } class="input-label">Governorate</label>
+		<select id={ join("governorate", idSuffix) } name="governorate" class="input-field">
+			<option value="" disabled selected?={ data.Value == "" }>Choose a governorate</option>
+			for _, g := range shipping.Governorates() {
+				<option value={ g.String() } selected?={ data.Value == g.String() }>{ g.View() }</option>
+			}
+		</select>
+		@errorMessage(data.Error)
+	</div>
+}
+
+templ AccountOrdersPage(access *jwtadapter.AccessClaims) {
+	@accountLayout(access, "Orders", AccountOrdersTab) {
+		<div class="card stitch px-6 py-10 text-center md:px-8">
+			<div class="relative z-10">
+				<p class="font-display text-2xl italic text-walnut">No orders to show yet.</p>
+				<p class="meta mt-2">Orders you place online will be listed here, with their progress.</p>
+				<div class="mt-6" hx-boost="true">
+					<a href="/products" class="btn btn-primary px-8">Browse the shop</a>
+				</div>
+			</div>
+		</div>
+	}
+}
+
+func addressPath(id string, rest ...string) string {
+	p := AccountRoot + "/addresses/" + id
+	for _, r := range rest {
+		p += "/" + r
+	}
+	return p
+}

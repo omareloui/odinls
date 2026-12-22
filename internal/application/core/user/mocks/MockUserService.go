@@ -45,6 +45,80 @@ func (_m *MockUserService) EXPECT() *MockUserService_Expecter {
 	return &MockUserService_Expecter{mock: &_m.Mock}
 }
 
+// ChangePassword provides a mock function for the type MockUserService
+func (_mock *MockUserService) ChangePassword(actor user.Actor, id string, change *user.PasswordChange) (*user.User, error) {
+	ret := _mock.Called(actor, id, change)
+
+	if len(ret) == 0 {
+		panic("no return value specified for ChangePassword")
+	}
+
+	var r0 *user.User
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(user.Actor, string, *user.PasswordChange) (*user.User, error)); ok {
+		return returnFunc(actor, id, change)
+	}
+	if returnFunc, ok := ret.Get(0).(func(user.Actor, string, *user.PasswordChange) *user.User); ok {
+		r0 = returnFunc(actor, id, change)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*user.User)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(user.Actor, string, *user.PasswordChange) error); ok {
+		r1 = returnFunc(actor, id, change)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockUserService_ChangePassword_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'ChangePassword'
+type MockUserService_ChangePassword_Call struct {
+	*mock.Call
+}
+
+// ChangePassword is a helper method to define mock.On call
+//   - actor user.Actor
+//   - id string
+//   - change *user.PasswordChange
+func (_e *MockUserService_Expecter) ChangePassword(actor any, id any, change any) *MockUserService_ChangePassword_Call {
+	return &MockUserService_ChangePassword_Call{Call: _e.mock.On("ChangePassword", actor, id, change)}
+}
+
+func (_c *MockUserService_ChangePassword_Call) Run(run func(actor user.Actor, id string, change *user.PasswordChange)) *MockUserService_ChangePassword_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 user.Actor
+		if args[0] != nil {
+			arg0 = args[0].(user.Actor)
+		}
+		var arg1 string
+		if args[1] != nil {
+			arg1 = args[1].(string)
+		}
+		var arg2 *user.PasswordChange
+		if args[2] != nil {
+			arg2 = args[2].(*user.PasswordChange)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *MockUserService_ChangePassword_Call) Return(user1 *user.User, err error) *MockUserService_ChangePassword_Call {
+	_c.Call.Return(user1, err)
+	return _c
+}
+
+func (_c *MockUserService_ChangePassword_Call) RunAndReturn(run func(actor user.Actor, id string, change *user.PasswordChange) (*user.User, error)) *MockUserService_ChangePassword_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // CreateUser provides a mock function for the type MockUserService
 func (_mock *MockUserService) CreateUser(user1 *user.User) (*user.User, error) {
 	ret := _mock.Called(user1)
@@ -238,8 +312,8 @@ func (_c *MockUserService_GetUserByEmailOrUsername_Call) RunAndReturn(run func(e
 }
 
 // GetUserByEmailOrUsernameFromUser provides a mock function for the type MockUserService
-func (_mock *MockUserService) GetUserByEmailOrUsernameFromUser(usr *user.User) (*user.User, error) {
-	ret := _mock.Called(usr)
+func (_mock *MockUserService) GetUserByEmailOrUsernameFromUser(user1 *user.User) (*user.User, error) {
+	ret := _mock.Called(user1)
 
 	if len(ret) == 0 {
 		panic("no return value specified for GetUserByEmailOrUsernameFromUser")
@@ -248,17 +322,17 @@ func (_mock *MockUserService) GetUserByEmailOrUsernameFromUser(usr *user.User) (
 	var r0 *user.User
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(*user.User) (*user.User, error)); ok {
-		return returnFunc(usr)
+		return returnFunc(user1)
 	}
 	if returnFunc, ok := ret.Get(0).(func(*user.User) *user.User); ok {
-		r0 = returnFunc(usr)
+		r0 = returnFunc(user1)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).(*user.User)
 		}
 	}
 	if returnFunc, ok := ret.Get(1).(func(*user.User) error); ok {
-		r1 = returnFunc(usr)
+		r1 = returnFunc(user1)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -271,12 +345,12 @@ type MockUserService_GetUserByEmailOrUsernameFromUser_Call struct {
 }
 
 // GetUserByEmailOrUsernameFromUser is a helper method to define mock.On call
-//   - usr *user.User
-func (_e *MockUserService_Expecter) GetUserByEmailOrUsernameFromUser(usr any) *MockUserService_GetUserByEmailOrUsernameFromUser_Call {
-	return &MockUserService_GetUserByEmailOrUsernameFromUser_Call{Call: _e.mock.On("GetUserByEmailOrUsernameFromUser", usr)}
+//   - user1 *user.User
+func (_e *MockUserService_Expecter) GetUserByEmailOrUsernameFromUser(user1 any) *MockUserService_GetUserByEmailOrUsernameFromUser_Call {
+	return &MockUserService_GetUserByEmailOrUsernameFromUser_Call{Call: _e.mock.On("GetUserByEmailOrUsernameFromUser", user1)}
 }
 
-func (_c *MockUserService_GetUserByEmailOrUsernameFromUser_Call) Run(run func(usr *user.User)) *MockUserService_GetUserByEmailOrUsernameFromUser_Call {
+func (_c *MockUserService_GetUserByEmailOrUsernameFromUser_Call) Run(run func(user1 *user.User)) *MockUserService_GetUserByEmailOrUsernameFromUser_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 *user.User
 		if args[0] != nil {
@@ -289,12 +363,12 @@ func (_c *MockUserService_GetUserByEmailOrUsernameFromUser_Call) Run(run func(us
 	return _c
 }
 
-func (_c *MockUserService_GetUserByEmailOrUsernameFromUser_Call) Return(user1 *user.User, err error) *MockUserService_GetUserByEmailOrUsernameFromUser_Call {
-	_c.Call.Return(user1, err)
+func (_c *MockUserService_GetUserByEmailOrUsernameFromUser_Call) Return(user11 *user.User, err error) *MockUserService_GetUserByEmailOrUsernameFromUser_Call {
+	_c.Call.Return(user11, err)
 	return _c
 }
 
-func (_c *MockUserService_GetUserByEmailOrUsernameFromUser_Call) RunAndReturn(run func(usr *user.User) (*user.User, error)) *MockUserService_GetUserByEmailOrUsernameFromUser_Call {
+func (_c *MockUserService_GetUserByEmailOrUsernameFromUser_Call) RunAndReturn(run func(user1 *user.User) (*user.User, error)) *MockUserService_GetUserByEmailOrUsernameFromUser_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -423,6 +497,68 @@ func (_c *MockUserService_GetUsers_Call) RunAndReturn(run func(actor user.Actor)
 	return _c
 }
 
+// SignInWithOAuth provides a mock function for the type MockUserService
+func (_mock *MockUserService) SignInWithOAuth(identity *user.OAuthIdentity) (*user.User, error) {
+	ret := _mock.Called(identity)
+
+	if len(ret) == 0 {
+		panic("no return value specified for SignInWithOAuth")
+	}
+
+	var r0 *user.User
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(*user.OAuthIdentity) (*user.User, error)); ok {
+		return returnFunc(identity)
+	}
+	if returnFunc, ok := ret.Get(0).(func(*user.OAuthIdentity) *user.User); ok {
+		r0 = returnFunc(identity)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*user.User)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(*user.OAuthIdentity) error); ok {
+		r1 = returnFunc(identity)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockUserService_SignInWithOAuth_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'SignInWithOAuth'
+type MockUserService_SignInWithOAuth_Call struct {
+	*mock.Call
+}
+
+// SignInWithOAuth is a helper method to define mock.On call
+//   - identity *user.OAuthIdentity
+func (_e *MockUserService_Expecter) SignInWithOAuth(identity any) *MockUserService_SignInWithOAuth_Call {
+	return &MockUserService_SignInWithOAuth_Call{Call: _e.mock.On("SignInWithOAuth", identity)}
+}
+
+func (_c *MockUserService_SignInWithOAuth_Call) Run(run func(identity *user.OAuthIdentity)) *MockUserService_SignInWithOAuth_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 *user.OAuthIdentity
+		if args[0] != nil {
+			arg0 = args[0].(*user.OAuthIdentity)
+		}
+		run(
+			arg0,
+		)
+	})
+	return _c
+}
+
+func (_c *MockUserService_SignInWithOAuth_Call) Return(user1 *user.User, err error) *MockUserService_SignInWithOAuth_Call {
+	_c.Call.Return(user1, err)
+	return _c
+}
+
+func (_c *MockUserService_SignInWithOAuth_Call) RunAndReturn(run func(identity *user.OAuthIdentity) (*user.User, error)) *MockUserService_SignInWithOAuth_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // UnsetCraftsmanByID provides a mock function for the type MockUserService
 func (_mock *MockUserService) UnsetCraftsmanByID(actor user.Actor, id string) (*user.User, error) {
 	ret := _mock.Called(actor, id)
@@ -487,6 +623,80 @@ func (_c *MockUserService_UnsetCraftsmanByID_Call) Return(user1 *user.User, err 
 }
 
 func (_c *MockUserService_UnsetCraftsmanByID_Call) RunAndReturn(run func(actor user.Actor, id string) (*user.User, error)) *MockUserService_UnsetCraftsmanByID_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// UpdateProfile provides a mock function for the type MockUserService
+func (_mock *MockUserService) UpdateProfile(actor user.Actor, id string, profile *user.ProfileUpdate) (*user.User, error) {
+	ret := _mock.Called(actor, id, profile)
+
+	if len(ret) == 0 {
+		panic("no return value specified for UpdateProfile")
+	}
+
+	var r0 *user.User
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(user.Actor, string, *user.ProfileUpdate) (*user.User, error)); ok {
+		return returnFunc(actor, id, profile)
+	}
+	if returnFunc, ok := ret.Get(0).(func(user.Actor, string, *user.ProfileUpdate) *user.User); ok {
+		r0 = returnFunc(actor, id, profile)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*user.User)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(user.Actor, string, *user.ProfileUpdate) error); ok {
+		r1 = returnFunc(actor, id, profile)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockUserService_UpdateProfile_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'UpdateProfile'
+type MockUserService_UpdateProfile_Call struct {
+	*mock.Call
+}
+
+// UpdateProfile is a helper method to define mock.On call
+//   - actor user.Actor
+//   - id string
+//   - profile *user.ProfileUpdate
+func (_e *MockUserService_Expecter) UpdateProfile(actor any, id any, profile any) *MockUserService_UpdateProfile_Call {
+	return &MockUserService_UpdateProfile_Call{Call: _e.mock.On("UpdateProfile", actor, id, profile)}
+}
+
+func (_c *MockUserService_UpdateProfile_Call) Run(run func(actor user.Actor, id string, profile *user.ProfileUpdate)) *MockUserService_UpdateProfile_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 user.Actor
+		if args[0] != nil {
+			arg0 = args[0].(user.Actor)
+		}
+		var arg1 string
+		if args[1] != nil {
+			arg1 = args[1].(string)
+		}
+		var arg2 *user.ProfileUpdate
+		if args[2] != nil {
+			arg2 = args[2].(*user.ProfileUpdate)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *MockUserService_UpdateProfile_Call) Return(user1 *user.User, err error) *MockUserService_UpdateProfile_Call {
+	_c.Call.Return(user1, err)
+	return _c
+}
+
+func (_c *MockUserService_UpdateProfile_Call) RunAndReturn(run func(actor user.Actor, id string, profile *user.ProfileUpdate) (*user.User, error)) *MockUserService_UpdateProfile_Call {
 	_c.Call.Return(run)
 	return _c
 }

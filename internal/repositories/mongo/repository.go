@@ -81,9 +81,14 @@ func NewRepository(mongoURL, dbName string, mongoTimeout int) (r.Repository, err
 	repo.usersColl = repo.db.Collection(usersCollectionName)
 	createIndex(repo.usersColl, mongo.IndexModel{Keys: bson.D{{Key: "username", Value: 1}}, Options: options.Index().SetUnique(true)})
 	createIndex(repo.usersColl, mongo.IndexModel{Keys: bson.D{{Key: "email", Value: 1}}, Options: options.Index().SetUnique(true)})
+	createIndex(repo.usersColl, mongo.IndexModel{
+		Keys:    bson.D{{Key: "oauth_provider", Value: 1}, {Key: "oauth_id", Value: 1}},
+		Options: options.Index().SetUnique(true).SetPartialFilterExpression(bson.M{"oauth_id": bson.M{"$type": "string"}}),
+	})
 
 	repo.clientsColl = repo.db.Collection(clientsCollectionName)
 	createIndex(repo.clientsColl, mongo.IndexModel{Keys: bson.D{{Key: "name", Value: 1}}, Options: options.Index().SetUnique(true)})
+	createIndex(repo.clientsColl, mongo.IndexModel{Keys: bson.D{{Key: "user", Value: 1}}})
 
 	repo.materialsColl = repo.db.Collection(materialsCollectionName)
 	createIndex(repo.materialsColl, mongo.IndexModel{Keys: bson.D{{Key: "name", Value: 1}}, Options: options.Index().SetUnique(true)})

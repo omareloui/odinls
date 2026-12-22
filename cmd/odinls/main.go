@@ -7,6 +7,7 @@ import (
 	"log"
 	"net/http"
 	"regexp"
+	"strings"
 
 	"github.com/go-playground/validator/v10"
 	"github.com/go-playground/validator/v10/non-standard/validators"
@@ -14,6 +15,7 @@ import (
 	"github.com/omareloui/formmap"
 	"github.com/omareloui/odinls/config"
 	"github.com/omareloui/odinls/internal/adapters/imageproc"
+	"github.com/omareloui/odinls/internal/adapters/oauth"
 	"github.com/omareloui/odinls/internal/adapters/storage/local"
 	"github.com/omareloui/odinls/internal/api/handler"
 	"github.com/omareloui/odinls/internal/api/router"
@@ -59,7 +61,16 @@ func main() {
 	_ = validator.RegisterValidation("not_blank", validators.NotBlank)
 	_ = validator.RegisterValidation("alphanum_with_underscore", IsAlphaNumWithUnderScore)
 
-	h := handler.New(app, handler.Config{UploadMaxBytes: config.GetUploadMaxBytes()})
+	hcfg := handler.Config{
+		UploadMaxBytes: config.GetUploadMaxBytes(),
+		SecureCookies:  strings.HasPrefix(config.GetPublicBaseURL(), "https://"),
+	}
+	if g := config.GetGoogleOAuth(); g.Enabled() {
+		hcfg.Google = oauth.NewGoogle(g.ClientID, g.ClientSecret, g.RedirectURL)
+	} else {
+		log.Println("Sign in with Google is off (set GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET and PUBLIC_BASE_URL)")
+	}
+	h := handler.New(app, hcfg)
 
 	port := config.GetApplicationPort()
 

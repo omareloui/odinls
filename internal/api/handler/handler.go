@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"context"
 	"net/http"
 	"reflect"
 	"time"
@@ -8,6 +9,7 @@ import (
 	"github.com/a-h/templ"
 	"github.com/omareloui/formmap"
 	application "github.com/omareloui/odinls/internal/application/core"
+	"github.com/omareloui/odinls/internal/application/core/user"
 	"github.com/omareloui/odinls/internal/interfaces"
 )
 
@@ -27,6 +29,21 @@ type Handler interface {
 	Register(w http.ResponseWriter, r *http.Request) (templ.Component, error)
 	Logout(w http.ResponseWriter, r *http.Request) (templ.Component, error)
 	RefreshTokens(w http.ResponseWriter, r *http.Request) (templ.Component, error)
+
+	GoogleSignIn(w http.ResponseWriter, r *http.Request) (templ.Component, error)
+	GoogleCallback(w http.ResponseWriter, r *http.Request) (templ.Component, error)
+
+	GetAccount(w http.ResponseWriter, r *http.Request) (templ.Component, error)
+	EditAccount(w http.ResponseWriter, r *http.Request) (templ.Component, error)
+	GetAccountPassword(w http.ResponseWriter, r *http.Request) (templ.Component, error)
+	EditAccountPassword(w http.ResponseWriter, r *http.Request) (templ.Component, error)
+	GetAccountAddresses(w http.ResponseWriter, r *http.Request) (templ.Component, error)
+	CreateAccountAddress(w http.ResponseWriter, r *http.Request) (templ.Component, error)
+	GetEditAccountAddress(w http.ResponseWriter, r *http.Request) (templ.Component, error)
+	EditAccountAddress(w http.ResponseWriter, r *http.Request) (templ.Component, error)
+	DeleteAccountAddress(w http.ResponseWriter, r *http.Request) (templ.Component, error)
+	SetDefaultAccountAddress(w http.ResponseWriter, r *http.Request) (templ.Component, error)
+	GetAccountOrders(w http.ResponseWriter, r *http.Request) (templ.Component, error)
 
 	GetUsers(w http.ResponseWriter, r *http.Request) (templ.Component, error)
 	GetUser(w http.ResponseWriter, r *http.Request) (templ.Component, error)
@@ -90,6 +107,21 @@ type Handler interface {
 type Config struct {
 	// UploadMaxBytes caps the size of one uploaded file.
 	UploadMaxBytes int64
+	// Google signs users in with Google; nil turns it off.
+	Google OAuthProvider
+	// SecureCookies marks cookies Secure (the site is served over HTTPS).
+	SecureCookies bool
+}
+
+// OAuthProvider is an OAuth/OpenID Connect sign-in provider (authorization
+// code flow with PKCE).
+type OAuthProvider interface {
+	// NewVerifier returns a new PKCE code verifier.
+	NewVerifier() string
+	// AuthCodeURL is the provider's consent page URL.
+	AuthCodeURL(state, verifier string) string
+	// Identify exchanges the callback's code and returns who signed in.
+	Identify(ctx context.Context, code, verifier string) (*user.OAuthIdentity, error)
 }
 
 type handler struct {

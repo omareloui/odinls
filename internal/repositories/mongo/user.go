@@ -79,3 +79,47 @@ func (r *repository) UnsetCraftsmanByID(id string) (*user.User, error) {
 
 	return UpdateByID[user.User](ctx, r.usersColl, id, update)
 }
+
+func (r *repository) GetUserByOAuth(provider user.OAuthProvider, subject string) (*user.User, error) {
+	ctx, cancel := r.newCtx()
+	defer cancel()
+
+	return GetOne[user.User](ctx, r.usersColl, bson.M{"oauth_provider": provider, "oauth_id": subject})
+}
+
+func (r *repository) LinkUserOAuth(id string, provider user.OAuthProvider, subject, picture string) (*user.User, error) {
+	fields := bson.M{
+		"oauth_provider": provider,
+		"oauth_id":       subject,
+		"email_verified": true,
+	}
+	if picture != "" {
+		fields["picture_url"] = picture
+	}
+	return r.setUserFields(id, fields)
+}
+
+func (r *repository) UpdateUserProfile(id string, name user.Name, phone string) (*user.User, error) {
+	ctx, cancel := r.newCtx()
+	defer cancel()
+
+	update := bson.M{"$set": bson.M{"name": name, "updated_at": time.Now()}}
+	if phone == "" {
+		update["$unset"] = bson.M{"phone": ""}
+	} else {
+		update["$set"].(bson.M)["phone"] = phone
+	}
+	return UpdateByID[user.User](ctx, r.usersColl, id, update)
+}
+
+func (r *repository) SetUserPassword(id, hash string) (*user.User, error) {
+	return r.setUserFields(id, bson.M{"password": hash})
+}
+
+func (r *repository) setUserFields(id string, fields bson.M) (*user.User, error) {
+	ctx, cancel := r.newCtx()
+	defer cancel()
+
+	fields["updated_at"] = time.Now()
+	return UpdateByID[user.User](ctx, r.usersColl, id, bson.M{"$set": fields})
+}
