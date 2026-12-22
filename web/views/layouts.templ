@@ -8,15 +8,16 @@ type navEntry struct {
 }
 
 var dashboardNav = []navEntry{
-	{"/orders", "Orders"},
-	{"/products", "Products"},
-	{"/clients", "Clients"},
-	{"/materials", "Materials"},
-	{"/suppliers", "Suppliers"},
-	{"/users", "Craftsmen & Users"},
+	{DashURL("orders"), "Orders"},
+	{DashURL("products"), "Products"},
+	{DashURL("clients"), "Clients"},
+	{DashURL("materials"), "Materials"},
+	{DashURL("suppliers"), "Suppliers"},
+	{DashURL("users"), "Craftsmen & Users"},
 }
 
-templ baseLayout(accessClaims *jwtadapter.AccessClaims, pageTitle string) {
+// htmlShell is the document skeleton (head, scripts, htmx hooks) shared by every layout.
+templ htmlShell(pageTitle string) {
 	<!DOCTYPE html>
 	<html lang="en">
 		<head>
@@ -37,19 +38,7 @@ templ baseLayout(accessClaims *jwtadapter.AccessClaims, pageTitle string) {
 			<script defer src="/js/vendor/alpine.lib.js"></script>
 		</head>
 		<body>
-			if accessClaims != nil {
-				<div class="md:flex" x-data="{ navOpen: false }">
-					@sidebar(accessClaims)
-					<main class="flex-1 min-w-0 py-8 md:py-12">
-						{ children... }
-					</main>
-				</div>
-			} else {
-				@publicHeader()
-				<main class="pb-16">
-					{ children... }
-				</main>
-			}
+			{ children... }
 			<script>
 				document.body.addEventListener("htmx:beforeSwap", function (ev) {
 					const status = ev.detail.xhr.status
@@ -68,8 +57,34 @@ templ baseLayout(accessClaims *jwtadapter.AccessClaims, pageTitle string) {
 	</html>
 }
 
-templ wordmark(light bool) {
-	<a href="/" class="group flex items-center gap-3">
+// dashboardLayout is the staff app layout (sidebar navigation). The Staff
+// middleware guarantees accessClaims is set on every dashboard route.
+templ dashboardLayout(accessClaims *jwtadapter.AccessClaims, pageTitle string) {
+	@htmlShell(pageTitle) {
+		<div class="md:flex" x-data="{ navOpen: false }">
+			if accessClaims != nil {
+				@sidebar(accessClaims)
+			}
+			<main class="flex-1 min-w-0 py-8 md:py-12">
+				{ children... }
+			</main>
+		</div>
+	}
+}
+
+// publicLayout is the storefront layout. It's a stub for now; the real
+// storefront chrome lands with the public landing + catalog.
+templ publicLayout(accessClaims *jwtadapter.AccessClaims, pageTitle string) {
+	@htmlShell(pageTitle) {
+		@publicHeader(accessClaims)
+		<main class="pb-16">
+			{ children... }
+		</main>
+	}
+}
+
+templ wordmark(href templ.SafeURL, light bool) {
+	<a href={ href } class="group flex items-center gap-3">
 		if light {
 			<img src="/images/icons/logo_white.svg" alt="" class="size-11 opacity-90 transition-opacity group-hover:opacity-100"/>
 		} else {
@@ -88,7 +103,7 @@ templ wordmark(light bool) {
 templ sidebar(access *jwtadapter.AccessClaims) {
 	<!-- mobile top bar -->
 	<div class="md:hidden sticky top-0 z-30 flex items-center justify-between bg-espresso px-5 py-3 shadow-md">
-		@wordmark(true)
+		@wordmark(DashURL(), true)
 		<button
 			type="button"
 			class="btn btn-ghost px-3 text-parchment hover:bg-white/10 hover:text-parchment"
@@ -104,7 +119,7 @@ templ sidebar(access *jwtadapter.AccessClaims) {
 		x-data="{ path: window.location.pathname }"
 	>
 		<div class="hidden md:block px-6 pt-8 pb-6">
-			@wordmark(true)
+			@wordmark(DashURL(), true)
 		</div>
 		<div class="hidden md:block mx-6 h-px bg-gradient-to-r from-brass/60 to-transparent"></div>
 		<nav hx-boost="true" class="flex-1 py-6 grid content-start gap-0.5">
@@ -120,9 +135,15 @@ templ sidebar(access *jwtadapter.AccessClaims) {
 		<div class="border-t border-brass/20 px-6 py-5">
 			<p class="eyebrow text-brass/80">Signed in as</p>
 			<p class="mt-1 font-display text-lg text-parchment">{ access.Name.FullName() }</p>
+			<a
+				href="/"
+				class="mt-3 block text-xs uppercase tracking-[0.2em] text-parchment/60 hover:text-brass transition-colors"
+			>
+				View storefront
+			</a>
 			<button
 				hx-post="/logout"
-				class="mt-3 text-xs uppercase tracking-[0.2em] text-parchment/60 hover:text-brass transition-colors cursor-pointer"
+				class="mt-2 text-xs uppercase tracking-[0.2em] text-parchment/60 hover:text-brass transition-colors cursor-pointer"
 			>
 				Sign out
 			</button>
@@ -130,13 +151,20 @@ templ sidebar(access *jwtadapter.AccessClaims) {
 	</aside>
 }
 
-templ publicHeader() {
+templ publicHeader(accessClaims *jwtadapter.AccessClaims) {
 	<header class="border-b border-brass/25 bg-linen/70 backdrop-blur-sm">
 		<div class="mx-auto flex max-w-5xl items-center justify-between px-5 py-4">
-			@wordmark(false)
+			@wordmark("/", false)
 			<nav hx-boost="true" class="flex items-center gap-2">
-				<a href="/login" class="btn btn-ghost">Sign in</a>
-				<a href="/register" class="btn btn-secondary">Register</a>
+				if accessClaims == nil {
+					<a href="/login" class="btn btn-ghost">Sign in</a>
+					<a href="/register" class="btn btn-secondary">Register</a>
+				} else {
+					if accessClaims.IsStaff() {
+						<a href={ DashURL() } class="btn btn-secondary">Dashboard</a>
+					}
+					<button hx-post="/logout" class="btn btn-ghost">Sign out</button>
+				}
 			</nav>
 		</div>
 	</header>

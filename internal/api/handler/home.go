@@ -13,3 +13,9 @@ func (h *handler) GetHomepage(w http.ResponseWriter, r *http.Request) (templ.Com
 	comp := views.Homepage(claims)
 	return responder.OK(responder.WithComponent(comp))
 }
+
+func (h *handler) GetDashboardHome(w http.ResponseWriter, r *http.Request) (templ.Component, error) {
+	claims := getClaims(r.Context())
+	comp := views.DashboardHome(claims)
+	return responder.OK(responder.WithComponent(comp))
+}

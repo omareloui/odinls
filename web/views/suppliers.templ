@@ -1,8 +1,6 @@
 package views
 
 import (
-	"fmt"
-
 	"github.com/omareloui/formmap"
 	"github.com/omareloui/odinls/internal/adapters/jwt"
 	"github.com/omareloui/odinls/internal/application/core/supplier"
@@ -17,7 +15,7 @@ type SupplierFormData struct {
 }
 
 templ SuppliersPage(access *jwtadapter.AccessClaims, suppliers []supplier.Supplier, formdata *SupplierFormData) {
-	@baseLayout(access, "Suppliers | Odin LS") {
+	@dashboardLayout(access, "Suppliers | Odin LS") {
 		@container() {
 			@pageHeader("Tanneries & merchants", "Suppliers")
 			@CreateSupplierForm(formdata, true)
@@ -28,7 +26,7 @@ templ SuppliersPage(access *jwtadapter.AccessClaims, suppliers []supplier.Suppli
 }
 
 templ CreateSupplierForm(formdata *SupplierFormData, close ...bool) {
-	@creationForm("Create Supplier", "/suppliers", "Create Supplier", close...) {
+	@creationForm("Create Supplier", DashPath("suppliers"), "Create Supplier", close...) {
 		@supplierFormBody(&supplier.Supplier{}, formdata)
 	}
 }
@@ -51,7 +49,7 @@ templ Supplier(supplier *supplier.Supplier) {
 				}
 				<p class="mono-id mt-0.5">{ supplier.ID }</p>
 			</div>
-			@editButton(fmt.Sprintf("/suppliers/%s/edit", supplier.ID))
+			@editButton(DashPath("suppliers", supplier.ID, "edit"))
 		</div>
 		if len(supplier.Tags) > 0 {
 			<div class="mt-4 flex flex-wrap gap-1.5">
@@ -65,10 +63,10 @@ templ Supplier(supplier *supplier.Supplier) {
 }
 
 templ EditSupplier(sup *supplier.Supplier, formdata *SupplierFormData) {
-	@form("put", fmt.Sprintf("/suppliers/%s", sup.ID), templ.Attributes{"hx-target": "this"}) {
+	@form("put", DashPath("suppliers", sup.ID), templ.Attributes{"hx-target": "this"}) {
 		<p class="mono-id">Editing { sup.ID }</p>
 		@supplierFormBody(sup, formdata)
-		@editFormButtons(fmt.Sprintf("/suppliers/%s", sup.ID))
+		@editFormButtons(DashPath("suppliers", sup.ID))
 	}
 }
 

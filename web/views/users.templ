@@ -1,7 +1,6 @@
 package views
 
 import (
-	"fmt"
 	"strconv"
 
 	"github.com/omareloui/formmap"
@@ -31,7 +30,7 @@ type EditUserOpts struct {
 }
 
 templ UserPage(accessClaims *jwtadapter.AccessClaims, users []user.User) {
-	@baseLayout(accessClaims, "Users | Odin LS") {
+	@dashboardLayout(accessClaims, "Users | Odin LS") {
 		@container() {
 			@pageHeader("The workshop", "Craftsmen & Users")
 			@usersList(users)
@@ -75,11 +74,11 @@ templ User(user *user.User) {
 			}
 		</dl>
 		<div class="mt-4 flex flex-wrap gap-2">
-			@editButton(fmt.Sprintf("/users/%s/edit", user.ID))
+			@editButton(DashPath("users", user.ID, "edit"))
 			if user.IsCraftsman() {
 				<button
 					class="btn btn-danger px-4 py-1.5 text-xs uppercase tracking-[0.15em]"
-					hx-patch={ fmt.Sprintf("/users/%s/unset-craftsman", user.ID) }
+					hx-patch={ DashPath("users", user.ID, "unset-craftsman") }
 					hx-confirm="Are you sure you want to unset this user as craftsman?"
 					hx-swap="outerHTML"
 				>Unset Craftsman</button>
@@ -90,7 +89,7 @@ templ User(user *user.User) {
 }
 
 templ EditUser(user *user.User, data *UserFormData, opts ...*EditUserOpts) {
-	@form("put", fmt.Sprintf("/users/%s", user.ID), templ.Attributes{"hx-target": "this"}) {
+	@form("put", DashPath("users", user.ID), templ.Attributes{"hx-target": "this"}) {
 		<p class="mono-id">Editing { user.ID }</p>
 		<div class="grid grid-cols-2 gap-4">
 			@input("First Name", "text", "first_name", "e.g. Omar", "", data.Name.First)
@@ -105,12 +104,12 @@ templ EditUser(user *user.User, data *UserFormData, opts ...*EditUserOpts) {
 			<button
 				type="button"
 				class="btn btn-secondary w-fit"
-				hx-get="/users/craftsman-form"
+				hx-get={ DashPath("users", "craftsman-form") }
 				hx-target="this"
 				hx-swap="outerHTML"
 			>Make Craftsman</button>
 		}
-		@editFormButtons(fmt.Sprintf("/users/%s", user.ID))
+		@editFormButtons(DashPath("users", user.ID))
 	}
 }
 

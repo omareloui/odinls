@@ -140,9 +140,18 @@ func (h *handler) Login(w http.ResponseWriter, r *http.Request) (templ.Component
 	http.SetCookie(w, cookiesPair.Access)
 
 	if next == "" {
-		next = "/"
+		next = landingPathFor(usr)
 	}
 	return responder.RedirectHX(w, responder.WithPath(next))
+}
+
+// landingPathFor is where a user lands after signing in without a next path:
+// staff go to the dashboard, customers to the storefront.
+func landingPathFor(usr *user.User) string {
+	if usr.IsStaff() {
+		return views.DashPath()
+	}
+	return "/"
 }
 
 // safeNext returns next if it's a local path (to avoid open redirects to other

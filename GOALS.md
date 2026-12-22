@@ -10,7 +10,8 @@
   the status)
 - know how to navigate the app as a user, not a craftsman
 - list the products for the end user
-- move the current routes to `/dashboard` parent directory
+- ~~move the current routes to `/dashboard` parent directory~~ (done: storefront
+  phase 02)
 
 ### Bugs
 

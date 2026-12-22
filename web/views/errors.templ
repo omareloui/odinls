@@ -27,7 +27,7 @@ templ ForbiddenPage(accessClaims *jwtadapter.AccessClaims) {
 }
 
 templ errorLayout(accessClaims *jwtadapter.AccessClaims, title, eyebrow string, status int, message string) {
-	@baseLayout(accessClaims, title+" | Odin Leather Store") {
+	@publicLayout(accessClaims, title+" | Odin Leather Store") {
 		<section class="mx-auto max-w-xl px-5 pt-20 pb-12 text-center md:pt-28">
 			<p class="eyebrow">{ eyebrow }</p>
 			<p class="mt-4 font-display text-8xl font-semibold text-cognac md:text-9xl tabular-nums">{ strconv.Itoa(status) }</p>

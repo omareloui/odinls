@@ -35,7 +35,7 @@ type MaterialUsageFormData struct {
 }
 
 templ ProductsPage(claims *jwtadapter.AccessClaims, prods []product.Product, materials []material.Material) {
-	@baseLayout(claims, "Products | Odin LS") {
+	@dashboardLayout(claims, "Products | Odin LS") {
 		@container() {
 			@pageHeader("The collection", "Products")
 			@CreateProductForm(&product.Product{}, &ProductFormData{Variants: []ProductVariantFormData{{}}}, materials, claims.HourlyRate(), true)
@@ -46,16 +46,16 @@ templ ProductsPage(claims *jwtadapter.AccessClaims, prods []product.Product, mat
 }
 
 templ CreateProductForm(prod *product.Product, formdata *ProductFormData, materials []material.Material, hourlyRate float64, close ...bool) {
-	@creationForm("Create Product", "/products", "Create Product", close...) {
+	@creationForm("Create Product", DashPath("products"), "Create Product", close...) {
 		@productFormBody(prod, formdata, materials, hourlyRate)
 	}
 }
 
 templ EditProduct(prod *product.Product, formdata *ProductFormData, materials []material.Material, hourlyRate float64) {
-	@form("put", fmt.Sprintf("/products/%s", prod.ID), templ.Attributes{"hx-target": "this"}) {
+	@form("put", DashPath("products", prod.ID), templ.Attributes{"hx-target": "this"}) {
 		<p class="mono-id">Editing { prod.ID }</p>
 		@productFormBody(prod, formdata, materials, hourlyRate)
-		@editFormButtons(fmt.Sprintf("/products/%s", prod.ID))
+		@editFormButtons(DashPath("products", prod.ID))
 	}
 }
 
@@ -262,7 +262,7 @@ templ Product(prod *product.Product, hourlyRate float64) {
 				<h3 class="text-3xl">{ prod.Name }</h3>
 				<p class="mono-id mt-0.5">{ prod.ID }</p>
 			</div>
-			@editButton(fmt.Sprintf("/products/%s/edit", prod.ID))
+			@editButton(DashPath("products", prod.ID, "edit"))
 		</div>
 		if prod.Description != "" {
 			<p class="mt-3 max-w-2xl text-sm leading-relaxed text-walnut">{ prod.Description }</p>

@@ -16,7 +16,7 @@ type LoginFormData struct {
 }
 
 templ Login(formdata *LoginFormData, next string) {
-	@baseLayout(nil, "Login | Odin LS") {
+	@publicLayout(nil, "Login | Odin LS") {
 		@authShell("Welcome back", "Sign in to the workshop") {
 			@LoginForm(formdata, next)
 		}
@@ -34,7 +34,7 @@ templ LoginForm(formdata *LoginFormData, next string) {
 }
 
 templ Register(formdata *RegisterFormData) {
-	@baseLayout(nil, "Register | Odin LS") {
+	@publicLayout(nil, "Register | Odin LS") {
 		@authShell("Join the atelier", "Create your account") {
 			@RegisterForm(formdata)
 		}

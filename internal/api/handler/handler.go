@@ -15,6 +15,7 @@ type HandlerMethod func(w http.ResponseWriter, r *http.Request) (templ.Component
 
 type Handler interface {
 	GetHomepage(w http.ResponseWriter, r *http.Request) (templ.Component, error)
+	GetDashboardHome(w http.ResponseWriter, r *http.Request) (templ.Component, error)
 
 	GetLogin(w http.ResponseWriter, r *http.Request) (templ.Component, error)
 	Login(w http.ResponseWriter, r *http.Request) (templ.Component, error)

@@ -50,3 +50,8 @@ type Craftsman struct {
 func (u User) IsCraftsman() bool {
 	return u.Craftsman != nil
 }
+
+// IsStaff mirrors AccessClaims.IsStaff: a moderator (or higher) or a craftsman.
+func (u User) IsStaff() bool {
+	return u.Role.IsModerator() || u.IsCraftsman()
+}

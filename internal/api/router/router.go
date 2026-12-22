@@ -6,6 +6,7 @@ import (
 
 	"github.com/omareloui/odinls/internal/api/handler"
 	"github.com/omareloui/odinls/internal/api/middleware"
+	"github.com/omareloui/odinls/web/views"
 )
 
 type Router interface {
@@ -16,6 +17,7 @@ func New(h handler.Handler) Router {
 	mux := http.NewServeMux()
 
 	mux.Handle("GET /{$}", handlePub(h.GetHomepage))
+	mux.Handle("GET /dashboard", handleStaff(h.GetDashboardHome))
 
 	mux.Handle("GET /login", handlePub(h.GetLogin))
 	mux.Handle("POST /login", handlePub(h.Login))
@@ -24,47 +26,54 @@ func New(h handler.Handler) Router {
 	mux.Handle("POST /logout", handle(h.Logout))
 	mux.Handle("GET /refresh-tokens", handlePub(h.RefreshTokens))
 
-	mux.Handle("GET /users", handle(h.GetUsers))
-	mux.Handle("GET /users/{id}", handle(h.GetUser))
-	mux.Handle("GET /users/{id}/edit", handle(h.GetEditUser))
-	mux.Handle("PUT /users/{id}", handle(h.EditUser))
-	mux.Handle("PATCH /users/{id}/unset-craftsman", handle(h.UnsetCraftsman))
-	mux.Handle("GET /users/craftsman-form", handle(h.GetCraftsmanForm))
+	mux.Handle("GET /dashboard/users", handleStaff(h.GetUsers))
+	mux.Handle("GET /dashboard/users/{id}", handleStaff(h.GetUser))
+	mux.Handle("GET /dashboard/users/{id}/edit", handleStaff(h.GetEditUser))
+	mux.Handle("PUT /dashboard/users/{id}", handleStaff(h.EditUser))
+	mux.Handle("PATCH /dashboard/users/{id}/unset-craftsman", handleStaff(h.UnsetCraftsman))
+	mux.Handle("GET /dashboard/users/craftsman-form", handleStaff(h.GetCraftsmanForm))
 
-	mux.Handle("GET /clients", handle(h.GetClients))
-	mux.Handle("GET /clients/{id}", handle(h.GetClient))
-	mux.Handle("GET /clients/{id}/edit", handle(h.GetEditClient))
-	mux.Handle("PUT /clients/{id}", handle(h.EditClient))
-	mux.Handle("POST /clients", handle(h.CreateClient))
+	mux.Handle("GET /dashboard/clients", handleStaff(h.GetClients))
+	mux.Handle("GET /dashboard/clients/{id}", handleStaff(h.GetClient))
+	mux.Handle("GET /dashboard/clients/{id}/edit", handleStaff(h.GetEditClient))
+	mux.Handle("PUT /dashboard/clients/{id}", handleStaff(h.EditClient))
+	mux.Handle("POST /dashboard/clients", handleStaff(h.CreateClient))
 
-	mux.Handle("GET /materials", handle(h.GetMaterials))
-	mux.Handle("GET /materials/{id}", handle(h.GetMaterial))
-	mux.Handle("GET /materials/{id}/edit", handle(h.GetEditMaterial))
-	mux.Handle("PUT /materials/{id}", handle(h.EditMaterial))
-	mux.Handle("POST /materials", handle(h.CreateMaterial))
+	mux.Handle("GET /dashboard/materials", handleStaff(h.GetMaterials))
+	mux.Handle("GET /dashboard/materials/{id}", handleStaff(h.GetMaterial))
+	mux.Handle("GET /dashboard/materials/{id}/edit", handleStaff(h.GetEditMaterial))
+	mux.Handle("PUT /dashboard/materials/{id}", handleStaff(h.EditMaterial))
+	mux.Handle("POST /dashboard/materials", handleStaff(h.CreateMaterial))
 
-	mux.Handle("GET /suppliers", handle(h.GetSuppliers))
-	mux.Handle("GET /suppliers/{id}", handle(h.GetSupplier))
-	mux.Handle("GET /suppliers/{id}/edit", handle(h.GetEditSupplier))
-	mux.Handle("PUT /suppliers/{id}", handle(h.EditSupplier))
-	mux.Handle("POST /suppliers", handle(h.CreateSupplier))
+	mux.Handle("GET /dashboard/suppliers", handleStaff(h.GetSuppliers))
+	mux.Handle("GET /dashboard/suppliers/{id}", handleStaff(h.GetSupplier))
+	mux.Handle("GET /dashboard/suppliers/{id}/edit", handleStaff(h.GetEditSupplier))
+	mux.Handle("PUT /dashboard/suppliers/{id}", handleStaff(h.EditSupplier))
+	mux.Handle("POST /dashboard/suppliers", handleStaff(h.CreateSupplier))
 
-	mux.Handle("GET /products", handle(h.GetProducts))
-	mux.Handle("GET /products/{id}", handle(h.GetProduct))
-	mux.Handle("GET /products/{id}/edit", handle(h.GetEditProduct))
-	mux.Handle("PUT /products/{id}", handle(h.EditProduct))
-	mux.Handle("POST /products", handle(h.CreateProduct))
+	mux.Handle("GET /dashboard/products", handleStaff(h.GetProducts))
+	mux.Handle("GET /dashboard/products/{id}", handleStaff(h.GetProduct))
+	mux.Handle("GET /dashboard/products/{id}/edit", handleStaff(h.GetEditProduct))
+	mux.Handle("PUT /dashboard/products/{id}", handleStaff(h.EditProduct))
+	mux.Handle("POST /dashboard/products", handleStaff(h.CreateProduct))
 
-	mux.Handle("GET /orders", handle(h.GetOrders))
-	mux.Handle("GET /orders/{id}", handle(h.GetOrder))
-	mux.Handle("GET /orders/{id}/edit", handle(h.GetEditOrder))
-	mux.Handle("PUT /orders/{id}", handle(h.EditOrder))
-	mux.Handle("POST /orders", handle(h.CreateOrder))
+	mux.Handle("GET /dashboard/orders", handleStaff(h.GetOrders))
+	mux.Handle("GET /dashboard/orders/{id}", handleStaff(h.GetOrder))
+	mux.Handle("GET /dashboard/orders/{id}/edit", handleStaff(h.GetEditOrder))
+	mux.Handle("PUT /dashboard/orders/{id}", handleStaff(h.EditOrder))
+	mux.Handle("POST /dashboard/orders", handleStaff(h.CreateOrder))
 
 	mux.Handle("GET /unauthorized", handlePub(h.Unauthorized))
 
+	// TODO(storefront): drop these after one release. /products is left out on
+	// purpose: it becomes the public catalog.
+	for _, p := range []string{"users", "clients", "materials", "suppliers", "orders"} {
+		mux.Handle("GET /"+p, movedToDashboard())
+		mux.Handle("GET /"+p+"/{rest...}", movedToDashboard())
+	}
+
 	static(mux, []string{"styles", "js", "images"}, "./web/public")
-	mux.Handle("/", handle(h.NotFound))
+	mux.Handle("/", handlePub(h.NotFound))
 
 	return middleware.Recoverer(mux)
 }
@@ -74,6 +83,24 @@ func static(mux *http.ServeMux, paths []string, fspath string) {
 	for _, prefix := range paths {
 		mux.Handle(fmt.Sprintf("GET /%s/{path...}", prefix), middleware.CorrelationID(middleware.RequestLogger(middleware.Recoverer(fs))))
 	}
+}
+
+// movedToDashboard permanently redirects an old staff path to its /dashboard
+// equivalent, keeping the query string.
+func movedToDashboard() http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		target := views.DashboardRoot + r.URL.Path
+		if r.URL.RawQuery != "" {
+			target += "?" + r.URL.RawQuery
+		}
+		http.Redirect(w, r, target, http.StatusMovedPermanently)
+	})
+}
+
+// handleStaff is handle restricted to staff members (see middleware.Staff).
+func handleStaff(h handler.HandlerMethod, appendMiddlewares ...(func(http.Handler) http.Handler)) http.Handler {
+	appendMiddlewares = append(appendMiddlewares, middleware.Staff)
+	return handlePub(h, appendMiddlewares...)
 }
 
 func handle(h handler.HandlerMethod, appendMiddlewares ...(func(http.Handler) http.Handler)) http.Handler {

@@ -84,13 +84,13 @@ func NewDefaultOrderFormData() *OrderFormData {
 		Status: formmap.FormInputData{Value: string(order.StatusPendingConfirmation)},
 		Timeline: OrderTimelineFormData{
 			IssuanceDate: formmap.FormInputData{Value: time.Now().Format(time.DateOnly)}},
-		Items: []OrderItemFormData{{Quantity: formmap.FormInputData{Value: "1"}}},
+		Items:       []OrderItemFormData{{Quantity: formmap.FormInputData{Value: "1"}}},
 		PriceAddons: []PriceAddonFormData{},
 	}
 }
 
 templ OrdersPage(claims *jwtadapter.AccessClaims, prods []product.Product, clients []client.Client, ords []order.Order) {
-	@baseLayout(claims, "Orders | Odin LS") {
+	@dashboardLayout(claims, "Orders | Odin LS") {
 		@container() {
 			@pageHeader("Commissions", "Orders")
 			@CreateOrderForm(&order.Order{}, prods, clients,
@@ -102,16 +102,16 @@ templ OrdersPage(claims *jwtadapter.AccessClaims, prods []product.Product, clien
 }
 
 templ CreateOrderForm(ord *order.Order, prods []product.Product, clients []client.Client, formdata *OrderFormData, close ...bool) {
-	@creationForm("Create Order", "/orders", "Create Order", close...) {
+	@creationForm("Create Order", DashPath("orders"), "Create Order", close...) {
 		@orderFormBody(ord, prods, clients, formdata)
 	}
 }
 
 templ EditOrder(ord *order.Order, prods []product.Product, clients []client.Client, formdata *OrderFormData) {
-	@form("put", fmt.Sprintf("/orders/%s", ord.ID), templ.Attributes{"hx-target": "this"}) {
+	@form("put", DashPath("orders", ord.ID), templ.Attributes{"hx-target": "this"}) {
 		<p class="mono-id">Editing { ord.ID }</p>
 		@orderFormBody(ord, prods, clients, formdata)
-		@editFormButtons(fmt.Sprintf("/orders/%s", ord.ID))
+		@editFormButtons(DashPath("orders", ord.ID))
 	}
 }
 
@@ -271,7 +271,7 @@ templ Order(ord *order.Order) {
 			</div>
 			<div class="flex items-center gap-2">
 				<span class={ "badge", orderStatusTone(ord.Status) }>{ ord.Status.View() }</span>
-				@editButton(fmt.Sprintf("/orders/%s/edit", ord.ID))
+				@editButton(DashPath("orders", ord.ID, "edit"))
 			</div>
 		</div>
 		if len(ord.Items) > 0 {

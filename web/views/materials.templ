@@ -1,7 +1,6 @@
 package views
 
 import (
-	"fmt"
 	"strconv"
 
 	"github.com/omareloui/formmap"
@@ -24,7 +23,7 @@ type MaterialFormData struct {
 }
 
 templ MaterialsPage(access *jwtadapter.AccessClaims, materials []material.Material, suppliers []supplier.Supplier, formdata *MaterialFormData) {
-	@baseLayout(access, "Materials | Odin LS") {
+	@dashboardLayout(access, "Materials | Odin LS") {
 		@container() {
 			@pageHeader("Hides, hardware & thread", "Materials")
 			@CreateMaterialForm(formdata, suppliers, true)
@@ -35,7 +34,7 @@ templ MaterialsPage(access *jwtadapter.AccessClaims, materials []material.Materi
 }
 
 templ CreateMaterialForm(formdata *MaterialFormData, suppliers []supplier.Supplier, close ...bool) {
-	@creationForm("Create Material", "/materials", "Create Material", close...) {
+	@creationForm("Create Material", DashPath("materials"), "Create Material", close...) {
 		@materialFormBody(&material.Material{}, formdata, suppliers)
 	}
 }
@@ -62,7 +61,7 @@ templ Material(mat *material.Material) {
 				<div class="text-right">
 					<p class="figure">{ strconv.FormatFloat(mat.PricePerUnit, 'f', 2, 64) } <span class="text-sm font-sans font-normal text-walnut">EGP / { string(mat.Unit) }</span></p>
 				</div>
-				@editButton(fmt.Sprintf("/materials/%s/edit", mat.ID))
+				@editButton(DashPath("materials", mat.ID, "edit"))
 			</div>
 		</div>
 		if mat.Description != "" {
@@ -112,10 +111,10 @@ templ Material(mat *material.Material) {
 }
 
 templ EditMaterial(mat *material.Material, formdata *MaterialFormData, suppliers []supplier.Supplier) {
-	@form("put", fmt.Sprintf("/materials/%s", mat.ID), templ.Attributes{"hx-target": "this"}) {
+	@form("put", DashPath("materials", mat.ID), templ.Attributes{"hx-target": "this"}) {
 		<p class="mono-id">Editing { mat.ID }</p>
 		@materialFormBody(mat, formdata, suppliers)
-		@editFormButtons(fmt.Sprintf("/materials/%s", mat.ID))
+		@editFormButtons(DashPath("materials", mat.ID))
 	}
 }
 

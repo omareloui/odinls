@@ -99,6 +99,36 @@ func Protected(next http.Handler) http.Handler {
 	})
 }
 
+// Staff restricts a route to staff members (moderator+ or craftsman). Anonymous
+// requests get the Protected treatment (401 + sign-in with next); signed-in
+// non-staff users (customers) get a 403. Service-layer authorization still
+// applies on top of this.
+func Staff(next http.Handler) http.Handler {
+	return Protected(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		claims, _ := r.Context().Value(AccessClaimsCtxKey{}).(*jwtadapter.AccessClaims)
+		if claims != nil && claims.IsStaff() {
+			next.ServeHTTP(w, r)
+			return
+		}
+
+		l := logger.FromCtx(r.Context())
+		l.Error("non-staff trying to access a staff route", zap.String("path", r.URL.Path))
+
+		httperr := errs.NewRespError(http.StatusForbidden, "")
+		if IsPartialHXRequest(r) {
+			w.Header().Set("Content-Type", "text/html")
+			http.Error(w, httperr.Message, httperr.Code)
+			return
+		}
+
+		w.Header().Set("Content-Type", "text/html")
+		w.WriteHeader(httperr.Code)
+		if err := views.ForbiddenPage(claims).Render(r.Context(), w); err != nil {
+			l.Error("rendering forbidden page", zap.Error(err))
+		}
+	}))
+}
+
 func AlreadyAuthed(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if accessClaims := r.Context().Value(AccessClaimsCtxKey{}); accessClaims != nil {
