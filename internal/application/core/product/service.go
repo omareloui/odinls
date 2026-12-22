@@ -25,4 +25,20 @@ type ProductService interface {
 	// DeleteProductImage removes an image from the product, its variants and
 	// the storage.
 	DeleteProductImage(claims *jwtadapter.AccessClaims, id, imageID string) (*Product, error)
+
+	// Storefront methods. They work with nil claims and only ever return
+	// PublicProduct data.
+
+	// GetPublishedProducts returns a page of the published catalog and the
+	// total count of matches.
+	GetPublishedProducts(claims *jwtadapter.AccessClaims, filter CatalogFilter, page Page) ([]PublicProduct, int, error)
+	// GetPublishedProductBySlug finds a published product by its current or
+	// a previous slug. redirectSlug is the current slug when slug is an old
+	// one, and empty otherwise.
+	GetPublishedProductBySlug(claims *jwtadapter.AccessClaims, slug string) (prod *PublicProduct, redirectSlug string, err error)
+	// GetFeaturedProducts returns up to limit featured published products.
+	GetFeaturedProducts(claims *jwtadapter.AccessClaims, limit int) ([]PublicProduct, error)
+	// GetPublishedCategories summarizes the categories with published
+	// products.
+	GetPublishedCategories(claims *jwtadapter.AccessClaims) ([]CategorySummary, error)
 }

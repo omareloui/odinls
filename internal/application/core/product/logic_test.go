@@ -9,6 +9,7 @@ import (
 
 	"github.com/omareloui/formmap"
 	jwtadapter "github.com/omareloui/odinls/internal/adapters/jwt"
+	client_mock "github.com/omareloui/odinls/internal/application/core/client/mocks"
 	counter_mock "github.com/omareloui/odinls/internal/application/core/counter/mocks"
 	"github.com/omareloui/odinls/internal/application/core/product"
 	product_mock "github.com/omareloui/odinls/internal/application/core/product/mocks"
@@ -72,6 +73,7 @@ type deps struct {
 	repo    *product_mock.MockProductRepository
 	counter *counter_mock.MockCounterService
 	storage *fakeStorage
+	clients *client_mock.MockClientService
 	svc     product.ProductService
 }
 
@@ -80,8 +82,9 @@ func newDeps(t *testing.T) *deps {
 		repo:    product_mock.NewMockProductRepository(t),
 		counter: counter_mock.NewMockCounterService(t),
 		storage: &fakeStorage{},
+		clients: client_mock.NewMockClientService(t),
 	}
-	d.svc = product.NewProductService(d.repo, formmap.NewValidator(), conformadaptor.NewSanitizer(), d.counter, d.storage, fakeProcessor{})
+	d.svc = product.NewProductService(d.repo, formmap.NewValidator(), conformadaptor.NewSanitizer(), d.counter, d.storage, fakeProcessor{}, d.clients)
 	return d
 }
 

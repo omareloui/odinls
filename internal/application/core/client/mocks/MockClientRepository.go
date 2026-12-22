@@ -169,6 +169,68 @@ func (_c *MockClientRepository_GetClientByID_Call) RunAndReturn(run func(id stri
 	return _c
 }
 
+// GetClientByUserID provides a mock function for the type MockClientRepository
+func (_mock *MockClientRepository) GetClientByUserID(userID string) (*client.Client, error) {
+	ret := _mock.Called(userID)
+
+	if len(ret) == 0 {
+		panic("no return value specified for GetClientByUserID")
+	}
+
+	var r0 *client.Client
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(string) (*client.Client, error)); ok {
+		return returnFunc(userID)
+	}
+	if returnFunc, ok := ret.Get(0).(func(string) *client.Client); ok {
+		r0 = returnFunc(userID)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*client.Client)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(string) error); ok {
+		r1 = returnFunc(userID)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockClientRepository_GetClientByUserID_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GetClientByUserID'
+type MockClientRepository_GetClientByUserID_Call struct {
+	*mock.Call
+}
+
+// GetClientByUserID is a helper method to define mock.On call
+//   - userID string
+func (_e *MockClientRepository_Expecter) GetClientByUserID(userID any) *MockClientRepository_GetClientByUserID_Call {
+	return &MockClientRepository_GetClientByUserID_Call{Call: _e.mock.On("GetClientByUserID", userID)}
+}
+
+func (_c *MockClientRepository_GetClientByUserID_Call) Run(run func(userID string)) *MockClientRepository_GetClientByUserID_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 string
+		if args[0] != nil {
+			arg0 = args[0].(string)
+		}
+		run(
+			arg0,
+		)
+	})
+	return _c
+}
+
+func (_c *MockClientRepository_GetClientByUserID_Call) Return(client1 *client.Client, err error) *MockClientRepository_GetClientByUserID_Call {
+	_c.Call.Return(client1, err)
+	return _c
+}
+
+func (_c *MockClientRepository_GetClientByUserID_Call) RunAndReturn(run func(userID string) (*client.Client, error)) *MockClientRepository_GetClientByUserID_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // GetClients provides a mock function for the type MockClientRepository
 func (_mock *MockClientRepository) GetClients() ([]client.Client, error) {
 	ret := _mock.Called()

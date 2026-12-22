@@ -11,8 +11,15 @@ type ProductRepository interface {
 	// its current slug or in its slug history.
 	SlugTaken(slug, excludeID string) (bool, error)
 	// FindPublishedProducts returns a page of published products matching
-	// filter, and the total count of matches.
+	// filter, and the total count of matches. Hidden variants and material
+	// usage are stripped; products without a visible variant are left out.
 	FindPublishedProducts(filter CatalogFilter, page Page) ([]Product, int, error)
+	// GetPublishedProductBySlug is GetProductBySlug for the storefront: it
+	// only matches published products, stripped like FindPublishedProducts.
+	GetPublishedProductBySlug(slug string) (*Product, error)
+	// GetPublishedCategories summarizes the categories that have published
+	// products.
+	GetPublishedCategories() ([]CategorySummary, error)
 	CreateProduct(prod *Product, opts ...RetrieveOptsFunc) (*Product, error)
 	UpdateProductByID(id string, prod *Product, opts ...RetrieveOptsFunc) (*Product, error)
 	// UpdateProductImages replaces the product's images and, for every

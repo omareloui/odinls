@@ -19,63 +19,72 @@ const UploadsPrefix = "/uploads"
 
 func New(h handler.Handler, uploadDir string) Router {
 	mux := http.NewServeMux()
+	rt := routes{store: h.StoreContext}
 
-	mux.Handle("GET /{$}", handlePub(h.GetHomepage))
-	mux.Handle("GET /dashboard", handleStaff(h.GetDashboardHome))
+	mux.Handle("GET /{$}", rt.pub(h.GetLanding))
+	mux.Handle("GET /products", rt.pub(h.GetShop))
+	mux.Handle("GET /products/{slug}", rt.pub(h.GetShopProduct))
+	mux.Handle("GET /about", rt.pub(h.GetAbout))
+	mux.Handle("GET /sitemap.xml", rt.plain(h.Sitemap))
+	mux.Handle("GET /robots.txt", rt.plain(h.Robots))
 
-	mux.Handle("GET /login", handlePub(h.GetLogin))
-	mux.Handle("POST /login", handlePub(h.Login))
-	mux.Handle("GET /register", handlePub(h.GetRegister))
-	mux.Handle("POST /register", handlePub(h.Register))
-	mux.Handle("POST /logout", handle(h.Logout))
-	mux.Handle("GET /refresh-tokens", handlePub(h.RefreshTokens))
+	mux.Handle("GET /dashboard", rt.staff(h.GetDashboardHome))
+	mux.Handle("GET /dashboard/settings", rt.staff(h.GetSettings))
+	mux.Handle("PUT /dashboard/settings", rt.staff(h.EditSettings))
 
-	mux.Handle("GET /dashboard/users", handleStaff(h.GetUsers))
-	mux.Handle("GET /dashboard/users/{id}", handleStaff(h.GetUser))
-	mux.Handle("GET /dashboard/users/{id}/edit", handleStaff(h.GetEditUser))
-	mux.Handle("PUT /dashboard/users/{id}", handleStaff(h.EditUser))
-	mux.Handle("PATCH /dashboard/users/{id}/unset-craftsman", handleStaff(h.UnsetCraftsman))
-	mux.Handle("GET /dashboard/users/craftsman-form", handleStaff(h.GetCraftsmanForm))
+	mux.Handle("GET /login", rt.pub(h.GetLogin))
+	mux.Handle("POST /login", rt.pub(h.Login))
+	mux.Handle("GET /register", rt.pub(h.GetRegister))
+	mux.Handle("POST /register", rt.pub(h.Register))
+	mux.Handle("POST /logout", rt.protected(h.Logout))
+	mux.Handle("GET /refresh-tokens", rt.pub(h.RefreshTokens))
 
-	mux.Handle("GET /dashboard/clients", handleStaff(h.GetClients))
-	mux.Handle("GET /dashboard/clients/{id}", handleStaff(h.GetClient))
-	mux.Handle("GET /dashboard/clients/{id}/edit", handleStaff(h.GetEditClient))
-	mux.Handle("PUT /dashboard/clients/{id}", handleStaff(h.EditClient))
-	mux.Handle("POST /dashboard/clients", handleStaff(h.CreateClient))
+	mux.Handle("GET /dashboard/users", rt.staff(h.GetUsers))
+	mux.Handle("GET /dashboard/users/{id}", rt.staff(h.GetUser))
+	mux.Handle("GET /dashboard/users/{id}/edit", rt.staff(h.GetEditUser))
+	mux.Handle("PUT /dashboard/users/{id}", rt.staff(h.EditUser))
+	mux.Handle("PATCH /dashboard/users/{id}/unset-craftsman", rt.staff(h.UnsetCraftsman))
+	mux.Handle("GET /dashboard/users/craftsman-form", rt.staff(h.GetCraftsmanForm))
 
-	mux.Handle("GET /dashboard/materials", handleStaff(h.GetMaterials))
-	mux.Handle("GET /dashboard/materials/{id}", handleStaff(h.GetMaterial))
-	mux.Handle("GET /dashboard/materials/{id}/edit", handleStaff(h.GetEditMaterial))
-	mux.Handle("PUT /dashboard/materials/{id}", handleStaff(h.EditMaterial))
-	mux.Handle("POST /dashboard/materials", handleStaff(h.CreateMaterial))
+	mux.Handle("GET /dashboard/clients", rt.staff(h.GetClients))
+	mux.Handle("GET /dashboard/clients/{id}", rt.staff(h.GetClient))
+	mux.Handle("GET /dashboard/clients/{id}/edit", rt.staff(h.GetEditClient))
+	mux.Handle("PUT /dashboard/clients/{id}", rt.staff(h.EditClient))
+	mux.Handle("POST /dashboard/clients", rt.staff(h.CreateClient))
 
-	mux.Handle("GET /dashboard/suppliers", handleStaff(h.GetSuppliers))
-	mux.Handle("GET /dashboard/suppliers/{id}", handleStaff(h.GetSupplier))
-	mux.Handle("GET /dashboard/suppliers/{id}/edit", handleStaff(h.GetEditSupplier))
-	mux.Handle("PUT /dashboard/suppliers/{id}", handleStaff(h.EditSupplier))
-	mux.Handle("POST /dashboard/suppliers", handleStaff(h.CreateSupplier))
+	mux.Handle("GET /dashboard/materials", rt.staff(h.GetMaterials))
+	mux.Handle("GET /dashboard/materials/{id}", rt.staff(h.GetMaterial))
+	mux.Handle("GET /dashboard/materials/{id}/edit", rt.staff(h.GetEditMaterial))
+	mux.Handle("PUT /dashboard/materials/{id}", rt.staff(h.EditMaterial))
+	mux.Handle("POST /dashboard/materials", rt.staff(h.CreateMaterial))
 
-	mux.Handle("GET /dashboard/products", handleStaff(h.GetProducts))
-	mux.Handle("GET /dashboard/products/{id}", handleStaff(h.GetProduct))
-	mux.Handle("GET /dashboard/products/{id}/edit", handleStaff(h.GetEditProduct))
-	mux.Handle("PUT /dashboard/products/{id}", handleStaff(h.EditProduct))
-	mux.Handle("POST /dashboard/products", handleStaff(h.CreateProduct))
-	mux.Handle("GET /dashboard/products/{id}/images", handleStaff(h.GetProductImages))
-	mux.Handle("POST /dashboard/products/{id}/images", handleStaff(h.AddProductImage))
-	mux.Handle("PUT /dashboard/products/{id}/images/{imageID}", handleStaff(h.UpdateProductImage))
-	mux.Handle("PUT /dashboard/products/{id}/images/order", handleStaff(h.ReorderProductImages))
-	mux.Handle("DELETE /dashboard/products/{id}/images/{imageID}", handleStaff(h.DeleteProductImage))
+	mux.Handle("GET /dashboard/suppliers", rt.staff(h.GetSuppliers))
+	mux.Handle("GET /dashboard/suppliers/{id}", rt.staff(h.GetSupplier))
+	mux.Handle("GET /dashboard/suppliers/{id}/edit", rt.staff(h.GetEditSupplier))
+	mux.Handle("PUT /dashboard/suppliers/{id}", rt.staff(h.EditSupplier))
+	mux.Handle("POST /dashboard/suppliers", rt.staff(h.CreateSupplier))
 
-	mux.Handle("GET /dashboard/orders", handleStaff(h.GetOrders))
-	mux.Handle("GET /dashboard/orders/{id}", handleStaff(h.GetOrder))
-	mux.Handle("GET /dashboard/orders/{id}/edit", handleStaff(h.GetEditOrder))
-	mux.Handle("PUT /dashboard/orders/{id}", handleStaff(h.EditOrder))
-	mux.Handle("POST /dashboard/orders", handleStaff(h.CreateOrder))
+	mux.Handle("GET /dashboard/products", rt.staff(h.GetProducts))
+	mux.Handle("GET /dashboard/products/{id}", rt.staff(h.GetProduct))
+	mux.Handle("GET /dashboard/products/{id}/edit", rt.staff(h.GetEditProduct))
+	mux.Handle("PUT /dashboard/products/{id}", rt.staff(h.EditProduct))
+	mux.Handle("POST /dashboard/products", rt.staff(h.CreateProduct))
+	mux.Handle("GET /dashboard/products/{id}/images", rt.staff(h.GetProductImages))
+	mux.Handle("POST /dashboard/products/{id}/images", rt.staff(h.AddProductImage))
+	mux.Handle("PUT /dashboard/products/{id}/images/{imageID}", rt.staff(h.UpdateProductImage))
+	mux.Handle("PUT /dashboard/products/{id}/images/order", rt.staff(h.ReorderProductImages))
+	mux.Handle("DELETE /dashboard/products/{id}/images/{imageID}", rt.staff(h.DeleteProductImage))
 
-	mux.Handle("GET /unauthorized", handlePub(h.Unauthorized))
+	mux.Handle("GET /dashboard/orders", rt.staff(h.GetOrders))
+	mux.Handle("GET /dashboard/orders/{id}", rt.staff(h.GetOrder))
+	mux.Handle("GET /dashboard/orders/{id}/edit", rt.staff(h.GetEditOrder))
+	mux.Handle("PUT /dashboard/orders/{id}", rt.staff(h.EditOrder))
+	mux.Handle("POST /dashboard/orders", rt.staff(h.CreateOrder))
+
+	mux.Handle("GET /unauthorized", rt.pub(h.Unauthorized))
 
 	// TODO(storefront): drop these after one release. /products is left out on
-	// purpose: it becomes the public catalog.
+	// purpose: it's the public catalog.
 	for _, p := range []string{"users", "clients", "materials", "suppliers", "orders"} {
 		mux.Handle("GET /"+p, movedToDashboard())
 		mux.Handle("GET /"+p+"/{rest...}", movedToDashboard())
@@ -83,7 +92,7 @@ func New(h handler.Handler, uploadDir string) Router {
 
 	static(mux, []string{"styles", "js", "images"}, "./web/public")
 	uploads(mux, uploadDir)
-	mux.Handle("/", handlePub(h.NotFound))
+	mux.Handle("/", rt.pub(h.NotFound))
 
 	return middleware.Recoverer(mux)
 }
@@ -136,18 +145,26 @@ func movedToDashboard() http.Handler {
 	})
 }
 
-// handleStaff is handle restricted to staff members (see middleware.Staff).
-func handleStaff(h handler.HandlerMethod, appendMiddlewares ...(func(http.Handler) http.Handler)) http.Handler {
+// routes wraps handlers with the shared middleware chain.
+type routes struct {
+	// store puts the store settings in the request context.
+	store func(http.Handler) http.Handler
+}
+
+// staff is protected, restricted to staff members (see middleware.Staff).
+func (rt routes) staff(h handler.HandlerMethod, appendMiddlewares ...(func(http.Handler) http.Handler)) http.Handler {
 	appendMiddlewares = append(appendMiddlewares, middleware.Staff)
-	return handlePub(h, appendMiddlewares...)
+	return rt.pub(h, appendMiddlewares...)
 }
 
-func handle(h handler.HandlerMethod, appendMiddlewares ...(func(http.Handler) http.Handler)) http.Handler {
+// protected requires a signed-in user.
+func (rt routes) protected(h handler.HandlerMethod, appendMiddlewares ...(func(http.Handler) http.Handler)) http.Handler {
 	appendMiddlewares = append(appendMiddlewares, middleware.Protected)
-	return handlePub(h, appendMiddlewares...)
+	return rt.pub(h, appendMiddlewares...)
 }
 
-func handlePub(h handler.HandlerMethod, appendMiddlewares ...(func(http.Handler) http.Handler)) http.Handler {
+// pub is a public page.
+func (rt routes) pub(h handler.HandlerMethod, appendMiddlewares ...(func(http.Handler) http.Handler)) http.Handler {
 	var handler http.Handler = process(h)
 
 	for i := len(appendMiddlewares) - 1; i >= 0; i-- {
@@ -155,9 +172,16 @@ func handlePub(h handler.HandlerMethod, appendMiddlewares ...(func(http.Handler)
 	}
 
 	handler = middleware.Auth(handler)
+	// Before Auth, so the pages its middlewares render get the settings too.
+	handler = rt.store(handler)
 	handler = middleware.Recoverer(handler)
 	handler = middleware.RequestLogger(handler)
 	handler = middleware.CorrelationID(handler)
 
 	return handler
+}
+
+// plain is a public, non-page response (sitemap, robots.txt).
+func (rt routes) plain(h http.HandlerFunc) http.Handler {
+	return middleware.CorrelationID(middleware.RequestLogger(middleware.Recoverer(rt.store(h))))
 }

@@ -104,13 +104,35 @@ func (r *repository) SlugTaken(slug, excludeID string) (bool, error) {
 	return n > 0, nil
 }
 
+// publishedMatch matches products the storefront can show: published, with
+// at least one visible variant.
+func publishedMatch() bson.M {
+	return bson.M{
+		"published": true,
+		"variants":  bson.M{"$elemMatch": bson.M{"hidden": bson.M{"$ne": true}}},
+	}
+}
+
+// publicStages strips what the storefront must never get from the database:
+// hidden variants and the materials used.
+func publicStages() bson.A {
+	return bson.A{
+		bson.M{"$project": bson.M{"variants.material_usage": 0}},
+		bson.M{"$set": bson.M{"variants": bson.M{"$filter": bson.M{
+			"input": "$variants",
+			"as":    "v",
+			"cond":  bson.M{"$ne": bson.A{"$$v.hidden", true}},
+		}}}},
+	}
+}
+
 func (r *repository) FindPublishedProducts(filter product.CatalogFilter, page product.Page) ([]product.Product, int, error) {
 	ctx, cancel := r.newCtx()
 	defer cancel()
 
 	page = page.Normalized()
 
-	match := bson.M{"published": true}
+	match := publishedMatch()
 	if filter.Category != "" {
 		match["category"] = filter.Category
 	}
@@ -118,14 +140,12 @@ func (r *repository) FindPublishedProducts(filter product.CatalogFilter, page pr
 		match["featured"] = true
 	}
 
-	findOpts := options.Find().
-		SetSkip(int64(page.Skip())).
-		SetLimit(int64(page.Size))
+	var sort bson.D
 	if filter.Query != "" {
 		match["$text"] = bson.M{"$search": filter.Query}
-		findOpts.SetSort(bson.D{{Key: "score", Value: bson.M{"$meta": "textScore"}}, {Key: "_id", Value: -1}})
+		sort = bson.D{{Key: "score", Value: bson.M{"$meta": "textScore"}}, {Key: "_id", Value: -1}}
 	} else {
-		findOpts.SetSort(bson.D{{Key: "featured", Value: -1}, {Key: "created_at", Value: -1}, {Key: "_id", Value: -1}})
+		sort = bson.D{{Key: "featured", Value: -1}, {Key: "created_at", Value: -1}, {Key: "_id", Value: -1}}
 	}
 
 	total, err := r.productsColl.CountDocuments(ctx, match)
@@ -133,7 +153,15 @@ func (r *repository) FindPublishedProducts(filter product.CatalogFilter, page pr
 		return nil, 0, err
 	}
 
-	cur, err := r.productsColl.Find(ctx, match, findOpts)
+	pipeline := bson.A{
+		bson.M{"$match": match},
+		bson.M{"$sort": sort},
+		bson.M{"$skip": page.Skip()},
+		bson.M{"$limit": page.Size},
+	}
+	pipeline = append(pipeline, publicStages()...)
+
+	cur, err := r.productsColl.Aggregate(ctx, pipeline)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -144,6 +172,77 @@ func (r *repository) FindPublishedProducts(filter product.CatalogFilter, page pr
 	}
 
 	return prods, int(total), nil
+}
+
+func (r *repository) GetPublishedProductBySlug(slug string) (*product.Product, error) {
+	ctx, cancel := r.newCtx()
+	defer cancel()
+
+	match := publishedMatch()
+	match["$or"] = bson.A{bson.M{"slug": slug}, bson.M{"slug_history": slug}}
+
+	pipeline := bson.A{
+		bson.M{"$match": match},
+		// Prefer a product whose current slug matches over one that used it
+		// before.
+		bson.M{"$set": bson.M{"_current": bson.M{"$eq": bson.A{"$slug", slug}}}},
+		bson.M{"$sort": bson.D{{Key: "_current", Value: -1}}},
+		bson.M{"$limit": 1},
+		bson.M{"$unset": "_current"},
+	}
+	pipeline = append(pipeline, publicStages()...)
+
+	cur, err := r.productsColl.Aggregate(ctx, pipeline)
+	if err != nil {
+		return nil, err
+	}
+
+	prods := []product.Product{}
+	if err := cur.All(ctx, &prods); err != nil {
+		return nil, err
+	}
+	if len(prods) == 0 {
+		return nil, errs.ErrDocumentNotFound
+	}
+	return &prods[0], nil
+}
+
+func (r *repository) GetPublishedCategories() ([]product.CategorySummary, error) {
+	ctx, cancel := r.newCtx()
+	defer cancel()
+
+	pipeline := bson.A{
+		bson.M{"$match": publishedMatch()},
+		bson.M{"$sort": bson.D{{Key: "featured", Value: -1}, {Key: "created_at", Value: -1}}},
+		bson.M{"$group": bson.M{
+			"_id":    "$category",
+			"count":  bson.M{"$sum": 1},
+			"images": bson.M{"$first": "$images"},
+		}},
+		bson.M{"$sort": bson.D{{Key: "count", Value: -1}, {Key: "_id", Value: 1}}},
+	}
+
+	cur, err := r.productsColl.Aggregate(ctx, pipeline)
+	if err != nil {
+		return nil, err
+	}
+
+	var rows []struct {
+		Category product.CategoryEnum `bson:"_id"`
+		Count    int                  `bson:"count"`
+		Images   []product.Image      `bson:"images"`
+	}
+	if err := cur.All(ctx, &rows); err != nil {
+		return nil, err
+	}
+
+	out := make([]product.CategorySummary, 0, len(rows))
+	for _, row := range rows {
+		p := product.Product{Images: row.Images}
+		cover, _ := p.CoverImage()
+		out = append(out, product.CategorySummary{Category: row.Category, Count: row.Count, Cover: cover})
+	}
+	return out, nil
 }
 
 func (r *repository) UpdateProductImages(id string, images []product.Image, variantImages map[string][]product.Image) (*product.Product, error) {

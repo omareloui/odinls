@@ -42,7 +42,8 @@ Request flow: `router` → middleware → `handler` → `Application.<X>Service`
 
 ### Domains (`internal/application/core/<domain>/`)
 
-Each domain (client, counter, material, order, product, supplier, user) holds:
+Each domain (client, counter, material, order, product, settings, supplier,
+user) holds:
 `model.go` (structs with `bson`, `validate`, and sanitizer tags), `service.go`
 (the `<X>Service` interface), `repository.go` (the `<X>Repository` interface),
 `logic.go` (service implementation), optionally `enums.go` / `opts.go`.
@@ -59,7 +60,16 @@ Service conventions (see `core/supplier/logic.go`):
   handlers).
 - Writes go: `sanitizer.SanitizeStruct` → `validator.Validate` → repo call.
 - `counter` service supplies auto-incrementing refs for products and orders;
-  `OrderService` depends on `ProductService` and `CounterService`.
+  `OrderService` depends on `ProductService` and `CounterService`;
+  `ProductService` uses `ClientService` to resolve wholesale pricing.
+- Storefront reads go through `ProductService.GetPublished*`, which work with
+  nil claims and return `product.PublicProduct` DTOs (no costs, materials,
+  hidden variants, or wholesale prices unless the viewer is a wholesale
+  client). Never hand staff `Product`s to public views.
+- `settings` holds the single store-settings doc (contact, socials, site URL),
+  admin-editable at `/dashboard/settings`, cached in the service and injected
+  into every page's context by `Handler.StoreContext`; views read it with
+  `settings.FromContext(ctx)`.
 
 Wiring is in `core/application.go`; `cmd/odinls/main.go` builds the Mongo repo,
 the formmap validator (registers custom `not_blank` and
@@ -99,9 +109,15 @@ resizes to `product.ImageSizes`, encodes WebP via cgo-free `gen2brain/webp`).
   field name**, so FormData must mirror the model's field names/nesting. Alpine
   forms read `field.value`, so list FormData types implement `MarshalJSON`
   (`views/formjson.go`, `toAlpineInput`).
-- Routes in `router/router.go`: `handle()` = protected (adds
-  `middleware.Protected`), `handlePub()` = public. Both wrap with
-  CorrelationID → RequestLogger → Auth. Static files served from `web/public`.
+- Routes in `router/router.go` use a `routes` value: `rt.pub()` = public,
+  `rt.protected()` adds `middleware.Protected`, `rt.staff()` adds
+  `middleware.Staff`, `rt.plain()` for non-HTML `http.HandlerFunc`s (sitemap,
+  robots). All wrap with CorrelationID → RequestLogger → Recoverer →
+  StoreContext (→ Auth). Static files served from `web/public`.
+- Public pages use `storefrontLayout(claims, views.PageMeta{...})` (title,
+  description, canonical `Path`, OG image); `publicLayout` is the noindex
+  variant for auth/error pages. Catalog filters and variant pickers swap with
+  `hx-get` + `hx-select` of the full page and `hx-push-url`.
 - Use `logger.FromCtx(ctx)` (zap, carries correlation ID) for logging.
 
 ### Adding a new domain

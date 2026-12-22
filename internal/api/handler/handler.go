@@ -14,7 +14,11 @@ import (
 type HandlerMethod func(w http.ResponseWriter, r *http.Request) (templ.Component, error)
 
 type Handler interface {
-	GetHomepage(w http.ResponseWriter, r *http.Request) (templ.Component, error)
+	GetLanding(w http.ResponseWriter, r *http.Request) (templ.Component, error)
+	GetShop(w http.ResponseWriter, r *http.Request) (templ.Component, error)
+	GetShopProduct(w http.ResponseWriter, r *http.Request) (templ.Component, error)
+	GetAbout(w http.ResponseWriter, r *http.Request) (templ.Component, error)
+
 	GetDashboardHome(w http.ResponseWriter, r *http.Request) (templ.Component, error)
 
 	GetLogin(w http.ResponseWriter, r *http.Request) (templ.Component, error)
@@ -66,8 +70,20 @@ type Handler interface {
 	GetEditMaterial(w http.ResponseWriter, r *http.Request) (templ.Component, error)
 	EditMaterial(w http.ResponseWriter, r *http.Request) (templ.Component, error)
 
+	GetSettings(w http.ResponseWriter, r *http.Request) (templ.Component, error)
+	EditSettings(w http.ResponseWriter, r *http.Request) (templ.Component, error)
+
 	Unauthorized(w http.ResponseWriter, r *http.Request) (templ.Component, error)
 	NotFound(w http.ResponseWriter, r *http.Request) (templ.Component, error)
+
+	// Plain http handlers, for responses that aren't HTML pages.
+
+	Sitemap(w http.ResponseWriter, r *http.Request)
+	Robots(w http.ResponseWriter, r *http.Request)
+
+	// StoreContext is a middleware that puts the store settings in the
+	// request context, for the storefront layout and SEO tags.
+	StoreContext(next http.Handler) http.Handler
 }
 
 // Config holds handler settings that come from the environment.

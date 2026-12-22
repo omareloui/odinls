@@ -1,0 +1,472 @@
+package views
+
+import (
+	"github.com/omareloui/odinls/internal/adapters/jwt"
+	"github.com/omareloui/odinls/internal/application/core/product"
+	"github.com/omareloui/odinls/internal/application/core/settings"
+	"strconv"
+)
+
+const landingDescription = "Handcrafted full-grain leather goods — wallets, bags and accessories cut, hand-stitched and finished in our atelier in Egypt."
+
+// LandingPage is the storefront home.
+templ LandingPage(accessClaims *jwtadapter.AccessClaims, featured []product.PublicProduct, categories []product.CategorySummary) {
+	@storefrontLayout(accessClaims, PageMeta{Title: siteName + " · Handcrafted leather goods", Description: landingDescription, Path: "/", Image: "/images/icons/logo.svg"}) {
+		<section class="mx-auto max-w-3xl px-4 pt-16 pb-14 text-center md:px-6 md:pt-28">
+			<img src="/images/icons/logo.svg" alt="" class="mx-auto size-24 md:size-32"/>
+			<p class="eyebrow mt-8">Handcrafted leather goods</p>
+			<h1 class="mt-4 font-display text-5xl font-semibold leading-[1.05] md:text-7xl">
+				Made slowly.
+				<br/>
+				<span class="italic text-cognac">Made to last.</span>
+			</h1>
+			<p class="mx-auto mt-6 max-w-xl text-walnut leading-relaxed">
+				Full-grain hides, hand-stitched seams and burnished edges — each piece cut,
+				shaped and finished by hand in our atelier.
+			</p>
+			<div class="mt-10 flex flex-wrap justify-center gap-3" hx-boost="true">
+				<a href="/products" class="btn btn-primary px-8">Shop the collection</a>
+				<a href="/about" class="btn btn-secondary px-8">Our story</a>
+			</div>
+		</section>
+		if len(featured) > 0 {
+			<section class="mx-auto max-w-6xl px-4 py-10 md:px-6">
+				@sectionHeading("From the workbench", "Featured pieces", "/products", "See all")
+				@productGrid(featured)
+			</section>
+		}
+		if len(categories) > 0 {
+			<section class="mx-auto max-w-6xl px-4 py-10 md:px-6">
+				@sectionHeading("Browse", "Shop by category", "", "")
+				<div class="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4" hx-boost="true">
+					for _, c := range categories {
+						@categoryTile(c)
+					}
+				</div>
+			</section>
+		}
+		<section class="mx-auto max-w-6xl px-4 py-10 md:px-6">
+			<div class="grid gap-px overflow-hidden rounded-sm border border-vellum bg-vellum sm:grid-cols-3">
+				@pillar("Full-grain", "Only the strongest layer of the hide, aged to a rich patina.")
+				@pillar("Saddle-stitched", "Two needles, waxed linen thread — seams that outlive machines.")
+				@pillar("Hand-finished", "Edges sanded, dyed and burnished by hand, layer after layer.")
+			</div>
+		</section>
+		<section class="mx-auto max-w-6xl px-4 py-10 md:px-6">
+			<div class="card stitch grid gap-6 p-8 md:grid-cols-[1fr_auto] md:items-center md:p-12">
+				<div class="relative z-10">
+					<p class="eyebrow">The atelier</p>
+					<h2 class="mt-2 text-3xl md:text-4xl">A small workshop, one piece at a time.</h2>
+					<p class="mt-4 max-w-2xl leading-relaxed text-walnut">
+						Every Odin piece starts as a hide on our bench and ends in your hands — no
+						production line, no shortcuts. Most pieces are made to order, so yours is
+						cut for you.
+					</p>
+				</div>
+				<div class="relative z-10" hx-boost="true">
+					<a href="/about" class="btn btn-secondary px-8">Read our story</a>
+				</div>
+			</div>
+		</section>
+	}
+}
+
+templ sectionHeading(eyebrow, title, href, linkText string) {
+	<div class="mb-6 flex items-end justify-between gap-4">
+		<div>
+			<p class="eyebrow">{ eyebrow }</p>
+			<h2 class="mt-1 text-3xl md:text-4xl">{ title }</h2>
+		</div>
+		if href != "" {
+			<a href={ templ.SafeURL(href) } class="link shrink-0 text-sm" hx-boost="true">{ linkText } →</a>
+		}
+	</div>
+}
+
+templ categoryTile(c product.CategorySummary) {
+	<a href={ templ.SafeURL(ShopQuery{Category: c.Category}.URL()) } class="group block">
+		<div class="photo-frame aspect-[4/5]">
+			if c.Cover.ID != "" {
+				<img
+					src={ c.Cover.URL(product.ImageMedium) }
+					srcset={ srcset(c.Cover) }
+					sizes="(min-width: 1024px) 25vw, (min-width: 768px) 33vw, 50vw"
+					alt=""
+					loading="lazy"
+					class="size-full object-cover transition-transform duration-500 group-hover:scale-105"
+				/>
+			} else {
+				<div class="photo-placeholder">
+					<img src="/images/icons/logo.svg" alt="" class="size-16 opacity-30"/>
+				</div>
+			}
+			<div class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-espresso/80 to-transparent p-4 pt-12">
+				<p class="font-display text-2xl font-semibold text-parchment">{ c.Category.View() }</p>
+				<p class="text-xs uppercase tracking-[0.18em] text-parchment/70">{ pluralize(c.Count, "piece") }</p>
+			</div>
+		</div>
+	</a>
+}
+
+templ productGrid(prods []product.PublicProduct) {
+	<ul class="grid grid-cols-2 gap-x-4 gap-y-8 md:grid-cols-3 lg:grid-cols-4" hx-boost="true">
+		for i := range prods {
+			<li>
+				@productCard(&prods[i])
+			</li>
+		}
+	</ul>
+}
+
+templ productCard(p *product.PublicProduct) {
+	<a href={ productURL(p.Slug) } class="group block">
+		<div class="photo-frame aspect-[4/5]">
+			if cover, ok := p.CoverImage(); ok {
+				<img
+					src={ cover.URL(product.ImageMedium) }
+					srcset={ srcset(cover) }
+					sizes="(min-width: 1024px) 25vw, (min-width: 768px) 33vw, 50vw"
+					alt={ imgAlt(cover, p.Name) }
+					loading="lazy"
+					class="size-full object-cover transition-transform duration-500 group-hover:scale-105"
+				/>
+			} else {
+				<div class="photo-placeholder">
+					<img src="/images/icons/logo.svg" alt="" class="size-16 opacity-30"/>
+				</div>
+			}
+			if !p.Available() {
+				<span class="badge badge-neutral absolute left-3 top-3 bg-linen/90">Sold out</span>
+			}
+		</div>
+		<div class="mt-3">
+			<p class="text-[0.7rem] uppercase tracking-[0.18em] text-walnut/70">{ p.Category.View() }</p>
+			<h3 class="mt-0.5 text-xl leading-snug transition-colors group-hover:text-cognac">{ p.Name }</h3>
+			<p class="mt-1 text-sm font-medium tabular-nums text-walnut">{ priceLabel(p) }</p>
+		</div>
+	</a>
+}
+
+// ShopPage is the catalog: category filter, search and pages.
+templ ShopPage(accessClaims *jwtadapter.AccessClaims, q ShopQuery, prods []product.PublicProduct, total, pageSize int, categories []product.CategorySummary) {
+	@storefrontLayout(accessClaims, shopMeta(q)) {
+		<div class="mx-auto max-w-6xl px-4 pt-10 md:px-6 md:pt-14">
+			<header class="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
+				<div>
+					<p class="eyebrow">The collection</p>
+					<h1 class="page-title mt-1">Shop</h1>
+				</div>
+				<form
+					action="/products"
+					method="get"
+					role="search"
+					class="w-full md:w-80"
+					hx-get="/products"
+					hx-target="#catalog"
+					hx-select="#catalog"
+					hx-swap="outerHTML"
+					hx-push-url="true"
+					hx-include="#catalog-category"
+					hx-trigger="submit, input changed delay:400ms from:find input[name=q], search from:find input[name=q]"
+				>
+					<label for="shop-search" class="sr-only">Search the collection</label>
+					<input
+						id="shop-search"
+						type="search"
+						name="q"
+						value={ q.Query }
+						placeholder="Search wallets, bags…"
+						maxlength="100"
+						class="input-field"
+					/>
+				</form>
+			</header>
+			@catalog(q, prods, total, pageSize, categories)
+		</div>
+	}
+}
+
+templ catalog(q ShopQuery, prods []product.PublicProduct, total, pageSize int, categories []product.CategorySummary) {
+	<div id="catalog" class="mt-8">
+		<input type="hidden" id="catalog-category" name="category" value={ string(q.Category) }/>
+		if len(categories) > 0 {
+			<nav class="-mx-4 flex gap-2 overflow-x-auto px-4 pb-2 md:mx-0 md:flex-wrap md:px-0" aria-label="Categories">
+				@catalogLink(q.withCategory(""), "pill", q.Category == "") {
+					All
+				}
+				for _, c := range categories {
+					@catalogLink(q.withCategory(c.Category), "pill", q.Category == c.Category) {
+						{ c.Category.View() }
+					}
+				}
+			</nav>
+		}
+		<p class="meta mt-4" aria-live="polite">
+			{ pluralize(total, "piece") }
+			if q.Query != "" {
+				{ " for “" + q.Query + "”" }
+			}
+		</p>
+		if len(prods) == 0 {
+			<div class="py-20 text-center">
+				<p class="font-display text-2xl italic text-walnut">Nothing on the bench matches that.</p>
+				<a href="/products" class="link mt-4 inline-block" hx-boost="true">See the whole collection</a>
+			</div>
+		} else {
+			<div class="mt-6">
+				@productGrid(prods)
+			</div>
+			@pagination(q, total, pageSize)
+		}
+	</div>
+}
+
+// catalogLink swaps the catalog in place, keeping the URL in sync.
+templ catalogLink(q ShopQuery, class string, active bool) {
+	<a
+		href={ templ.SafeURL(q.URL()) }
+		class={ class, templ.KV("active", active) }
+		if active {
+			aria-current="page"
+		}
+		hx-get={ q.URL() }
+		hx-target="#catalog"
+		hx-select="#catalog"
+		hx-swap="outerHTML"
+		hx-push-url="true"
+	>
+		{ children... }
+	</a>
+}
+
+templ pagination(q ShopQuery, total, pageSize int) {
+	{{ pages := (total + pageSize - 1) / pageSize }}
+	{{ cur := max(q.Page, 1) }}
+	if pages > 1 {
+		<nav class="mt-12 flex items-center justify-center gap-3" aria-label="Pages">
+			if cur > 1 {
+				@catalogLink(q.withPage(cur-1), "btn btn-secondary", false) {
+					← Previous
+				}
+			}
+			<span class="meta tabular-nums">Page { strconv.Itoa(cur) } of { strconv.Itoa(pages) }</span>
+			if cur < pages {
+				@catalogLink(q.withPage(cur+1), "btn btn-secondary", false) {
+					Next →
+				}
+			}
+		</nav>
+	}
+}
+
+func shopMeta(q ShopQuery) PageMeta {
+	title := "Shop"
+	desc := "Browse handcrafted leather goods from the Odin atelier."
+	if q.Category != "" {
+		title = q.Category.View()
+		desc = "Handcrafted leather " + q.Category.View() + " from the Odin atelier."
+	}
+	if q.Page > 1 {
+		title += " — page " + strconv.Itoa(q.Page)
+	}
+	return PageMeta{Title: pageTitle(title), Description: desc, Path: q.CanonicalURL(), NoIndex: q.Query != ""}
+}
+
+// ShopProductPage is a product's public page, showing variant.
+templ ShopProductPage(accessClaims *jwtadapter.AccessClaims, p *product.PublicProduct, variant *product.PublicVariant) {
+	@storefrontLayout(accessClaims, productMeta(p)) {
+		<div class="mx-auto max-w-6xl px-4 pt-6 md:px-6 md:pt-10">
+			<nav class="meta flex flex-wrap items-center gap-2 text-xs uppercase tracking-[0.15em]" aria-label="Breadcrumb" hx-boost="true">
+				<a href="/products" class="hover:text-cognac">Shop</a>
+				<span aria-hidden="true" class="text-brass">/</span>
+				<a href={ templ.SafeURL(ShopQuery{Category: p.Category}.URL()) } class="hover:text-cognac">{ p.Category.View() }</a>
+			</nav>
+			@productMain(accessClaims, p, variant)
+			if p.Description != "" {
+				<section class="mt-14 max-w-3xl">
+					<hr class="rule"/>
+					<h2 class="mt-8 text-2xl">About this piece</h2>
+					<p class="mt-3 whitespace-pre-line leading-relaxed text-walnut">{ p.Description }</p>
+				</section>
+			}
+		</div>
+	}
+}
+
+// productMain is the gallery and buy box. Picking a variant swaps it in place.
+templ productMain(accessClaims *jwtadapter.AccessClaims, p *product.PublicProduct, v *product.PublicVariant) {
+	<div id="product-main" class="mt-6 grid gap-8 md:grid-cols-2 md:gap-12">
+		@gallery(p.Name, v.Images)
+		<div>
+			<h1 class="page-title">{ p.Name }</h1>
+			<p class="mt-3 font-display text-3xl font-semibold tabular-nums">{ formatEGP(v.UnitPrice) }</p>
+			if p.Wholesale {
+				<p class="mt-1"><span class="badge badge-progress">Wholesale price</span></p>
+			}
+			<p class={ "mt-3 text-sm font-medium", templ.KV("text-olive", v.Available), templ.KV("text-oxblood", !v.Available) }>
+				{ availabilityLabel(v) }
+			</p>
+			if len(p.Variants) > 1 {
+				<fieldset class="mt-8">
+					<legend class="input-label">Choose a variant</legend>
+					<div class="mt-2 flex flex-wrap gap-2">
+						for _, opt := range p.Variants {
+							<a
+								href={ templ.SafeURL(variantURL(p.Slug, opt.ID)) }
+								class={ "pill", templ.KV("active", opt.ID == v.ID), templ.KV("line-through opacity-60", !opt.Available) }
+								if opt.ID == v.ID {
+									aria-current="true"
+								}
+								hx-get={ variantURL(p.Slug, opt.ID) }
+								hx-target="#product-main"
+								hx-select="#product-main"
+								hx-swap="outerHTML"
+								hx-push-url="true"
+							>{ opt.Name }</a>
+						}
+					</div>
+				</fieldset>
+			}
+			if v.Description != "" {
+				<p class="mt-6 leading-relaxed text-walnut">{ v.Description }</p>
+			}
+			if len(v.Options) > 0 {
+				<dl class="mt-6 grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm">
+					for k, val := range v.Options {
+						<dt class="meta-label pt-0.5">{ k }</dt>
+						<dd>{ val }</dd>
+					}
+				</dl>
+			}
+			<div class="mt-8 grid gap-3">
+				@buyBox(accessClaims, p, v)
+			</div>
+			if p.DepositPercent > 0 {
+				<p class="mt-4 text-sm text-walnut">
+					A { formatPercent(p.DepositPercent) } deposit is required to start crafting your piece.
+				</p>
+			}
+		</div>
+	</div>
+}
+
+templ buyBox(accessClaims *jwtadapter.AccessClaims, p *product.PublicProduct, v *product.PublicVariant) {
+	{{ store := settings.FromContext(ctx) }}
+	if !v.Available {
+		<button type="button" class="btn btn-primary w-full" disabled>Sold out</button>
+	} else if accessClaims == nil {
+		<a href={ loginURL(variantURL(p.Slug, v.ID)) } class="btn btn-primary w-full">Sign in to order</a>
+	} else {
+		<button type="button" class="btn btn-primary w-full" disabled>Add to cart</button>
+		<p class="text-center text-xs text-walnut">Online ordering opens soon.</p>
+	}
+	if v.Available && store.WhatsApp != "" {
+		<a
+			href={ whatsAppOrderURL(store.WhatsAppURL(), p.Name, v.Name, store.AbsURL(variantURL(p.Slug, v.ID))) }
+			class="btn btn-secondary w-full"
+			target="_blank"
+			rel="noopener"
+		>Order on WhatsApp</a>
+	}
+}
+
+templ gallery(name string, imgs []product.Image) {
+	if len(imgs) == 0 {
+		<div class="photo-frame aspect-[4/5]">
+			<div class="photo-placeholder">
+				<img src="/images/icons/logo.svg" alt="" class="size-24 opacity-30"/>
+			</div>
+		</div>
+	} else {
+		<div x-data="{ active: 0 }">
+			<div class="photo-frame aspect-[4/5]">
+				for i, img := range imgs {
+					<img
+						src={ img.URL(product.ImageLarge) }
+						srcset={ srcset(img) }
+						sizes="(min-width: 768px) 50vw, 100vw"
+						alt={ imgAlt(img, name) }
+						class="absolute inset-0 size-full object-cover"
+						if i == 0 {
+							fetchpriority="high"
+						} else {
+							loading="lazy"
+							x-cloak
+						}
+						x-show={ "active === " + strconv.Itoa(i) }
+					/>
+				}
+			</div>
+			if len(imgs) > 1 {
+				<ul class="mt-3 grid grid-cols-5 gap-2">
+					for i, img := range imgs {
+						<li>
+							<button
+								type="button"
+								class="photo-frame block aspect-square w-full cursor-pointer transition-opacity"
+								:class={ "active === " + strconv.Itoa(i) + " ? 'ring-2 ring-cognac' : 'opacity-70 hover:opacity-100'" }
+								aria-label={ "Show photo " + strconv.Itoa(i+1) }
+								@click={ "active = " + strconv.Itoa(i) }
+							>
+								<img src={ img.URL(product.ImageThumb) } alt="" loading="lazy" class="size-full object-cover"/>
+							</button>
+						</li>
+					}
+				</ul>
+			}
+		</div>
+	}
+}
+
+func productMeta(p *product.PublicProduct) PageMeta {
+	desc := p.Description
+	if desc == "" {
+		desc = "Handcrafted leather " + p.Category.View() + " from the Odin atelier."
+	}
+	m := PageMeta{
+		Title:       pageTitle(p.Name),
+		Description: truncate(desc, 160),
+		Path:        ProductPath(p.Slug),
+		Type:        "product",
+	}
+	if cover, ok := p.CoverImage(); ok {
+		m.Image = cover.URL(product.ImageMedium)
+	}
+	return m
+}
+
+// AboutPage is the atelier's story.
+templ AboutPage(accessClaims *jwtadapter.AccessClaims) {
+	@storefrontLayout(accessClaims, PageMeta{Title: pageTitle("Our atelier"), Description: "The story of the Odin leather atelier: full-grain hides, saddle stitching and hand-finished edges.", Path: "/about"}) {
+		<article class="mx-auto max-w-2xl px-4 pt-14 md:px-6 md:pt-20">
+			<p class="eyebrow">Our atelier</p>
+			<h1 class="page-title mt-1">Made by hand, meant to be used.</h1>
+			<div class="mt-8 grid gap-5 text-lg leading-relaxed text-walnut">
+				<p>
+					Odin began at a single workbench with a simple idea: everyday leather goods
+					should be built like heirlooms. Not glued, not rushed — cut from full-grain hides,
+					stitched by hand and finished until the edges feel like polished wood.
+				</p>
+				<p>
+					We still work that way. Every piece is saddle-stitched with two needles and waxed
+					linen thread, so a single broken stitch never unravels a seam. Edges are sanded,
+					dyed and burnished by hand, layer after layer.
+				</p>
+				<p>
+					Most of what you see in the shop is made to order. That means a short wait, and a
+					piece that was cut for you rather than pulled from a shelf. Some pieces can be
+					personalized — just ask.
+				</p>
+			</div>
+			<div class="my-12 h-px w-24 bg-brass/60"></div>
+			<div class="grid gap-px overflow-hidden rounded-sm border border-vellum bg-vellum sm:grid-cols-3">
+				@pillar("Full-grain", "Only the strongest layer of the hide, aged to a rich patina.")
+				@pillar("Saddle-stitched", "Two needles, waxed linen thread — seams that outlive machines.")
+				@pillar("Hand-finished", "Edges sanded, dyed and burnished by hand, layer after layer.")
+			</div>
+			<div class="mt-12 flex flex-wrap gap-3" hx-boost="true">
+				<a href="/products" class="btn btn-primary px-8">Shop the collection</a>
+			</div>
+		</article>
+	}
+}

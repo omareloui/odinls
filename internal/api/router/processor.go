@@ -74,6 +74,9 @@ func errorPage(r *http.Request, code int) templ.Component {
 	case http.StatusForbidden:
 		claims, _ := r.Context().Value(middleware.AccessClaimsCtxKey{}).(*jwtadapter.AccessClaims)
 		return views.ForbiddenPage(claims)
+	case http.StatusNotFound:
+		claims, _ := r.Context().Value(middleware.AccessClaimsCtxKey{}).(*jwtadapter.AccessClaims)
+		return views.NotFoundPage(claims)
 	}
 	return nil
 }

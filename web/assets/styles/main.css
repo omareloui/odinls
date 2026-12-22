@@ -193,4 +193,25 @@
   .nav-item.active {
     @apply border-brass text-parchment bg-white/5;
   }
+
+  /* ---------- storefront ---------- */
+  .footer-link {
+    @apply text-parchment/80 underline decoration-transparent underline-offset-4 transition-colors hover:text-brass-light hover:decoration-brass/50;
+  }
+
+  .pill {
+    @apply inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-brass/40 px-3.5 py-1.5 text-xs font-medium tracking-wide text-walnut transition-colors hover:border-brass hover:bg-vellum/60 hover:text-espresso;
+  }
+
+  .pill.active {
+    @apply border-cognac bg-cognac text-linen hover:bg-cognac-dark hover:text-linen;
+  }
+
+  .photo-frame {
+    @apply relative overflow-hidden rounded-sm border border-vellum bg-vellum/60;
+  }
+
+  .photo-placeholder {
+    @apply grid size-full place-items-center bg-vellum/70;
+  }
 }

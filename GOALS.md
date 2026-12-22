@@ -9,7 +9,7 @@
 - make a page to view the order status (and a page for the craftsmen to update
   the status)
 - know how to navigate the app as a user, not a craftsman
-- list the products for the end user
+- ~~list the products for the end user~~ (done: storefront phase 04)
 - ~~move the current routes to `/dashboard` parent directory~~ (done: storefront
   phase 02)
 
@@ -28,7 +28,7 @@
 - connect the inventory with the product and calculate the total products i can
   do with my current inventory
 - design
-- self healing links for the products
+- ~~self healing links for the products~~ (done: storefront phases 03/04)
 
 ### Materials
 

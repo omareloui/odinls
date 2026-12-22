@@ -16,6 +16,7 @@ type productService struct {
 	counterService counter.CounterService
 	storage        interfaces.Storage
 	imageProcessor interfaces.ImageProcessor
+	clients        ClientLookup
 }
 
 func NewProductService(
@@ -25,6 +26,7 @@ func NewProductService(
 	counterService counter.CounterService,
 	storage interfaces.Storage,
 	imageProcessor interfaces.ImageProcessor,
+	clients ClientLookup,
 ) *productService {
 	return &productService{
 		repo:           repo,
@@ -33,6 +35,7 @@ func NewProductService(
 		counterService: counterService,
 		storage:        storage,
 		imageProcessor: imageProcessor,
+		clients:        clients,
 	}
 }
 

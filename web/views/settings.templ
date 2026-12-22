@@ -1,0 +1,60 @@
+package views
+
+import (
+	"github.com/omareloui/formmap"
+	"github.com/omareloui/odinls/internal/adapters/jwt"
+)
+
+// SettingsFormData mirrors settings.StoreSettings for formmap.
+type SettingsFormData struct {
+	WhatsApp  formmap.FormInputData
+	Email     formmap.FormInputData
+	Instagram formmap.FormInputData
+	Facebook  formmap.FormInputData
+	Address   formmap.FormInputData
+	MapsURL   formmap.FormInputData
+	SiteURL   formmap.FormInputData
+}
+
+// SettingsPage is the admin-only store settings page.
+templ SettingsPage(access *jwtadapter.AccessClaims, fd *SettingsFormData) {
+	@dashboardLayout(access, "Settings | Odin LS") {
+		@container() {
+			@pageHeader("Storefront", "Settings")
+			<p class="meta -mt-4 mb-8 max-w-2xl">
+				Contact details and links shown on the public site. Leave a field empty to hide it.
+			</p>
+			@SettingsForm(fd, false)
+		}
+	}
+}
+
+templ SettingsForm(fd *SettingsFormData, saved bool) {
+	@form("put", DashPath("settings"), templ.Attributes{"hx-target": "this", "class": "card stitch grid gap-6 px-6 py-6 md:px-8"}) {
+		<div class="relative z-10 grid gap-6">
+			<fieldset class="grid gap-4">
+				<legend class="eyebrow mb-3">Contact</legend>
+				@input("WhatsApp number", "tel", "whatsapp", "e.g. 201001234567 (country code, digits only)", "", fd.WhatsApp)
+				@input("Email", "email", "email", "e.g. hello@example.com", "", fd.Email)
+				@textarea("Atelier address", "address", "Street, city, governorate", "", fd.Address)
+				@input("Google Maps link", "url", "maps_url", "https://maps.app.goo.gl/…", "", fd.MapsURL)
+			</fieldset>
+			<fieldset class="grid gap-4">
+				<legend class="eyebrow mb-3">Socials</legend>
+				@input("Instagram", "url", "instagram", "https://instagram.com/…", "", fd.Instagram)
+				@input("Facebook", "url", "facebook", "https://facebook.com/…", "", fd.Facebook)
+			</fieldset>
+			<fieldset class="grid gap-4">
+				<legend class="eyebrow mb-3">Site</legend>
+				@input("Public site URL", "url", "site_url", "https://example.com", "", fd.SiteURL)
+				<p class="meta -mt-2 text-xs">Used for canonical links, sharing previews and the sitemap. When empty, the address the site was visited on is used.</p>
+			</fieldset>
+			<div class="flex flex-wrap items-center gap-4 border-t border-vellum pt-5">
+				<button type="submit" class="btn btn-primary px-8">Save settings</button>
+				if saved {
+					<p class="text-sm font-medium text-olive" role="status">Saved.</p>
+				}
+			</div>
+		</div>
+	}
+}

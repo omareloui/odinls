@@ -8,7 +8,7 @@ import (
 )
 
 func (h *handler) NotFound(w http.ResponseWriter, r *http.Request) (templ.Component, error) {
-	// TODO: create component
+	// The processor renders the 404 page.
 	return responder.NotFound()
 }
 

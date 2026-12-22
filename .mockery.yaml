@@ -26,6 +26,10 @@ packages:
     interfaces:
       ProductRepository: {}
       ProductService: {}
+  github.com/omareloui/odinls/internal/application/core/settings:
+    interfaces:
+      SettingsRepository: {}
+      SettingsService: {}
   github.com/omareloui/odinls/internal/application/core/supplier:
     interfaces:
       SupplierRepository: {}

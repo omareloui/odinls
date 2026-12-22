@@ -25,6 +25,7 @@ const (
 	ordersCollectionName    = "orders"
 	materialsCollectionName = "materials"
 	suppliersCollectionName = "suppliers"
+	settingsCollectionName  = "settings"
 )
 
 type repository struct {
@@ -39,6 +40,7 @@ type repository struct {
 	ordersColl    *mongo.Collection
 	materialsColl *mongo.Collection
 	suppliersColl *mongo.Collection
+	settingsColl  *mongo.Collection
 }
 
 func (r *repository) newCtx() (context.Context, context.CancelFunc) {
@@ -90,6 +92,7 @@ func NewRepository(mongoURL, dbName string, mongoTimeout int) (r.Repository, err
 	createIndex(repo.suppliersColl, mongo.IndexModel{Keys: bson.D{{Key: "name", Value: 1}}, Options: options.Index().SetUnique(true)})
 
 	repo.countersColl = repo.db.Collection(countersCollectionName)
+	repo.settingsColl = repo.db.Collection(settingsCollectionName)
 
 	repo.productsColl = repo.db.Collection(productsCollectionName)
 	createIndex(repo.productsColl, mongo.IndexModel{Keys: bson.D{{Key: "variants._id", Value: 1}}, Options: options.Index().SetUnique(true)})

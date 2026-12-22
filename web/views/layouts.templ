@@ -1,6 +1,9 @@
 package views
 
-import "github.com/omareloui/odinls/internal/adapters/jwt"
+import (
+	"github.com/omareloui/odinls/internal/adapters/jwt"
+	"github.com/omareloui/odinls/internal/application/core/settings"
+)
 
 type navEntry struct {
 	Href  templ.SafeURL
@@ -16,14 +19,50 @@ var dashboardNav = []navEntry{
 	{DashURL("users"), "Craftsmen & Users"},
 }
 
-// htmlShell is the document skeleton (head, scripts, htmx hooks) shared by every layout.
-templ htmlShell(pageTitle string) {
+// dashboardNavFor is the sidebar navigation for access: settings are for
+// admins only.
+func dashboardNavFor(access *jwtadapter.AccessClaims) []navEntry {
+	if access == nil || !access.Role.IsAdmin() {
+		return dashboardNav
+	}
+	return append(dashboardNav[:len(dashboardNav):len(dashboardNav)], navEntry{DashURL("settings"), "Settings"})
+}
+
+var storeNav = []navEntry{
+	{"/products", "Shop"},
+	{"/about", "Our atelier"},
+}
+
+// htmlShell is the document skeleton (head, SEO tags, scripts, htmx hooks)
+// shared by every layout.
+templ htmlShell(meta PageMeta) {
+	{{ store := settings.FromContext(ctx) }}
 	<!DOCTYPE html>
 	<html lang="en">
 		<head>
 			<meta charset="utf-8"/>
 			<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-			<title>{ pageTitle }</title>
+			<title>{ meta.Title }</title>
+			if meta.Description != "" {
+				<meta name="description" content={ meta.Description }/>
+			}
+			if meta.NoIndex {
+				<meta name="robots" content="noindex, nofollow"/>
+			}
+			if meta.Path != "" {
+				<link rel="canonical" href={ store.AbsURL(meta.Path) }/>
+				<meta property="og:url" content={ store.AbsURL(meta.Path) }/>
+				<meta property="og:site_name" content={ siteName }/>
+				<meta property="og:type" content={ meta.ogType() }/>
+				<meta property="og:title" content={ meta.Title }/>
+				if meta.Description != "" {
+					<meta property="og:description" content={ meta.Description }/>
+				}
+				if meta.Image != "" {
+					<meta property="og:image" content={ store.AbsURL(meta.Image) }/>
+					<meta name="twitter:card" content="summary_large_image"/>
+				}
+			}
 			<link rel="preconnect" href="https://fonts.googleapis.com"/>
 			<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
 			<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Inter:wght@400;500;600&display=swap"/>
@@ -61,7 +100,7 @@ templ htmlShell(pageTitle string) {
 // dashboardLayout is the staff app layout (sidebar navigation). The Staff
 // middleware guarantees accessClaims is set on every dashboard route.
 templ dashboardLayout(accessClaims *jwtadapter.AccessClaims, pageTitle string) {
-	@htmlShell(pageTitle) {
+	@htmlShell(PageMeta{Title: pageTitle, NoIndex: true}) {
 		<div class="md:flex" x-data="{ navOpen: false }">
 			if accessClaims != nil {
 				@sidebar(accessClaims)
@@ -73,14 +112,24 @@ templ dashboardLayout(accessClaims *jwtadapter.AccessClaims, pageTitle string) {
 	}
 }
 
-// publicLayout is the storefront layout. It's a stub for now; the real
-// storefront chrome lands with the public landing + catalog.
+// publicLayout is storefrontLayout for pages that only need a title and
+// shouldn't be indexed (auth, errors).
 templ publicLayout(accessClaims *jwtadapter.AccessClaims, pageTitle string) {
-	@htmlShell(pageTitle) {
-		@publicHeader(accessClaims)
-		<main class="pb-16">
-			{ children... }
-		</main>
+	@storefrontLayout(accessClaims, PageMeta{Title: pageTitle, NoIndex: true}) {
+		{ children... }
+	}
+}
+
+// storefrontLayout is the public site layout: header, page, footer.
+templ storefrontLayout(accessClaims *jwtadapter.AccessClaims, meta PageMeta) {
+	@htmlShell(meta) {
+		<div class="flex min-h-screen flex-col">
+			@publicHeader(accessClaims)
+			<main class="flex-1 pb-20">
+				{ children... }
+			</main>
+			@publicFooter()
+		</div>
 	}
 }
 
@@ -125,7 +174,7 @@ templ sidebar(access *jwtadapter.AccessClaims) {
 		<div class="hidden md:block mx-6 h-px bg-gradient-to-r from-brass/60 to-transparent"></div>
 		<nav hx-boost="true" class="flex-1 py-6 grid content-start gap-0.5">
 			<p class="eyebrow px-5 mb-2 text-brass/80">Workshop</p>
-			for _, e := range dashboardNav {
+			for _, e := range dashboardNavFor(access) {
 				<a
 					href={ e.Href }
 					class="nav-item"
@@ -153,20 +202,112 @@ templ sidebar(access *jwtadapter.AccessClaims) {
 }
 
 templ publicHeader(accessClaims *jwtadapter.AccessClaims) {
-	<header class="border-b border-brass/25 bg-linen/70 backdrop-blur-sm">
-		<div class="mx-auto flex max-w-5xl items-center justify-between px-5 py-4">
+	<header class="sticky top-0 z-30 border-b border-brass/25 bg-linen/85 backdrop-blur-sm" x-data="{ open: false }">
+		<div class="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3 md:px-6">
 			@wordmark("/", false)
-			<nav hx-boost="true" class="flex items-center gap-2">
-				if accessClaims == nil {
-					<a href="/login" class="btn btn-ghost">Sign in</a>
-					<a href="/register" class="btn btn-secondary">Register</a>
-				} else {
-					if accessClaims.IsStaff() {
-						<a href={ DashURL() } class="btn btn-secondary">Dashboard</a>
-					}
-					<button hx-post="/logout" class="btn btn-ghost">Sign out</button>
+			<nav hx-boost="true" class="hidden items-center gap-1 md:flex" aria-label="Main">
+				for _, e := range storeNav {
+					<a href={ e.Href } class="btn btn-ghost px-3">{ e.Label }</a>
 				}
+			</nav>
+			<div hx-boost="true" class="hidden items-center gap-2 md:flex">
+				@accountLinks(accessClaims)
+			</div>
+			<button
+				type="button"
+				class="btn btn-ghost px-3 md:hidden"
+				aria-label="Toggle menu"
+				:aria-expanded="open"
+				@click="open = !open"
+			>
+				<span x-text="open ? 'Close' : 'Menu'">Menu</span>
+			</button>
+		</div>
+		<div x-cloak x-show="open" x-collapse class="border-t border-vellum md:hidden">
+			<nav hx-boost="true" class="grid gap-1 px-4 py-4" aria-label="Main">
+				for _, e := range storeNav {
+					<a href={ e.Href } class="btn btn-ghost justify-start">{ e.Label }</a>
+				}
+				<div class="mt-2 flex flex-wrap gap-2 border-t border-vellum pt-4">
+					@accountLinks(accessClaims)
+				</div>
 			</nav>
 		</div>
 	</header>
+}
+
+templ accountLinks(accessClaims *jwtadapter.AccessClaims) {
+	if accessClaims == nil {
+		<a href="/login" class="btn btn-ghost">Sign in</a>
+		<a href="/register" class="btn btn-secondary">Register</a>
+	} else {
+		if accessClaims.IsStaff() {
+			<a href={ DashURL() } class="btn btn-secondary">Dashboard</a>
+		}
+		<button hx-post="/logout" class="btn btn-ghost">Sign out</button>
+	}
+}
+
+templ publicFooter() {
+	{{ store := settings.FromContext(ctx) }}
+	<footer class="border-t border-brass/25 bg-espresso text-parchment">
+		<div class="mx-auto grid max-w-6xl gap-10 px-4 py-14 md:grid-cols-[1.4fr_1fr_1fr] md:px-6">
+			<div>
+				@wordmark("/", true)
+				<p class="mt-5 max-w-sm text-sm leading-relaxed text-parchment/70">
+					Full-grain leather goods, cut, stitched and finished by hand in our atelier in Egypt.
+				</p>
+			</div>
+			<div>
+				<p class="eyebrow text-brass/80">The shop</p>
+				<ul class="mt-4 grid gap-2 text-sm" hx-boost="true">
+					for _, e := range storeNav {
+						<li><a href={ e.Href } class="footer-link">{ e.Label }</a></li>
+					}
+				</ul>
+			</div>
+			if store.HasContact() || store.HasSocials() {
+				<div>
+					<p class="eyebrow text-brass/80">Get in touch</p>
+					<ul class="mt-4 grid gap-2 text-sm">
+						if store.WhatsApp != "" {
+							<li>
+								<a href={ templ.SafeURL(store.WhatsAppURL()) } class="footer-link" target="_blank" rel="noopener">
+									WhatsApp · <span class="tabular-nums">{ store.WhatsAppDisplay() }</span>
+								</a>
+							</li>
+						}
+						if store.Email != "" {
+							<li><a href={ templ.SafeURL("mailto:" + store.Email) } class="footer-link break-all">{ store.Email }</a></li>
+						}
+						if store.Address != "" {
+							<li class="whitespace-pre-line text-parchment/70">
+								{ store.Address }
+								if store.MapsURL != "" {
+									<a href={ templ.SafeURL(store.MapsURL) } class="footer-link mt-1 block" target="_blank" rel="noopener">Open in Maps →</a>
+								}
+							</li>
+						} else if store.MapsURL != "" {
+							<li><a href={ templ.SafeURL(store.MapsURL) } class="footer-link" target="_blank" rel="noopener">Find the atelier →</a></li>
+						}
+					</ul>
+					if store.HasSocials() {
+						<div class="mt-5 flex gap-4 text-sm">
+							if store.Instagram != "" {
+								<a href={ templ.SafeURL(store.Instagram) } class="footer-link" target="_blank" rel="noopener">Instagram</a>
+							}
+							if store.Facebook != "" {
+								<a href={ templ.SafeURL(store.Facebook) } class="footer-link" target="_blank" rel="noopener">Facebook</a>
+							}
+						</div>
+					}
+				</div>
+			}
+		</div>
+		<div class="border-t border-brass/20">
+			<p class="mx-auto max-w-6xl px-4 py-5 text-xs tracking-wide text-parchment/50 md:px-6">
+				© { currentYear() } { siteName }. Made by hand.
+			</p>
+		</div>
+	</footer>
 }

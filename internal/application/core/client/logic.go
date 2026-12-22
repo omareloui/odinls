@@ -36,6 +36,14 @@ func (s *clientService) GetClientByID(claims *jwtadapter.AccessClaims, id string
 	return s.repo.GetClientByID(id)
 }
 
+func (s *clientService) GetClientByUserID(claims *jwtadapter.AccessClaims, userID string) (*Client, error) {
+	if claims == nil || userID == "" || (claims.ID != userID && !claims.IsStaff()) {
+		return nil, errs.ErrForbidden
+	}
+
+	return s.repo.GetClientByUserID(userID)
+}
+
 func (s *clientService) CreateClient(claims *jwtadapter.AccessClaims, client *Client) (*Client, error) {
 	if !canWrite(claims) {
 		return nil, errs.ErrForbidden

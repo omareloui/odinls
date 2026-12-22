@@ -182,6 +182,74 @@ func (_c *MockClientService_GetClientByID_Call) RunAndReturn(run func(claims *jw
 	return _c
 }
 
+// GetClientByUserID provides a mock function for the type MockClientService
+func (_mock *MockClientService) GetClientByUserID(claims *jwtadapter.AccessClaims, userID string) (*client.Client, error) {
+	ret := _mock.Called(claims, userID)
+
+	if len(ret) == 0 {
+		panic("no return value specified for GetClientByUserID")
+	}
+
+	var r0 *client.Client
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(*jwtadapter.AccessClaims, string) (*client.Client, error)); ok {
+		return returnFunc(claims, userID)
+	}
+	if returnFunc, ok := ret.Get(0).(func(*jwtadapter.AccessClaims, string) *client.Client); ok {
+		r0 = returnFunc(claims, userID)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*client.Client)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(*jwtadapter.AccessClaims, string) error); ok {
+		r1 = returnFunc(claims, userID)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockClientService_GetClientByUserID_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GetClientByUserID'
+type MockClientService_GetClientByUserID_Call struct {
+	*mock.Call
+}
+
+// GetClientByUserID is a helper method to define mock.On call
+//   - claims *jwtadapter.AccessClaims
+//   - userID string
+func (_e *MockClientService_Expecter) GetClientByUserID(claims any, userID any) *MockClientService_GetClientByUserID_Call {
+	return &MockClientService_GetClientByUserID_Call{Call: _e.mock.On("GetClientByUserID", claims, userID)}
+}
+
+func (_c *MockClientService_GetClientByUserID_Call) Run(run func(claims *jwtadapter.AccessClaims, userID string)) *MockClientService_GetClientByUserID_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 *jwtadapter.AccessClaims
+		if args[0] != nil {
+			arg0 = args[0].(*jwtadapter.AccessClaims)
+		}
+		var arg1 string
+		if args[1] != nil {
+			arg1 = args[1].(string)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockClientService_GetClientByUserID_Call) Return(client1 *client.Client, err error) *MockClientService_GetClientByUserID_Call {
+	_c.Call.Return(client1, err)
+	return _c
+}
+
+func (_c *MockClientService_GetClientByUserID_Call) RunAndReturn(run func(claims *jwtadapter.AccessClaims, userID string) (*client.Client, error)) *MockClientService_GetClientByUserID_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // GetClients provides a mock function for the type MockClientService
 func (_mock *MockClientService) GetClients(claims *jwtadapter.AccessClaims) ([]client.Client, error) {
 	ret := _mock.Called(claims)

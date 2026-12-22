@@ -26,6 +26,13 @@ templ ForbiddenPage(accessClaims *jwtadapter.AccessClaims) {
 	}
 }
 
+templ NotFoundPage(accessClaims *jwtadapter.AccessClaims) {
+	@errorLayout(accessClaims, "Not found", "Lost the thread", 404, "We couldn't find that page. It may have moved, or never existed.") {
+		<a href="/products" class="btn btn-primary">Browse the shop</a>
+		<a href="/" class="btn btn-secondary">Return home</a>
+	}
+}
+
 templ errorLayout(accessClaims *jwtadapter.AccessClaims, title, eyebrow string, status int, message string) {
 	@publicLayout(accessClaims, title+" | Odin Leather Store") {
 		<section class="mx-auto max-w-xl px-5 pt-20 pb-12 text-center md:pt-28">

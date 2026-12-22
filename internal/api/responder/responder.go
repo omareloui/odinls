@@ -127,6 +127,17 @@ func Redirect(w http.ResponseWriter, opts ...responseOptsFunc) (templ.Component,
 	return _opts.component, errs.NewRespError(http.StatusTemporaryRedirect, _opts.message)
 }
 
+// MovedPermanently redirects to the WithPath path with a 301.
+func MovedPermanently(w http.ResponseWriter, opts ...responseOptsFunc) (templ.Component, error) {
+	_opts := parseResponseOpts(opts...)
+	if _opts.path == "" {
+		_opts.path = "/"
+	}
+	preRespond(_opts)
+	w.Header().Set("Location", _opts.path)
+	return _opts.component, errs.NewRespError(http.StatusMovedPermanently, _opts.message)
+}
+
 func NotFound(opts ...responseOptsFunc) (templ.Component, error) {
 	_opts := parseResponseOpts(opts...)
 	return notFound(_opts)

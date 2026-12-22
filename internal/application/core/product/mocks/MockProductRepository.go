@@ -517,6 +517,123 @@ func (_c *MockProductRepository_GetProducts_Call) RunAndReturn(run func(opts ...
 	return _c
 }
 
+// GetPublishedCategories provides a mock function for the type MockProductRepository
+func (_mock *MockProductRepository) GetPublishedCategories() ([]product.CategorySummary, error) {
+	ret := _mock.Called()
+
+	if len(ret) == 0 {
+		panic("no return value specified for GetPublishedCategories")
+	}
+
+	var r0 []product.CategorySummary
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func() ([]product.CategorySummary, error)); ok {
+		return returnFunc()
+	}
+	if returnFunc, ok := ret.Get(0).(func() []product.CategorySummary); ok {
+		r0 = returnFunc()
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).([]product.CategorySummary)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func() error); ok {
+		r1 = returnFunc()
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockProductRepository_GetPublishedCategories_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GetPublishedCategories'
+type MockProductRepository_GetPublishedCategories_Call struct {
+	*mock.Call
+}
+
+// GetPublishedCategories is a helper method to define mock.On call
+func (_e *MockProductRepository_Expecter) GetPublishedCategories() *MockProductRepository_GetPublishedCategories_Call {
+	return &MockProductRepository_GetPublishedCategories_Call{Call: _e.mock.On("GetPublishedCategories")}
+}
+
+func (_c *MockProductRepository_GetPublishedCategories_Call) Run(run func()) *MockProductRepository_GetPublishedCategories_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		run()
+	})
+	return _c
+}
+
+func (_c *MockProductRepository_GetPublishedCategories_Call) Return(categorySummarys []product.CategorySummary, err error) *MockProductRepository_GetPublishedCategories_Call {
+	_c.Call.Return(categorySummarys, err)
+	return _c
+}
+
+func (_c *MockProductRepository_GetPublishedCategories_Call) RunAndReturn(run func() ([]product.CategorySummary, error)) *MockProductRepository_GetPublishedCategories_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// GetPublishedProductBySlug provides a mock function for the type MockProductRepository
+func (_mock *MockProductRepository) GetPublishedProductBySlug(slug string) (*product.Product, error) {
+	ret := _mock.Called(slug)
+
+	if len(ret) == 0 {
+		panic("no return value specified for GetPublishedProductBySlug")
+	}
+
+	var r0 *product.Product
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(string) (*product.Product, error)); ok {
+		return returnFunc(slug)
+	}
+	if returnFunc, ok := ret.Get(0).(func(string) *product.Product); ok {
+		r0 = returnFunc(slug)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*product.Product)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(string) error); ok {
+		r1 = returnFunc(slug)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockProductRepository_GetPublishedProductBySlug_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GetPublishedProductBySlug'
+type MockProductRepository_GetPublishedProductBySlug_Call struct {
+	*mock.Call
+}
+
+// GetPublishedProductBySlug is a helper method to define mock.On call
+//   - slug string
+func (_e *MockProductRepository_Expecter) GetPublishedProductBySlug(slug any) *MockProductRepository_GetPublishedProductBySlug_Call {
+	return &MockProductRepository_GetPublishedProductBySlug_Call{Call: _e.mock.On("GetPublishedProductBySlug", slug)}
+}
+
+func (_c *MockProductRepository_GetPublishedProductBySlug_Call) Run(run func(slug string)) *MockProductRepository_GetPublishedProductBySlug_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 string
+		if args[0] != nil {
+			arg0 = args[0].(string)
+		}
+		run(
+			arg0,
+		)
+	})
+	return _c
+}
+
+func (_c *MockProductRepository_GetPublishedProductBySlug_Call) Return(product1 *product.Product, err error) *MockProductRepository_GetPublishedProductBySlug_Call {
+	_c.Call.Return(product1, err)
+	return _c
+}
+
+func (_c *MockProductRepository_GetPublishedProductBySlug_Call) RunAndReturn(run func(slug string) (*product.Product, error)) *MockProductRepository_GetPublishedProductBySlug_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // SlugTaken provides a mock function for the type MockProductRepository
 func (_mock *MockProductRepository) SlugTaken(slug string, excludeID string) (bool, error) {
 	ret := _mock.Called(slug, excludeID)
