@@ -1,0 +1,139 @@
+package emails
+
+// Inline styles only: email clients drop <style> blocks and classes.
+
+const (
+	cParchment = "#f6f1e8"
+	cLinen     = "#fbf8f2"
+	cVellum    = "#ede4d3"
+	cEspresso  = "#2b1d14"
+	cWalnut    = "#5a4031"
+	cCognac    = "#8b4a23"
+	cBrass     = "#b08d57"
+	fontSans   = "'Inter',Helvetica,Arial,sans-serif"
+	fontSerif  = "'Cormorant Garamond',Georgia,'Times New Roman',serif"
+)
+
+templ layout(e Email) {
+	<!DOCTYPE html>
+	<html lang="en">
+		<head>
+			<meta charset="utf-8"/>
+			<meta name="viewport" content="width=device-width, initial-scale=1"/>
+			<meta name="color-scheme" content="light"/>
+			<title>{ e.Subject }</title>
+		</head>
+		<body style={ "margin:0;padding:0;background:" + cParchment + ";" }>
+			if e.Preheader != "" {
+				<div style="display:none;max-height:0;overflow:hidden;opacity:0;">{ e.Preheader }</div>
+			}
+			<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style={ "background:" + cParchment + ";" }>
+				<tr>
+					<td align="center" style="padding:32px 12px;">
+						<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style={ "max-width:600px;background:" + cLinen + ";border:1px solid " + cVellum + ";border-radius:2px;" }>
+							<tr>
+								<td align="center" style={ "padding:28px 32px 20px;border-bottom:1px solid " + cVellum + ";" }>
+									@storeName(e.Store)
+								</td>
+							</tr>
+							<tr>
+								<td style={ "padding:28px 32px;font-family:" + fontSans + ";font-size:15px;line-height:1.6;color:" + cEspresso + ";" }>
+									if e.Greeting != "" {
+										<p style="margin:0 0 16px;">{ e.Greeting }</p>
+									}
+									if e.Heading != "" {
+										<h1 style={ "margin:0 0 16px;font-family:" + fontSerif + ";font-size:28px;font-weight:600;line-height:1.2;color:" + cEspresso + ";" }>{ e.Heading }</h1>
+									}
+									for _, p := range e.Paragraphs {
+										<p style="margin:0 0 16px;">{ p }</p>
+									}
+									if len(e.Details) > 0 {
+										@details(e.Details)
+									}
+									if e.Order != nil {
+										@orderTable(e.Order)
+									}
+									if e.Action != nil {
+										@button(*e.Action)
+									}
+									if e.Footnote != "" {
+										<p style={ "margin:16px 0 0;font-size:13px;color:" + cWalnut + ";" }>{ e.Footnote }</p>
+									}
+								</td>
+							</tr>
+							<tr>
+								<td align="center" style={ "padding:20px 32px 28px;border-top:1px solid " + cVellum + ";font-family:" + fontSans + ";font-size:12px;line-height:1.6;color:" + cWalnut + ";" }>
+									for _, c := range e.Store.contact() {
+										<div>{ c }</div>
+									}
+								</td>
+							</tr>
+						</table>
+					</td>
+				</tr>
+			</table>
+		</body>
+	</html>
+}
+
+templ storeName(s Store) {
+	if s.BaseURL != "" {
+		<a href={ templ.SafeURL(s.BaseURL) } style={ "text-decoration:none;font-family:" + fontSerif + ";font-size:24px;font-style:italic;letter-spacing:0.02em;color:" + cCognac + ";" }>{ s.Name }</a>
+	} else {
+		<span style={ "font-family:" + fontSerif + ";font-size:24px;font-style:italic;letter-spacing:0.02em;color:" + cCognac + ";" }>{ s.Name }</span>
+	}
+}
+
+templ details(ds []Detail) {
+	<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style={ "margin:0 0 20px;background:" + cParchment + ";border:1px solid " + cVellum + ";" }>
+		for _, d := range ds {
+			<tr>
+				<td style={ "padding:8px 14px;font-size:13px;color:" + cWalnut + ";white-space:nowrap;vertical-align:top;" }>{ d.Label }</td>
+				<td style={ "padding:8px 14px;font-size:14px;color:" + cEspresso + ";word-break:break-word;" }>{ d.Value }</td>
+			</tr>
+		}
+	</table>
+}
+
+templ orderTable(o *OrderSummary) {
+	<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:8px 0 20px;border-collapse:collapse;">
+		<tr>
+			<td colspan="2" style={ "padding:0 0 8px;font-size:12px;letter-spacing:0.12em;text-transform:uppercase;color:" + cBrass + ";border-bottom:1px solid " + cVellum + ";" }>
+				Order { o.Ref }
+			</td>
+		</tr>
+		for _, l := range o.Lines {
+			<tr>
+				<td style={ "padding:10px 0;border-bottom:1px solid " + cVellum + ";vertical-align:top;" }>
+					<div style={ "color:" + cEspresso + ";" }>{ l.Name }</div>
+					<div style={ "font-size:13px;color:" + cWalnut + ";" }>
+						if l.Detail != "" {
+							{ l.Detail } · 
+						}
+						Qty { qty(l.Qty) }
+					</div>
+				</td>
+				<td align="right" style={ "padding:10px 0;border-bottom:1px solid " + cVellum + ";white-space:nowrap;vertical-align:top;color:" + cEspresso + ";" }>{ EGP(l.Total) }</td>
+			</tr>
+		}
+		for i, r := range o.totals() {
+			<tr>
+				<td style={ totalStyle(r.Label == "Total", i == 0) }>{ r.Label }</td>
+				<td align="right" style={ totalStyle(r.Label == "Total", i == 0) + "white-space:nowrap;" }>{ r.Value }</td>
+			</tr>
+		}
+	</table>
+}
+
+templ button(a Action) {
+	<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:8px 0 8px;">
+		<tr>
+			<td style={ "background:" + cCognac + ";border-radius:2px;" }>
+				<a href={ templ.SafeURL(a.URL) } style={ "display:inline-block;padding:12px 28px;font-family:" + fontSans + ";font-size:14px;font-weight:600;letter-spacing:0.04em;color:#ffffff;text-decoration:none;" }>{ a.Label }</a>
+			</td>
+		</tr>
+	</table>
+	<p style={ "margin:8px 0 0;font-size:12px;color:" + cWalnut + ";word-break:break-all;" }>
+		Or open this link: { a.URL }
+	</p>
+}

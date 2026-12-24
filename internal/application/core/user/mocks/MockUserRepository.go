@@ -45,6 +45,74 @@ func (_m *MockUserRepository) EXPECT() *MockUserRepository_Expecter {
 	return &MockUserRepository_Expecter{mock: &_m.Mock}
 }
 
+// ConsumeUserToken provides a mock function for the type MockUserRepository
+func (_mock *MockUserRepository) ConsumeUserToken(kind user.TokenKind, hash string) (*user.Token, error) {
+	ret := _mock.Called(kind, hash)
+
+	if len(ret) == 0 {
+		panic("no return value specified for ConsumeUserToken")
+	}
+
+	var r0 *user.Token
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(user.TokenKind, string) (*user.Token, error)); ok {
+		return returnFunc(kind, hash)
+	}
+	if returnFunc, ok := ret.Get(0).(func(user.TokenKind, string) *user.Token); ok {
+		r0 = returnFunc(kind, hash)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*user.Token)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(user.TokenKind, string) error); ok {
+		r1 = returnFunc(kind, hash)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockUserRepository_ConsumeUserToken_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'ConsumeUserToken'
+type MockUserRepository_ConsumeUserToken_Call struct {
+	*mock.Call
+}
+
+// ConsumeUserToken is a helper method to define mock.On call
+//   - kind user.TokenKind
+//   - hash string
+func (_e *MockUserRepository_Expecter) ConsumeUserToken(kind any, hash any) *MockUserRepository_ConsumeUserToken_Call {
+	return &MockUserRepository_ConsumeUserToken_Call{Call: _e.mock.On("ConsumeUserToken", kind, hash)}
+}
+
+func (_c *MockUserRepository_ConsumeUserToken_Call) Run(run func(kind user.TokenKind, hash string)) *MockUserRepository_ConsumeUserToken_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 user.TokenKind
+		if args[0] != nil {
+			arg0 = args[0].(user.TokenKind)
+		}
+		var arg1 string
+		if args[1] != nil {
+			arg1 = args[1].(string)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockUserRepository_ConsumeUserToken_Call) Return(token *user.Token, err error) *MockUserRepository_ConsumeUserToken_Call {
+	_c.Call.Return(token, err)
+	return _c
+}
+
+func (_c *MockUserRepository_ConsumeUserToken_Call) RunAndReturn(run func(kind user.TokenKind, hash string) (*user.Token, error)) *MockUserRepository_ConsumeUserToken_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // CreateUser provides a mock function for the type MockUserRepository
 func (_mock *MockUserRepository) CreateUser(user1 *user.User) (*user.User, error) {
 	ret := _mock.Called(user1)
@@ -103,6 +171,193 @@ func (_c *MockUserRepository_CreateUser_Call) Return(user11 *user.User, err erro
 }
 
 func (_c *MockUserRepository_CreateUser_Call) RunAndReturn(run func(user1 *user.User) (*user.User, error)) *MockUserRepository_CreateUser_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// CreateUserToken provides a mock function for the type MockUserRepository
+func (_mock *MockUserRepository) CreateUserToken(t *user.Token) (*user.Token, error) {
+	ret := _mock.Called(t)
+
+	if len(ret) == 0 {
+		panic("no return value specified for CreateUserToken")
+	}
+
+	var r0 *user.Token
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(*user.Token) (*user.Token, error)); ok {
+		return returnFunc(t)
+	}
+	if returnFunc, ok := ret.Get(0).(func(*user.Token) *user.Token); ok {
+		r0 = returnFunc(t)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*user.Token)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(*user.Token) error); ok {
+		r1 = returnFunc(t)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockUserRepository_CreateUserToken_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'CreateUserToken'
+type MockUserRepository_CreateUserToken_Call struct {
+	*mock.Call
+}
+
+// CreateUserToken is a helper method to define mock.On call
+//   - t *user.Token
+func (_e *MockUserRepository_Expecter) CreateUserToken(t any) *MockUserRepository_CreateUserToken_Call {
+	return &MockUserRepository_CreateUserToken_Call{Call: _e.mock.On("CreateUserToken", t)}
+}
+
+func (_c *MockUserRepository_CreateUserToken_Call) Run(run func(t *user.Token)) *MockUserRepository_CreateUserToken_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 *user.Token
+		if args[0] != nil {
+			arg0 = args[0].(*user.Token)
+		}
+		run(
+			arg0,
+		)
+	})
+	return _c
+}
+
+func (_c *MockUserRepository_CreateUserToken_Call) Return(token *user.Token, err error) *MockUserRepository_CreateUserToken_Call {
+	_c.Call.Return(token, err)
+	return _c
+}
+
+func (_c *MockUserRepository_CreateUserToken_Call) RunAndReturn(run func(t *user.Token) (*user.Token, error)) *MockUserRepository_CreateUserToken_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// DeleteUserTokens provides a mock function for the type MockUserRepository
+func (_mock *MockUserRepository) DeleteUserTokens(userID string, kind user.TokenKind) error {
+	ret := _mock.Called(userID, kind)
+
+	if len(ret) == 0 {
+		panic("no return value specified for DeleteUserTokens")
+	}
+
+	var r0 error
+	if returnFunc, ok := ret.Get(0).(func(string, user.TokenKind) error); ok {
+		r0 = returnFunc(userID, kind)
+	} else {
+		r0 = ret.Error(0)
+	}
+	return r0
+}
+
+// MockUserRepository_DeleteUserTokens_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'DeleteUserTokens'
+type MockUserRepository_DeleteUserTokens_Call struct {
+	*mock.Call
+}
+
+// DeleteUserTokens is a helper method to define mock.On call
+//   - userID string
+//   - kind user.TokenKind
+func (_e *MockUserRepository_Expecter) DeleteUserTokens(userID any, kind any) *MockUserRepository_DeleteUserTokens_Call {
+	return &MockUserRepository_DeleteUserTokens_Call{Call: _e.mock.On("DeleteUserTokens", userID, kind)}
+}
+
+func (_c *MockUserRepository_DeleteUserTokens_Call) Run(run func(userID string, kind user.TokenKind)) *MockUserRepository_DeleteUserTokens_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 string
+		if args[0] != nil {
+			arg0 = args[0].(string)
+		}
+		var arg1 user.TokenKind
+		if args[1] != nil {
+			arg1 = args[1].(user.TokenKind)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockUserRepository_DeleteUserTokens_Call) Return(err error) *MockUserRepository_DeleteUserTokens_Call {
+	_c.Call.Return(err)
+	return _c
+}
+
+func (_c *MockUserRepository_DeleteUserTokens_Call) RunAndReturn(run func(userID string, kind user.TokenKind) error) *MockUserRepository_DeleteUserTokens_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// GetLatestUserToken provides a mock function for the type MockUserRepository
+func (_mock *MockUserRepository) GetLatestUserToken(userID string, kind user.TokenKind) (*user.Token, error) {
+	ret := _mock.Called(userID, kind)
+
+	if len(ret) == 0 {
+		panic("no return value specified for GetLatestUserToken")
+	}
+
+	var r0 *user.Token
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(string, user.TokenKind) (*user.Token, error)); ok {
+		return returnFunc(userID, kind)
+	}
+	if returnFunc, ok := ret.Get(0).(func(string, user.TokenKind) *user.Token); ok {
+		r0 = returnFunc(userID, kind)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*user.Token)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(string, user.TokenKind) error); ok {
+		r1 = returnFunc(userID, kind)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockUserRepository_GetLatestUserToken_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GetLatestUserToken'
+type MockUserRepository_GetLatestUserToken_Call struct {
+	*mock.Call
+}
+
+// GetLatestUserToken is a helper method to define mock.On call
+//   - userID string
+//   - kind user.TokenKind
+func (_e *MockUserRepository_Expecter) GetLatestUserToken(userID any, kind any) *MockUserRepository_GetLatestUserToken_Call {
+	return &MockUserRepository_GetLatestUserToken_Call{Call: _e.mock.On("GetLatestUserToken", userID, kind)}
+}
+
+func (_c *MockUserRepository_GetLatestUserToken_Call) Run(run func(userID string, kind user.TokenKind)) *MockUserRepository_GetLatestUserToken_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 string
+		if args[0] != nil {
+			arg0 = args[0].(string)
+		}
+		var arg1 user.TokenKind
+		if args[1] != nil {
+			arg1 = args[1].(user.TokenKind)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockUserRepository_GetLatestUserToken_Call) Return(token *user.Token, err error) *MockUserRepository_GetLatestUserToken_Call {
+	_c.Call.Return(token, err)
+	return _c
+}
+
+func (_c *MockUserRepository_GetLatestUserToken_Call) RunAndReturn(run func(userID string, kind user.TokenKind) (*user.Token, error)) *MockUserRepository_GetLatestUserToken_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -361,6 +616,74 @@ func (_c *MockUserRepository_GetUserByOAuth_Call) RunAndReturn(run func(provider
 	return _c
 }
 
+// GetUserToken provides a mock function for the type MockUserRepository
+func (_mock *MockUserRepository) GetUserToken(kind user.TokenKind, hash string) (*user.Token, error) {
+	ret := _mock.Called(kind, hash)
+
+	if len(ret) == 0 {
+		panic("no return value specified for GetUserToken")
+	}
+
+	var r0 *user.Token
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(user.TokenKind, string) (*user.Token, error)); ok {
+		return returnFunc(kind, hash)
+	}
+	if returnFunc, ok := ret.Get(0).(func(user.TokenKind, string) *user.Token); ok {
+		r0 = returnFunc(kind, hash)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*user.Token)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(user.TokenKind, string) error); ok {
+		r1 = returnFunc(kind, hash)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockUserRepository_GetUserToken_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GetUserToken'
+type MockUserRepository_GetUserToken_Call struct {
+	*mock.Call
+}
+
+// GetUserToken is a helper method to define mock.On call
+//   - kind user.TokenKind
+//   - hash string
+func (_e *MockUserRepository_Expecter) GetUserToken(kind any, hash any) *MockUserRepository_GetUserToken_Call {
+	return &MockUserRepository_GetUserToken_Call{Call: _e.mock.On("GetUserToken", kind, hash)}
+}
+
+func (_c *MockUserRepository_GetUserToken_Call) Run(run func(kind user.TokenKind, hash string)) *MockUserRepository_GetUserToken_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 user.TokenKind
+		if args[0] != nil {
+			arg0 = args[0].(user.TokenKind)
+		}
+		var arg1 string
+		if args[1] != nil {
+			arg1 = args[1].(string)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockUserRepository_GetUserToken_Call) Return(token *user.Token, err error) *MockUserRepository_GetUserToken_Call {
+	_c.Call.Return(token, err)
+	return _c
+}
+
+func (_c *MockUserRepository_GetUserToken_Call) RunAndReturn(run func(kind user.TokenKind, hash string) (*user.Token, error)) *MockUserRepository_GetUserToken_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // GetUsers provides a mock function for the type MockUserRepository
 func (_mock *MockUserRepository) GetUsers() ([]user.User, error) {
 	ret := _mock.Called()
@@ -492,6 +815,68 @@ func (_c *MockUserRepository_LinkUserOAuth_Call) Return(user1 *user.User, err er
 }
 
 func (_c *MockUserRepository_LinkUserOAuth_Call) RunAndReturn(run func(id string, provider user.OAuthProvider, subject string, picture string) (*user.User, error)) *MockUserRepository_LinkUserOAuth_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// SetUserEmailVerified provides a mock function for the type MockUserRepository
+func (_mock *MockUserRepository) SetUserEmailVerified(id string) (*user.User, error) {
+	ret := _mock.Called(id)
+
+	if len(ret) == 0 {
+		panic("no return value specified for SetUserEmailVerified")
+	}
+
+	var r0 *user.User
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(string) (*user.User, error)); ok {
+		return returnFunc(id)
+	}
+	if returnFunc, ok := ret.Get(0).(func(string) *user.User); ok {
+		r0 = returnFunc(id)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*user.User)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(string) error); ok {
+		r1 = returnFunc(id)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockUserRepository_SetUserEmailVerified_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'SetUserEmailVerified'
+type MockUserRepository_SetUserEmailVerified_Call struct {
+	*mock.Call
+}
+
+// SetUserEmailVerified is a helper method to define mock.On call
+//   - id string
+func (_e *MockUserRepository_Expecter) SetUserEmailVerified(id any) *MockUserRepository_SetUserEmailVerified_Call {
+	return &MockUserRepository_SetUserEmailVerified_Call{Call: _e.mock.On("SetUserEmailVerified", id)}
+}
+
+func (_c *MockUserRepository_SetUserEmailVerified_Call) Run(run func(id string)) *MockUserRepository_SetUserEmailVerified_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 string
+		if args[0] != nil {
+			arg0 = args[0].(string)
+		}
+		run(
+			arg0,
+		)
+	})
+	return _c
+}
+
+func (_c *MockUserRepository_SetUserEmailVerified_Call) Return(user1 *user.User, err error) *MockUserRepository_SetUserEmailVerified_Call {
+	_c.Call.Return(user1, err)
+	return _c
+}
+
+func (_c *MockUserRepository_SetUserEmailVerified_Call) RunAndReturn(run func(id string) (*user.User, error)) *MockUserRepository_SetUserEmailVerified_Call {
 	_c.Call.Return(run)
 	return _c
 }

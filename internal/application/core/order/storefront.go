@@ -151,6 +151,7 @@ func (s *orderService) PlaceStorefrontOrder(claims *jwtadapter.AccessClaims, in 
 		logger.FromCtx(context.Background()).Error("clearing the cart after checkout",
 			zap.String("user", claims.ID), zap.String("order", created.ID), zap.Error(err))
 	}
+	s.publish(Placed{Order: created})
 	return created, nil
 }
 

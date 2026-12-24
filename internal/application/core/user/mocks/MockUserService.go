@@ -119,6 +119,57 @@ func (_c *MockUserService_ChangePassword_Call) RunAndReturn(run func(actor user.
 	return _c
 }
 
+// CheckPasswordResetToken provides a mock function for the type MockUserService
+func (_mock *MockUserService) CheckPasswordResetToken(token string) error {
+	ret := _mock.Called(token)
+
+	if len(ret) == 0 {
+		panic("no return value specified for CheckPasswordResetToken")
+	}
+
+	var r0 error
+	if returnFunc, ok := ret.Get(0).(func(string) error); ok {
+		r0 = returnFunc(token)
+	} else {
+		r0 = ret.Error(0)
+	}
+	return r0
+}
+
+// MockUserService_CheckPasswordResetToken_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'CheckPasswordResetToken'
+type MockUserService_CheckPasswordResetToken_Call struct {
+	*mock.Call
+}
+
+// CheckPasswordResetToken is a helper method to define mock.On call
+//   - token string
+func (_e *MockUserService_Expecter) CheckPasswordResetToken(token any) *MockUserService_CheckPasswordResetToken_Call {
+	return &MockUserService_CheckPasswordResetToken_Call{Call: _e.mock.On("CheckPasswordResetToken", token)}
+}
+
+func (_c *MockUserService_CheckPasswordResetToken_Call) Run(run func(token string)) *MockUserService_CheckPasswordResetToken_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 string
+		if args[0] != nil {
+			arg0 = args[0].(string)
+		}
+		run(
+			arg0,
+		)
+	})
+	return _c
+}
+
+func (_c *MockUserService_CheckPasswordResetToken_Call) Return(err error) *MockUserService_CheckPasswordResetToken_Call {
+	_c.Call.Return(err)
+	return _c
+}
+
+func (_c *MockUserService_CheckPasswordResetToken_Call) RunAndReturn(run func(token string) error) *MockUserService_CheckPasswordResetToken_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // CreateUser provides a mock function for the type MockUserService
 func (_mock *MockUserService) CreateUser(user1 *user.User) (*user.User, error) {
 	ret := _mock.Called(user1)
@@ -497,6 +548,176 @@ func (_c *MockUserService_GetUsers_Call) RunAndReturn(run func(actor user.Actor)
 	return _c
 }
 
+// RequestEmailVerification provides a mock function for the type MockUserService
+func (_mock *MockUserService) RequestEmailVerification(actor user.Actor) error {
+	ret := _mock.Called(actor)
+
+	if len(ret) == 0 {
+		panic("no return value specified for RequestEmailVerification")
+	}
+
+	var r0 error
+	if returnFunc, ok := ret.Get(0).(func(user.Actor) error); ok {
+		r0 = returnFunc(actor)
+	} else {
+		r0 = ret.Error(0)
+	}
+	return r0
+}
+
+// MockUserService_RequestEmailVerification_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'RequestEmailVerification'
+type MockUserService_RequestEmailVerification_Call struct {
+	*mock.Call
+}
+
+// RequestEmailVerification is a helper method to define mock.On call
+//   - actor user.Actor
+func (_e *MockUserService_Expecter) RequestEmailVerification(actor any) *MockUserService_RequestEmailVerification_Call {
+	return &MockUserService_RequestEmailVerification_Call{Call: _e.mock.On("RequestEmailVerification", actor)}
+}
+
+func (_c *MockUserService_RequestEmailVerification_Call) Run(run func(actor user.Actor)) *MockUserService_RequestEmailVerification_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 user.Actor
+		if args[0] != nil {
+			arg0 = args[0].(user.Actor)
+		}
+		run(
+			arg0,
+		)
+	})
+	return _c
+}
+
+func (_c *MockUserService_RequestEmailVerification_Call) Return(err error) *MockUserService_RequestEmailVerification_Call {
+	_c.Call.Return(err)
+	return _c
+}
+
+func (_c *MockUserService_RequestEmailVerification_Call) RunAndReturn(run func(actor user.Actor) error) *MockUserService_RequestEmailVerification_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// RequestPasswordReset provides a mock function for the type MockUserService
+func (_mock *MockUserService) RequestPasswordReset(email string) error {
+	ret := _mock.Called(email)
+
+	if len(ret) == 0 {
+		panic("no return value specified for RequestPasswordReset")
+	}
+
+	var r0 error
+	if returnFunc, ok := ret.Get(0).(func(string) error); ok {
+		r0 = returnFunc(email)
+	} else {
+		r0 = ret.Error(0)
+	}
+	return r0
+}
+
+// MockUserService_RequestPasswordReset_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'RequestPasswordReset'
+type MockUserService_RequestPasswordReset_Call struct {
+	*mock.Call
+}
+
+// RequestPasswordReset is a helper method to define mock.On call
+//   - email string
+func (_e *MockUserService_Expecter) RequestPasswordReset(email any) *MockUserService_RequestPasswordReset_Call {
+	return &MockUserService_RequestPasswordReset_Call{Call: _e.mock.On("RequestPasswordReset", email)}
+}
+
+func (_c *MockUserService_RequestPasswordReset_Call) Run(run func(email string)) *MockUserService_RequestPasswordReset_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 string
+		if args[0] != nil {
+			arg0 = args[0].(string)
+		}
+		run(
+			arg0,
+		)
+	})
+	return _c
+}
+
+func (_c *MockUserService_RequestPasswordReset_Call) Return(err error) *MockUserService_RequestPasswordReset_Call {
+	_c.Call.Return(err)
+	return _c
+}
+
+func (_c *MockUserService_RequestPasswordReset_Call) RunAndReturn(run func(email string) error) *MockUserService_RequestPasswordReset_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// ResetPassword provides a mock function for the type MockUserService
+func (_mock *MockUserService) ResetPassword(token string, reset *user.PasswordReset) (*user.User, error) {
+	ret := _mock.Called(token, reset)
+
+	if len(ret) == 0 {
+		panic("no return value specified for ResetPassword")
+	}
+
+	var r0 *user.User
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(string, *user.PasswordReset) (*user.User, error)); ok {
+		return returnFunc(token, reset)
+	}
+	if returnFunc, ok := ret.Get(0).(func(string, *user.PasswordReset) *user.User); ok {
+		r0 = returnFunc(token, reset)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*user.User)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(string, *user.PasswordReset) error); ok {
+		r1 = returnFunc(token, reset)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockUserService_ResetPassword_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'ResetPassword'
+type MockUserService_ResetPassword_Call struct {
+	*mock.Call
+}
+
+// ResetPassword is a helper method to define mock.On call
+//   - token string
+//   - reset *user.PasswordReset
+func (_e *MockUserService_Expecter) ResetPassword(token any, reset any) *MockUserService_ResetPassword_Call {
+	return &MockUserService_ResetPassword_Call{Call: _e.mock.On("ResetPassword", token, reset)}
+}
+
+func (_c *MockUserService_ResetPassword_Call) Run(run func(token string, reset *user.PasswordReset)) *MockUserService_ResetPassword_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 string
+		if args[0] != nil {
+			arg0 = args[0].(string)
+		}
+		var arg1 *user.PasswordReset
+		if args[1] != nil {
+			arg1 = args[1].(*user.PasswordReset)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockUserService_ResetPassword_Call) Return(user1 *user.User, err error) *MockUserService_ResetPassword_Call {
+	_c.Call.Return(user1, err)
+	return _c
+}
+
+func (_c *MockUserService_ResetPassword_Call) RunAndReturn(run func(token string, reset *user.PasswordReset) (*user.User, error)) *MockUserService_ResetPassword_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // SignInWithOAuth provides a mock function for the type MockUserService
 func (_mock *MockUserService) SignInWithOAuth(identity *user.OAuthIdentity) (*user.User, error) {
 	ret := _mock.Called(identity)
@@ -771,6 +992,68 @@ func (_c *MockUserService_UpdateUserByID_Call) Return(user11 *user.User, err err
 }
 
 func (_c *MockUserService_UpdateUserByID_Call) RunAndReturn(run func(actor user.Actor, id string, user1 *user.User) (*user.User, error)) *MockUserService_UpdateUserByID_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// VerifyEmail provides a mock function for the type MockUserService
+func (_mock *MockUserService) VerifyEmail(token string) (*user.User, error) {
+	ret := _mock.Called(token)
+
+	if len(ret) == 0 {
+		panic("no return value specified for VerifyEmail")
+	}
+
+	var r0 *user.User
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(string) (*user.User, error)); ok {
+		return returnFunc(token)
+	}
+	if returnFunc, ok := ret.Get(0).(func(string) *user.User); ok {
+		r0 = returnFunc(token)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*user.User)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(string) error); ok {
+		r1 = returnFunc(token)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockUserService_VerifyEmail_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'VerifyEmail'
+type MockUserService_VerifyEmail_Call struct {
+	*mock.Call
+}
+
+// VerifyEmail is a helper method to define mock.On call
+//   - token string
+func (_e *MockUserService_Expecter) VerifyEmail(token any) *MockUserService_VerifyEmail_Call {
+	return &MockUserService_VerifyEmail_Call{Call: _e.mock.On("VerifyEmail", token)}
+}
+
+func (_c *MockUserService_VerifyEmail_Call) Run(run func(token string)) *MockUserService_VerifyEmail_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 string
+		if args[0] != nil {
+			arg0 = args[0].(string)
+		}
+		run(
+			arg0,
+		)
+	})
+	return _c
+}
+
+func (_c *MockUserService_VerifyEmail_Call) Return(user1 *user.User, err error) *MockUserService_VerifyEmail_Call {
+	_c.Call.Return(user1, err)
+	return _c
+}
+
+func (_c *MockUserService_VerifyEmail_Call) RunAndReturn(run func(token string) (*user.User, error)) *MockUserService_VerifyEmail_Call {
 	_c.Call.Return(run)
 	return _c
 }

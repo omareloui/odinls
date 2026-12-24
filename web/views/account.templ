@@ -92,17 +92,7 @@ templ accountLayout(access *jwtadapter.AccessClaims, title string, active Accoun
 
 templ AccountProfilePage(access *jwtadapter.AccessClaims, email string, emailVerified bool, fd *ProfileFormData) {
 	@accountLayout(access, "Profile", AccountProfileTab) {
-		<div class="card stitch mb-6 px-6 py-5 md:px-8">
-			<div class="relative z-10">
-				<p class="eyebrow">Email</p>
-				<p class="mt-1 break-all text-espresso">{ email }</p>
-				if emailVerified {
-					<p class="meta mt-1 text-xs text-olive">Verified</p>
-				} else {
-					<p class="meta mt-1 text-xs">Not verified yet</p>
-				}
-			</div>
-		</div>
+		@EmailStatus(email, emailVerified, "", false)
 		@ProfileForm(fd, false)
 	}
 }

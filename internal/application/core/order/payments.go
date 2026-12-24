@@ -100,6 +100,7 @@ func (s *orderService) AddPaymentProof(claims *jwtadapter.AccessClaims, ref stri
 		}
 		return nil, err
 	}
+	s.publish(ProofUploaded{Order: updated})
 	return updated, nil
 }
 
@@ -152,7 +153,13 @@ func (s *orderService) ConfirmDeposit(claims *jwtadapter.AccessClaims, id string
 	if ord.Status == StatusPendingConfirmation {
 		ord.setStatus(StatusConfirmed, claims.ID, "Deposit received", time.Now())
 	}
-	return s.repo.UpdateOrderByID(id, ord, WithPopulatedClient)
+	updated, err := s.repo.UpdateOrderByID(id, ord, WithPopulatedClient)
+	if err != nil {
+		return nil, err
+	}
+	// One email covers both the deposit and the confirmation.
+	s.publish(DepositReceived{Order: updated})
+	return updated, nil
 }
 
 func (s *orderService) RejectDepositProof(claims *jwtadapter.AccessClaims, id, note string) (*Order, error) {
@@ -173,7 +180,12 @@ func (s *orderService) RejectDepositProof(claims *jwtadapter.AccessClaims, id, n
 	}
 	ord.Deposit.Status = DepositAwaiting
 	ord.Deposit.RejectionNote = note
-	return s.repo.UpdateOrderByID(id, ord, WithPopulatedClient)
+	updated, err := s.repo.UpdateOrderByID(id, ord, WithPopulatedClient)
+	if err != nil {
+		return nil, err
+	}
+	s.publish(DepositRejected{Order: updated})
+	return updated, nil
 }
 
 func (s *orderService) SetDepositPercent(claims *jwtadapter.AccessClaims, id string, percent float64) (*Order, error) {

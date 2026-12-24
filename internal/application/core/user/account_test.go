@@ -20,6 +20,7 @@ func echoCreate(u *user.User) (*user.User, error) {
 func TestCreateUserCantGrantAuthority(t *testing.T) {
 	repo, svc := newSvc(t)
 	repo.EXPECT().CreateUser(mock.Anything).RunAndReturn(echoCreate)
+	expectTokenIssue(repo)
 
 	in := &user.User{
 		Name:     user.Name{First: "Mal", Last: "Lory"},

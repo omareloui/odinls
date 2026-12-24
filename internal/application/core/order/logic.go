@@ -12,6 +12,7 @@ import (
 	"github.com/omareloui/odinls/internal/application/core/cart"
 	"github.com/omareloui/odinls/internal/application/core/client"
 	"github.com/omareloui/odinls/internal/application/core/counter"
+	"github.com/omareloui/odinls/internal/application/core/events"
 	"github.com/omareloui/odinls/internal/application/core/product"
 	"github.com/omareloui/odinls/internal/application/core/shipping"
 	"github.com/omareloui/odinls/internal/errs"
@@ -35,6 +36,7 @@ type orderService struct {
 	shipping shipping.ShippingService
 	files    interfaces.FileStore
 	users    UserFinder
+	events   events.Publisher
 }
 
 // StorefrontDeps are what customer orders need on top of staff orders.
@@ -46,6 +48,9 @@ type StorefrontDeps struct {
 	Files interfaces.FileStore
 	// Users checks craftsman assignments.
 	Users UserFinder
+	// Events gets order events (placed, status changes, ...). Nil drops
+	// them.
+	Events events.Publisher
 }
 
 func NewOrderService(repo OrderRepository, productService product.ProductService, counterService counter.CounterService, validator interfaces.Validator, sanitizer interfaces.Sanitizer, sf StorefrontDeps) *orderService {
@@ -60,6 +65,7 @@ func NewOrderService(repo OrderRepository, productService product.ProductService
 		shipping:       sf.Shipping,
 		files:          sf.Files,
 		users:          sf.Users,
+		events:         events.OrNop(sf.Events),
 	}
 }
 
@@ -262,6 +268,7 @@ func (s *orderService) UpdateOrderByID(claims *jwtadapter.AccessClaims, id strin
 		return nil, err
 	}
 	s.releaseHeld(updated, held)
+	s.publishStatusChange(updated, curr.Status)
 	return updated, nil
 }
 

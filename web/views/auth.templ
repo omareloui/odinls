@@ -46,6 +46,9 @@ templ LoginForm(formdata *LoginFormData, next string) {
 		}
 		@input("Username or Email", "text", "email_or_username", "e.g. omareloui", "", formdata.Email)
 		@input("Password", "password", "password", "********", "", formdata.Password)
+		<p class="-mt-2 text-right text-sm" hx-boost="true">
+			<a href={ templ.SafeURL(ForgotPasswordPath) } class="text-cognac underline-offset-4 hover:underline">Forgot your password?</a>
+		</p>
 	}
 }
 

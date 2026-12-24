@@ -60,9 +60,18 @@ services:
       - default
     profiles:
       - dev
+    environment:
+      # Dev mail goes to Mailpit (http://localhost:8025) unless .env sets
+      # another server.
+      SMTP_HOST: ${SMTP_HOST:-mailpit}
+      SMTP_PORT: ${SMTP_PORT:-1025}
+      MAIL_FROM: ${MAIL_FROM:-Odin Leather <hello@odinls.localhost>}
+      ADMIN_NOTIFY_EMAILS: ${ADMIN_NOTIFY_EMAILS:-admin@odinls.localhost}
     depends_on:
       db:
         condition: service_healthy
+      mailpit:
+        condition: service_started
     volumes:
       - ./logs:/usr/src/logs
       - uploads:/usr/src/uploads
@@ -95,6 +104,19 @@ services:
         - action: sync
           path: ./web/views
           target: /usr/src/web/views
+
+  mailpit:
+    container_name: mailpit
+    image: axllent/mailpit:latest
+    restart: unless-stopped
+    ports:
+      - 8025:8025 # web UI
+      - 1025:1025 # SMTP
+    networks:
+      - default
+    profiles:
+      - dev
+    attach: false
 
 networks:
   default:

@@ -1,0 +1,160 @@
+package views
+
+import (
+	"github.com/omareloui/formmap"
+	"github.com/omareloui/odinls/internal/adapters/jwt"
+	"github.com/omareloui/odinls/internal/application/core/user"
+	"strconv"
+)
+
+// ResetPasswordFormData mirrors user.PasswordReset for formmap.
+type ResetPasswordFormData struct {
+	Password        formmap.FormInputData
+	ConfirmPassword formmap.FormInputData
+}
+
+templ ForgotPassword() {
+	@publicLayout(nil, pageTitle("Forgot your password")) {
+		@authShell("Forgot your password?", "Reset your password") {
+			@ForgotPasswordForm("", false)
+		}
+	}
+}
+
+// ForgotPasswordForm asks for the account's email, or once sent, says to
+// check the inbox (whether or not the account exists).
+templ ForgotPasswordForm(email string, sent bool) {
+	if sent {
+		<div class="card stitch px-6 py-8 md:px-10" role="status">
+			<div class="relative z-10 grid gap-4 text-center">
+				<p class="font-display text-2xl italic text-espresso">Check your inbox</p>
+				<p class="meta">
+					If an account uses <span class="break-all font-medium text-espresso">{ email }</span>, we've emailed it a link to choose a new password. The link works for an hour.
+				</p>
+				<p class="meta text-xs">Nothing arrived? Check your spam folder, or try again in a minute.</p>
+				<div hx-boost="true">
+					<a href="/login" class="btn btn-secondary px-8">Back to sign in</a>
+				</div>
+			</div>
+		</div>
+	} else {
+		@authCard(ForgotPasswordPath, "Email me a reset link") {
+			<p class="meta">Enter the email of your account and we'll send you a link to choose a new password.</p>
+			@input("Email", "email", "email", "e.g. you@example.com", "", formmap.FormInputData{Value: email})
+		}
+		<p class="mt-6 text-center text-sm text-walnut" hx-boost="true">
+			Remembered it?
+			<a href="/login" class="font-medium text-cognac underline-offset-4 hover:underline">Sign in</a>
+		</p>
+	}
+}
+
+templ ResetPassword(token string, fd *ResetPasswordFormData) {
+	@publicLayout(nil, pageTitle("Choose a new password")) {
+		@authShell("Reset your password", "Choose a new password") {
+			@ResetPasswordForm(token, fd)
+		}
+	}
+}
+
+templ ResetPasswordForm(token string, fd *ResetPasswordFormData) {
+	@authCard(ResetPasswordPath, "Save new password") {
+		<input type="hidden" name="token" value={ token }/>
+		@input("New password", "password", "password", "********", "", fd.Password)
+		@input("Confirm new password", "password", "cpassword", "********", "", fd.ConfirmPassword)
+	}
+}
+
+templ ResetPasswordDone() {
+	<div class="card stitch px-6 py-8 md:px-10" role="status">
+		<div class="relative z-10 grid gap-4 text-center">
+			<p class="font-display text-2xl italic text-espresso">Your password is changed</p>
+			<p class="meta">Sign in with your new password.</p>
+			<div hx-boost="true">
+				<a href="/login" class="btn btn-primary px-8">Sign in</a>
+			</div>
+		</div>
+	</div>
+}
+
+// ResetLinkInvalid replaces the reset form (or page) when the link is used
+// or expired.
+templ ResetLinkInvalid() {
+	<div class="card stitch px-6 py-8 md:px-10" role="alert">
+		<div class="relative z-10 grid gap-4 text-center">
+			<p class="font-display text-2xl italic text-espresso">This link has expired</p>
+			<p class="meta">Reset links work once, for an hour. Ask for a new one and use the latest email.</p>
+			<div hx-boost="true">
+				<a href={ templ.SafeURL(ForgotPasswordPath) } class="btn btn-primary px-8">Send a new link</a>
+			</div>
+		</div>
+	</div>
+}
+
+templ ResetLinkInvalidPage() {
+	@publicLayout(nil, pageTitle("Reset your password")) {
+		@authShell("Reset your password", "Choose a new password") {
+			@ResetLinkInvalid()
+		}
+	}
+}
+
+// VerifyEmailResult is the page an email verification link lands on.
+templ VerifyEmailResult(access *jwtadapter.AccessClaims, verified bool) {
+	@publicLayout(access, pageTitle("Confirm your email")) {
+		@authShell("Your account", "Confirm your email") {
+			<div class="card stitch px-6 py-8 md:px-10" role="status">
+				<div class="relative z-10 grid gap-4 text-center">
+					if verified {
+						<p class="font-display text-2xl italic text-espresso">Your email is confirmed</p>
+						<p class="meta">Thank you. Your account is all set.</p>
+						<div hx-boost="true">
+							if access != nil {
+								<a href="/products" class="btn btn-primary px-8">Continue shopping</a>
+							} else {
+								<a href="/login" class="btn btn-primary px-8">Sign in</a>
+							}
+						</div>
+					} else {
+						<p class="font-display text-2xl italic text-espresso">This link has expired</p>
+						<p class="meta">
+							Confirmation links work once, for { strconv.Itoa(int(user.VerifyEmailTTL.Hours())) } hours.
+							Ask for a new one from your account page.
+						</p>
+						<div hx-boost="true">
+							<a href={ templ.SafeURL(AccountRoot) } class="btn btn-primary px-8">Go to your account</a>
+						</div>
+					}
+				</div>
+			</div>
+		}
+	}
+}
+
+// EmailStatus is the account page's email card, with a button to resend the
+// verification link while the email isn't verified.
+templ EmailStatus(email string, verified bool, notice string, noticeIsErr bool) {
+	<div id="email-status" class="card stitch mb-6 px-6 py-5 md:px-8">
+		<div class="relative z-10">
+			<p class="eyebrow">Email</p>
+			<p class="mt-1 break-all text-espresso">{ email }</p>
+			if verified {
+				<p class="meta mt-1 text-xs text-olive">Verified</p>
+			} else {
+				<div class="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2">
+					<p class="meta text-xs">Not verified yet: check your inbox for the confirmation link.</p>
+					@form("post", AccountRoot+"/verify-email", templ.Attributes{"hx-target": "#email-status"}) {
+						<button type="submit" class="btn btn-ghost px-3 py-1 text-xs">Resend the link</button>
+					}
+				</div>
+			}
+			if notice != "" {
+				if noticeIsErr {
+					<p class="mt-2 text-xs text-oxblood" role="alert">{ notice }</p>
+				} else {
+					<p class="mt-2 text-xs font-medium text-olive" role="status">{ notice }</p>
+				}
+			}
+		</div>
+	</div>
+}

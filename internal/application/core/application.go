@@ -4,6 +4,7 @@ import (
 	"github.com/omareloui/odinls/internal/application/core/cart"
 	"github.com/omareloui/odinls/internal/application/core/client"
 	"github.com/omareloui/odinls/internal/application/core/counter"
+	"github.com/omareloui/odinls/internal/application/core/events"
 	"github.com/omareloui/odinls/internal/application/core/material"
 	"github.com/omareloui/odinls/internal/application/core/order"
 	"github.com/omareloui/odinls/internal/application/core/product"
@@ -25,6 +26,11 @@ type Application struct {
 	ShippingService shipping.ShippingService
 	SupplierService supplier.SupplierService
 	UserService     user.UserService
+
+	// Events carries what the services publish (orders placed, reset links
+	// asked for, ...). Subscribe to it (e.g. email notifications) before
+	// serving requests.
+	Events *events.Bus
 }
 
 func NewApplication(
@@ -35,6 +41,7 @@ func NewApplication(
 	imageProcessor interfaces.ImageProcessor,
 	privateFiles interfaces.FileStore,
 ) *Application {
+	bus := events.NewBus()
 	counterService := counter.NewCounterService(repo)
 
 	clientService := client.NewClientService(repo, validator, sanitizer)
@@ -42,7 +49,7 @@ func NewApplication(
 	settingsService := settings.NewSettingsService(repo, validator, sanitizer)
 	shippingService := shipping.NewShippingService(repo, settingsService, validator, sanitizer)
 	cartService := cart.NewCartService(repo, productService)
-	userService := user.NewUserService(repo, validator, sanitizer)
+	userService := user.NewUserService(repo, validator, sanitizer, bus)
 
 	return &Application{
 		CartService:     cartService,
@@ -54,11 +61,13 @@ func NewApplication(
 			Shipping: shippingService,
 			Files:    privateFiles,
 			Users:    userService,
+			Events:   bus,
 		}),
 		ProductService:  productService,
 		SettingsService: settingsService,
 		ShippingService: shippingService,
 		SupplierService: supplier.NewSupplierService(repo, validator, sanitizer),
 		UserService:     userService,
+		Events:          bus,
 	}
 }

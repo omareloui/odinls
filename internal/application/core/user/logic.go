@@ -1,10 +1,14 @@
 package user
 
 import (
+	"context"
 	"errors"
 
+	"github.com/omareloui/odinls/internal/application/core/events"
 	"github.com/omareloui/odinls/internal/errs"
 	"github.com/omareloui/odinls/internal/interfaces"
+	"github.com/omareloui/odinls/internal/logger"
+	"go.uber.org/zap"
 	"golang.org/x/crypto/bcrypt"
 )
 
@@ -14,13 +18,17 @@ type userService struct {
 	repo      UserRepository
 	validator interfaces.Validator
 	sanitizer interfaces.Sanitizer
+	events    events.Publisher
 }
 
-func NewUserService(userRepository UserRepository, validator interfaces.Validator, sanitizer interfaces.Sanitizer) UserService {
+// NewUserService builds the user service. publisher gets the user events
+// (verification and reset emails); nil drops them.
+func NewUserService(userRepository UserRepository, validator interfaces.Validator, sanitizer interfaces.Sanitizer, publisher events.Publisher) UserService {
 	return &userService{
 		repo:      userRepository,
 		validator: validator,
 		sanitizer: sanitizer,
+		events:    events.OrNop(publisher),
 	}
 }
 
@@ -85,7 +93,16 @@ func (s *userService) CreateUser(usr *User) (*User, error) {
 
 	usr.Password = string(hash)
 
-	return s.repo.CreateUser(usr)
+	created, err := s.repo.CreateUser(usr)
+	if err != nil {
+		return nil, err
+	}
+	// The account works without it: a failed email mustn't fail sign-up,
+	// and the user can ask for another link.
+	if err := s.sendVerification(created); err != nil {
+		logger.FromCtx(context.Background()).Error("sending the email verification", zap.String("user_id", created.ID), zap.Error(err))
+	}
+	return created, nil
 }
 
 func (s *userService) UpdateUserByID(actor Actor, id string, usr *User) (*User, error) {

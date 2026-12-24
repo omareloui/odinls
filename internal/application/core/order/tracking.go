@@ -230,6 +230,7 @@ func (s *orderService) CancelMyOrder(claims *jwtadapter.AccessClaims, ref, reaso
 		return nil, err
 	}
 	s.releaseHeld(updated, held)
+	s.publish(Canceled{Order: updated})
 	return updated, nil
 }
 
@@ -250,6 +251,7 @@ func (s *orderService) CancelOrder(claims *jwtadapter.AccessClaims, id, reason s
 		return nil, err
 	}
 	s.releaseHeld(updated, held)
+	s.publish(Canceled{Order: updated})
 	return updated, nil
 }
 
@@ -278,7 +280,12 @@ func (s *orderService) RecordRefund(claims *jwtadapter.AccessClaims, id string, 
 
 	ord.Refunds = append(ord.Refunds, *refund)
 	ord.Deposit.Status = DepositRefunded
-	return s.repo.UpdateOrderByID(id, ord, WithPopulatedClient)
+	updated, err := s.repo.UpdateOrderByID(id, ord, WithPopulatedClient)
+	if err != nil {
+		return nil, err
+	}
+	s.publish(RefundRecorded{Order: updated, Refund: *refund})
+	return updated, nil
 }
 
 func (s *orderService) SetMaterialsCommitted(claims *jwtadapter.AccessClaims, id string, committed bool) (*Order, error) {

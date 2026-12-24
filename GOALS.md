@@ -16,6 +16,8 @@
   (done: storefront phase 06)
 - ~~move the current routes to `/dashboard` parent directory~~ (done: storefront
   phase 02)
+- ~~email customers and staff about orders; email verification and password
+  reset~~ (done: storefront phase 08)
 
 ### Bugs
 

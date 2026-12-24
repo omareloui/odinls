@@ -11,6 +11,7 @@ import (
 	cart_mock "github.com/omareloui/odinls/internal/application/core/cart/mocks"
 	client_mock "github.com/omareloui/odinls/internal/application/core/client/mocks"
 	counter_mock "github.com/omareloui/odinls/internal/application/core/counter/mocks"
+	"github.com/omareloui/odinls/internal/application/core/events"
 	"github.com/omareloui/odinls/internal/application/core/order"
 	order_mock "github.com/omareloui/odinls/internal/application/core/order/mocks"
 	"github.com/omareloui/odinls/internal/application/core/product"
@@ -51,6 +52,7 @@ type deps struct {
 	shipping *shipping_mock.MockShippingService
 	users    *user_mock.MockUserService
 	files    *memFiles
+	events   *events.Recorder
 	svc      order.OrderService
 }
 
@@ -64,11 +66,13 @@ func newDeps(t *testing.T) *deps {
 		shipping: shipping_mock.NewMockShippingService(t),
 		users:    user_mock.NewMockUserService(t),
 		files:    newMemFiles(),
+		events:   &events.Recorder{},
 	}
 	v := formmap.NewValidator()
 	_ = v.RegisterValidation("not_blank", validators.NotBlank)
 	d.svc = order.NewOrderService(d.repo, d.prods, d.counter, v, conformadaptor.NewSanitizer(), order.StorefrontDeps{
 		Carts: d.carts, Clients: d.clients, Shipping: d.shipping, Files: d.files, Users: d.users,
+		Events: d.events,
 	})
 	return d
 }

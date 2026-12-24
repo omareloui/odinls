@@ -1,26 +1,34 @@
 package main
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"io/fs"
 	"log"
 	"net/http"
+	"os"
+	"os/signal"
 	"regexp"
 	"strings"
+	"syscall"
+	"time"
 
 	"github.com/go-playground/validator/v10"
 	"github.com/go-playground/validator/v10/non-standard/validators"
 	"github.com/joho/godotenv"
 	"github.com/omareloui/formmap"
 	"github.com/omareloui/odinls/config"
+	"github.com/omareloui/odinls/internal/adapters/email"
 	"github.com/omareloui/odinls/internal/adapters/imageproc"
 	"github.com/omareloui/odinls/internal/adapters/oauth"
 	"github.com/omareloui/odinls/internal/adapters/storage/local"
 	"github.com/omareloui/odinls/internal/api/handler"
 	"github.com/omareloui/odinls/internal/api/router"
 	application "github.com/omareloui/odinls/internal/application/core"
+	"github.com/omareloui/odinls/internal/interfaces"
 	"github.com/omareloui/odinls/internal/logger"
+	"github.com/omareloui/odinls/internal/notifications"
 	"github.com/omareloui/odinls/internal/repositories/mongo"
 	"github.com/omareloui/odinls/internal/sanitizer/conformadaptor"
 	"go.uber.org/zap"
@@ -67,6 +75,12 @@ func main() {
 	_ = validator.RegisterValidation("not_blank", validators.NotBlank)
 	_ = validator.RegisterValidation("alphanum_with_underscore", IsAlphaNumWithUnderScore)
 
+	mailer := notifications.New(newNotifier(), app.SettingsService, notifications.Config{
+		AdminEmails: config.GetAdminNotifyEmails(),
+		BaseURL:     config.GetPublicBaseURL(),
+	})
+	app.Events.Subscribe(mailer.Handle)
+
 	hcfg := handler.Config{
 		UploadMaxBytes: config.GetUploadMaxBytes(),
 		SecureCookies:  strings.HasPrefix(config.GetPublicBaseURL(), "https://"),
@@ -85,8 +99,46 @@ func main() {
 		Handler: router.New(h, uploadDir),
 	}
 
-	log.Printf("Starting to listen on http://localhost:%d\n", port)
-	log.Fatalln(srv.ListenAndServe())
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+
+	go func() {
+		log.Printf("Starting to listen on http://localhost:%d\n", port)
+		if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
+			log.Fatalln(err)
+		}
+	}()
+
+	<-ctx.Done()
+	log.Println("Shutting down")
+	shutdownCtx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	defer cancel()
+	if err := srv.Shutdown(shutdownCtx); err != nil {
+		log.Println("Shutting the server down:", err)
+	}
+	// After the server: requests in flight may still queue emails.
+	if err := mailer.Close(shutdownCtx); err != nil {
+		log.Println("Some emails weren't sent:", err)
+	}
+}
+
+// newNotifier sends email over SMTP, or only logs it when SMTP isn't
+// configured.
+func newNotifier() interfaces.Notifier {
+	cfg := config.GetSMTP()
+	if !cfg.Enabled() {
+		log.Println("Email is off, emails are only logged (set SMTP_HOST and MAIL_FROM)")
+		return email.LogNotifier{}
+	}
+	n, err := email.NewSMTP(email.SMTPConfig{
+		Host: cfg.Host, Port: cfg.Port,
+		Username: cfg.Username, Password: cfg.Password,
+		From: cfg.From,
+	})
+	if err != nil {
+		logger.Get().Fatal("Error configuring email", zap.Error(err))
+	}
+	return n
 }
 
 func IsAlphaNumWithUnderScore(fl validator.FieldLevel) bool {

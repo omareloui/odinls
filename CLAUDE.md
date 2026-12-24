@@ -96,6 +96,26 @@ Service conventions (see `core/supplier/logic.go`):
   the save. Canceled orders can't be reopened. Item progress: admins or the
   assigned craftsman (`UpdateItemProgress`); craftsman assignment is admin
   only; craftsmen see their pieces at `/dashboard/my-work`.
+- Events + email (`core/events`, `internal/notifications`): services publish
+  typed events after a successful save (`order.Placed`, `ProofUploaded`,
+  `DepositReceived`, `DepositRejected`, `StatusChanged`, `Canceled`,
+  `RefundRecorded`; `user.VerificationRequested`, `PasswordResetRequested`)
+  on `Application.Events` (a sync `events.Bus`; nil publisher → `events.Nop`).
+  `main` subscribes `notifications.Dispatcher.Handle`, which renders the
+  emails (`web/views/emails`, one inline-styled layout + plain text) right
+  away and sends them on a bounded worker pool with retry/backoff through the
+  `interfaces.Notifier` port (`adapters/email`: stdlib SMTP, or `LogNotifier`
+  when `SMTP_HOST` is empty). Sending never fails a request. Customer order
+  emails go to `Order.CustomerEmail` (so staff orders usually send none);
+  staff ones to `ADMIN_NOTIFY_EMAILS`. Test emission with `events.Recorder`.
+- Email verification / password reset (`core/user/tokens.go`): one-time
+  tokens in `user_tokens` (sha256 hash only, TTL index, bound to the email
+  they went to, 1 min cooldown, newest only). `VerifyEmail`,
+  `RequestPasswordReset` (silent for unknown emails), `CheckPasswordResetToken`
+  and `ResetPassword` (also verifies the email) are system-level: the token is
+  the authorization. Sign-up sends a verification link; routes
+  `/verify-email`, `/forgot-password`, `/reset-password`,
+  `POST /account/verify-email` (resend).
 - `settings` holds the single store-settings doc (contact, socials, site URL,
   pickup toggle, InstaPay/Vodafone Cash details),
   admin-editable at `/dashboard/settings`, cached in the service and injected
@@ -116,7 +136,7 @@ for `$lookup`-based population, etc.) rather than raw driver calls.
 
 ### Adapters
 
-`internal/adapters/`: `jwt`, `storage/local` (implements `interfaces.Storage`,
+`internal/adapters/`: `email` (`interfaces.Notifier`), `jwt`, `storage/local` (implements `interfaces.Storage`,
 files served at `/uploads/` with immutable caching — keys are content-hashed),
 `oauth` (Google sign-in, authorization code + PKCE; the handler's
 `OAuthProvider` port, nil when unconfigured), `imageproc` (implements `interfaces.ImageProcessor`: sniffs JPEG/PNG/WebP,
@@ -168,7 +188,11 @@ environment): `PORT`, `DATA_SOURCE`, `MONGO_DB_NAME`, `MONGO_DB_USER`,
 `UPLOAD_DIR` (default `./uploads`, a Docker volume), `PRIVATE_UPLOAD_DIR` (default
 `./private-uploads`, a Docker volume, never served), `UPLOAD_MAX_MB` (default 10),
 `PUBLIC_BASE_URL` and `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET` (Google sign-in is
-off unless all three are set; callback `/auth/google/callback`).
+off unless all three are set; callback `/auth/google/callback`), `SMTP_HOST`,
+`SMTP_PORT` (default 587; 465 = implicit TLS), `SMTP_USER`, `SMTP_PASSWORD`,
+`MAIL_FROM`, `ADMIN_NOTIFY_EMAILS` (comma list). Email links use the store
+settings' site URL, else `PUBLIC_BASE_URL`. The dev compose profile runs Mailpit
+(UI `http://localhost:8025`) and points SMTP at it by default.
 Parsed in `config/config.go`. Tailwind config is `config/.tailwind.config.js`;
 CSS source `web/assets/styles/main.css` → `web/public/styles/main.css`.
 

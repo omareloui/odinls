@@ -30,6 +30,13 @@ type Handler interface {
 	Logout(w http.ResponseWriter, r *http.Request) (templ.Component, error)
 	RefreshTokens(w http.ResponseWriter, r *http.Request) (templ.Component, error)
 
+	VerifyEmail(w http.ResponseWriter, r *http.Request) (templ.Component, error)
+	ResendVerification(w http.ResponseWriter, r *http.Request) (templ.Component, error)
+	GetForgotPassword(w http.ResponseWriter, r *http.Request) (templ.Component, error)
+	ForgotPassword(w http.ResponseWriter, r *http.Request) (templ.Component, error)
+	GetResetPassword(w http.ResponseWriter, r *http.Request) (templ.Component, error)
+	ResetPassword(w http.ResponseWriter, r *http.Request) (templ.Component, error)
+
 	GoogleSignIn(w http.ResponseWriter, r *http.Request) (templ.Component, error)
 	GoogleCallback(w http.ResponseWriter, r *http.Request) (templ.Component, error)
 

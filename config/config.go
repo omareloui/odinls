@@ -86,3 +86,40 @@ func GetGoogleOAuth() GoogleOAuth {
 func GetPublicBaseURL() string {
 	return getEnvironmentValueWithDefault("PUBLIC_BASE_URL", "")
 }
+
+// SMTP is the outgoing mail server. Email is only logged, not sent, when
+// Host is empty.
+type SMTP struct {
+	Host     string
+	Port     int
+	Username string
+	Password string
+	// From is the sender, e.g. "Odin Leather <hello@example.com>".
+	From string
+}
+
+func (s SMTP) Enabled() bool {
+	return s.Host != ""
+}
+
+func GetSMTP() SMTP {
+	return SMTP{
+		Host:     getEnvironmentValueWithDefault("SMTP_HOST", ""),
+		Port:     getEnvironmentIntWithDefault("SMTP_PORT", 587),
+		Username: getEnvironmentValueWithDefault("SMTP_USER", ""),
+		Password: getEnvironmentValueWithDefault("SMTP_PASSWORD", ""),
+		From:     getEnvironmentValueWithDefault("MAIL_FROM", ""),
+	}
+}
+
+// GetAdminNotifyEmails are the staff addresses that get new order, deposit
+// proof and cancellation emails (comma-separated ADMIN_NOTIFY_EMAILS).
+func GetAdminNotifyEmails() []string {
+	var out []string
+	for _, e := range strings.Split(getEnvironmentValueWithDefault("ADMIN_NOTIFY_EMAILS", ""), ",") {
+		if e = strings.TrimSpace(e); e != "" {
+			out = append(out, e)
+		}
+	}
+	return out
+}

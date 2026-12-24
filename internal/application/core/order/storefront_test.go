@@ -183,6 +183,8 @@ func TestPlaceStorefrontOrder(t *testing.T) {
 		assert.Equal(t, 300.0, ord.Deposit.Amount) // 50% of the 600 line
 		assert.Equal(t, order.DepositAwaiting, ord.Deposit.Status)
 		assert.Equal(t, 550.0, ord.BalanceDue())
+
+		assert.Equal(t, []string{"order.placed"}, eventNames(d.events.Events()))
 	})
 
 	t.Run("pickup is free and has no address", func(t *testing.T) {
@@ -210,6 +212,7 @@ func TestPlaceStorefrontOrder(t *testing.T) {
 		ord, err := d.svc.PlaceStorefrontOrder(customerClaims, deliveryInput())
 		require.NoError(t, err)
 		assert.Same(t, placed, ord)
+		assert.Empty(t, d.events.Events(), "placed once, announced once")
 	})
 
 	t.Run("empty cart", func(t *testing.T) {
