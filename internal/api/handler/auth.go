@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"errors"
 	"net/http"
 	"net/url"
 	"strings"
@@ -97,12 +98,27 @@ func (h *handler) Register(w http.ResponseWriter, r *http.Request) (templ.Compon
 }
 
 func (h *handler) RefreshTokens(w http.ResponseWriter, r *http.Request) (templ.Component, error) {
+	next := safeNext(r.URL.Query().Get("next"))
+
+	// A stale session (bad or expired refresh token, or one for a user that
+	// no longer exists, e.g. an id from before the SQLite switch) signs out
+	// and carries on anonymously, instead of erroring and bouncing back here
+	// on every request.
+	endSession := func() (templ.Component, error) {
+		unsetCookie(w, middleware.AccessClaimsCookieName)
+		unsetCookie(w, middleware.RefreshClaimsCookieName)
+		return responder.Redirect(w, responder.WithPath(next))
+	}
+
 	claims := getRefreshClaims(r.Context())
 	if claims == nil {
-		return responder.Unauthorized(responder.WithMessage("Invalid refresh token"))
+		return endSession()
 	}
 
 	usr, err := h.app.UserService.GetUserByID(r.Context(), claims.ID)
+	if errors.Is(err, errs.ErrInvalidID) || errors.Is(err, errs.ErrDocumentNotFound) {
+		return endSession()
+	}
 	if err != nil {
 		return responder.Error(err)
 	}
@@ -115,7 +131,6 @@ func (h *handler) RefreshTokens(w http.ResponseWriter, r *http.Request) (templ.C
 	http.SetCookie(w, cookiesPair.Refresh)
 	http.SetCookie(w, cookiesPair.Access)
 
-	next := safeNext(r.URL.Query().Get("next"))
 	return responder.Redirect(w, responder.WithPath(next))
 }
 
