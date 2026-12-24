@@ -5,6 +5,8 @@
 package counter_mock
 
 import (
+	"context"
+
 	mock "github.com/stretchr/testify/mock"
 )
 
@@ -45,8 +47,8 @@ func (_m *MockCounterRepository) EXPECT() *MockCounterRepository_Expecter {
 }
 
 // AddOneToOrder provides a mock function for the type MockCounterRepository
-func (_mock *MockCounterRepository) AddOneToOrder() (uint, error) {
-	ret := _mock.Called()
+func (_mock *MockCounterRepository) AddOneToOrder(ctx context.Context) (uint, error) {
+	ret := _mock.Called(ctx)
 
 	if len(ret) == 0 {
 		panic("no return value specified for AddOneToOrder")
@@ -54,16 +56,16 @@ func (_mock *MockCounterRepository) AddOneToOrder() (uint, error) {
 
 	var r0 uint
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func() (uint, error)); ok {
-		return returnFunc()
+	if returnFunc, ok := ret.Get(0).(func(context.Context) (uint, error)); ok {
+		return returnFunc(ctx)
 	}
-	if returnFunc, ok := ret.Get(0).(func() uint); ok {
-		r0 = returnFunc()
+	if returnFunc, ok := ret.Get(0).(func(context.Context) uint); ok {
+		r0 = returnFunc(ctx)
 	} else {
 		r0 = ret.Get(0).(uint)
 	}
-	if returnFunc, ok := ret.Get(1).(func() error); ok {
-		r1 = returnFunc()
+	if returnFunc, ok := ret.Get(1).(func(context.Context) error); ok {
+		r1 = returnFunc(ctx)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -76,13 +78,20 @@ type MockCounterRepository_AddOneToOrder_Call struct {
 }
 
 // AddOneToOrder is a helper method to define mock.On call
-func (_e *MockCounterRepository_Expecter) AddOneToOrder() *MockCounterRepository_AddOneToOrder_Call {
-	return &MockCounterRepository_AddOneToOrder_Call{Call: _e.mock.On("AddOneToOrder")}
+//   - ctx context.Context
+func (_e *MockCounterRepository_Expecter) AddOneToOrder(ctx any) *MockCounterRepository_AddOneToOrder_Call {
+	return &MockCounterRepository_AddOneToOrder_Call{Call: _e.mock.On("AddOneToOrder", ctx)}
 }
 
-func (_c *MockCounterRepository_AddOneToOrder_Call) Run(run func()) *MockCounterRepository_AddOneToOrder_Call {
+func (_c *MockCounterRepository_AddOneToOrder_Call) Run(run func(ctx context.Context)) *MockCounterRepository_AddOneToOrder_Call {
 	_c.Call.Run(func(args mock.Arguments) {
-		run()
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		run(
+			arg0,
+		)
 	})
 	return _c
 }
@@ -92,14 +101,14 @@ func (_c *MockCounterRepository_AddOneToOrder_Call) Return(v uint, err error) *M
 	return _c
 }
 
-func (_c *MockCounterRepository_AddOneToOrder_Call) RunAndReturn(run func() (uint, error)) *MockCounterRepository_AddOneToOrder_Call {
+func (_c *MockCounterRepository_AddOneToOrder_Call) RunAndReturn(run func(ctx context.Context) (uint, error)) *MockCounterRepository_AddOneToOrder_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // AddOneToProduct provides a mock function for the type MockCounterRepository
-func (_mock *MockCounterRepository) AddOneToProduct(category string) (uint8, error) {
-	ret := _mock.Called(category)
+func (_mock *MockCounterRepository) AddOneToProduct(ctx context.Context, category string) (uint8, error) {
+	ret := _mock.Called(ctx, category)
 
 	if len(ret) == 0 {
 		panic("no return value specified for AddOneToProduct")
@@ -107,16 +116,16 @@ func (_mock *MockCounterRepository) AddOneToProduct(category string) (uint8, err
 
 	var r0 uint8
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(string) (uint8, error)); ok {
-		return returnFunc(category)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string) (uint8, error)); ok {
+		return returnFunc(ctx, category)
 	}
-	if returnFunc, ok := ret.Get(0).(func(string) uint8); ok {
-		r0 = returnFunc(category)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string) uint8); ok {
+		r0 = returnFunc(ctx, category)
 	} else {
 		r0 = ret.Get(0).(uint8)
 	}
-	if returnFunc, ok := ret.Get(1).(func(string) error); ok {
-		r1 = returnFunc(category)
+	if returnFunc, ok := ret.Get(1).(func(context.Context, string) error); ok {
+		r1 = returnFunc(ctx, category)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -129,19 +138,25 @@ type MockCounterRepository_AddOneToProduct_Call struct {
 }
 
 // AddOneToProduct is a helper method to define mock.On call
+//   - ctx context.Context
 //   - category string
-func (_e *MockCounterRepository_Expecter) AddOneToProduct(category any) *MockCounterRepository_AddOneToProduct_Call {
-	return &MockCounterRepository_AddOneToProduct_Call{Call: _e.mock.On("AddOneToProduct", category)}
+func (_e *MockCounterRepository_Expecter) AddOneToProduct(ctx any, category any) *MockCounterRepository_AddOneToProduct_Call {
+	return &MockCounterRepository_AddOneToProduct_Call{Call: _e.mock.On("AddOneToProduct", ctx, category)}
 }
 
-func (_c *MockCounterRepository_AddOneToProduct_Call) Run(run func(category string)) *MockCounterRepository_AddOneToProduct_Call {
+func (_c *MockCounterRepository_AddOneToProduct_Call) Run(run func(ctx context.Context, category string)) *MockCounterRepository_AddOneToProduct_Call {
 	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 string
+		var arg0 context.Context
 		if args[0] != nil {
-			arg0 = args[0].(string)
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 string
+		if args[1] != nil {
+			arg1 = args[1].(string)
 		}
 		run(
 			arg0,
+			arg1,
 		)
 	})
 	return _c
@@ -152,7 +167,7 @@ func (_c *MockCounterRepository_AddOneToProduct_Call) Return(v uint8, err error)
 	return _c
 }
 
-func (_c *MockCounterRepository_AddOneToProduct_Call) RunAndReturn(run func(category string) (uint8, error)) *MockCounterRepository_AddOneToProduct_Call {
+func (_c *MockCounterRepository_AddOneToProduct_Call) RunAndReturn(run func(ctx context.Context, category string) (uint8, error)) *MockCounterRepository_AddOneToProduct_Call {
 	_c.Call.Return(run)
 	return _c
 }

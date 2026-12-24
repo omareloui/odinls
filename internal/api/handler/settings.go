@@ -19,7 +19,7 @@ func (h *handler) GetSettings(w http.ResponseWriter, r *http.Request) (templ.Com
 		return responder.Forbidden()
 	}
 
-	st, err := h.app.SettingsService.GetStoreSettings(claims)
+	st, err := h.app.SettingsService.GetStoreSettings(r.Context(), claims)
 	if err != nil {
 		return responder.Error(err)
 	}
@@ -37,7 +37,7 @@ func (h *handler) EditSettings(w http.ResponseWriter, r *http.Request) (templ.Co
 		return responder.BadRequest()
 	}
 
-	saved, err := h.app.SettingsService.UpdateStoreSettings(claims, st)
+	saved, err := h.app.SettingsService.UpdateStoreSettings(r.Context(), claims, st)
 	if err != nil {
 		fd := new(views.SettingsFormData)
 		h.fm.MapToForm(st, err, fd)
@@ -52,7 +52,7 @@ func (h *handler) EditSettings(w http.ResponseWriter, r *http.Request) (templ.Co
 func (h *handler) StoreContext(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		var st settings.StoreSettings
-		if s, err := h.app.SettingsService.GetStoreSettings(nil); err != nil {
+		if s, err := h.app.SettingsService.GetStoreSettings(r.Context(), nil); err != nil {
 			logger.FromCtx(r.Context()).Error("loading the store settings", zap.Error(err))
 		} else {
 			st = *s

@@ -59,7 +59,7 @@ func (f *fakeNotifier) Calls() int {
 
 func storeSettings(t *testing.T, s *settings.StoreSettings) *settings_mock.MockSettingsService {
 	m := settings_mock.NewMockSettingsService(t)
-	m.EXPECT().GetStoreSettings(mock.Anything).Return(s, nil).Maybe()
+	m.EXPECT().GetStoreSettings(mock.Anything, mock.Anything).Return(s, nil).Maybe()
 	return m
 }
 

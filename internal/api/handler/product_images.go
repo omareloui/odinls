@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"net/http"
@@ -20,7 +21,7 @@ const maxImagesPerUpload = 10
 
 func (h *handler) GetProductImages(w http.ResponseWriter, r *http.Request) (templ.Component, error) {
 	claims := getClaims(r.Context())
-	prod, err := h.app.ProductService.GetProductByID(claims, r.PathValue("id"))
+	prod, err := h.app.ProductService.GetProductByID(r.Context(), claims, r.PathValue("id"))
 	if err != nil {
 		return responder.Error(err)
 	}
@@ -38,7 +39,7 @@ func (h *handler) AddProductImage(w http.ResponseWriter, r *http.Request) (templ
 	if err := r.ParseMultipartForm(32 << 20); err != nil {
 		var tooLarge *http.MaxBytesError
 		if errors.As(err, &tooLarge) {
-			return h.productImagesResponse(claims, id, errs.ErrFileTooLarge)
+			return h.productImagesResponse(ctx, claims, id, errs.ErrFileTooLarge)
 		}
 		return responder.BadRequest()
 	}
@@ -46,31 +47,31 @@ func (h *handler) AddProductImage(w http.ResponseWriter, r *http.Request) (templ
 
 	files := r.MultipartForm.File["images"]
 	if len(files) == 0 {
-		return h.productImagesResponse(claims, id, fmt.Errorf("%w: no file selected", errs.ErrInvalidImage))
+		return h.productImagesResponse(ctx, claims, id, fmt.Errorf("%w: no file selected", errs.ErrInvalidImage))
 	}
 	if len(files) > maxImagesPerUpload {
-		return h.productImagesResponse(claims, id, fmt.Errorf("%w: too many files", errs.ErrInvalidImage))
+		return h.productImagesResponse(ctx, claims, id, fmt.Errorf("%w: too many files", errs.ErrInvalidImage))
 	}
 	alt := r.MultipartForm.Value["alt"]
 
 	// Stops at the first failure; the files before it stay uploaded.
 	for _, fh := range files {
 		if fh.Size > max {
-			return h.productImagesResponse(claims, id, errs.ErrFileTooLarge)
+			return h.productImagesResponse(ctx, claims, id, errs.ErrFileTooLarge)
 		}
 		f, err := fh.Open()
 		if err != nil {
 			return responder.Error(err)
 		}
-		_, err = h.app.ProductService.AddProductImage(claims, id, f, firstOrEmpty(alt))
+		_, err = h.app.ProductService.AddProductImage(ctx, claims, id, f, firstOrEmpty(alt))
 		f.Close()
 		if err != nil {
 			l.Warn("adding a product image", zap.String("product", id), zap.String("file", fh.Filename), zap.Error(err))
-			return h.productImagesResponse(claims, id, err)
+			return h.productImagesResponse(ctx, claims, id, err)
 		}
 	}
 
-	return h.productImagesResponse(claims, id, nil)
+	return h.productImagesResponse(ctx, claims, id, nil)
 }
 
 func (h *handler) UpdateProductImage(w http.ResponseWriter, r *http.Request) (templ.Component, error) {
@@ -81,8 +82,8 @@ func (h *handler) UpdateProductImage(w http.ResponseWriter, r *http.Request) (te
 		return responder.BadRequest()
 	}
 
-	_, err := h.app.ProductService.UpdateProductImage(claims, id, r.PathValue("imageID"), r.PostForm.Get("alt"), r.PostForm["variant"])
-	return h.productImagesResponse(claims, id, err)
+	_, err := h.app.ProductService.UpdateProductImage(r.Context(), claims, id, r.PathValue("imageID"), r.PostForm.Get("alt"), r.PostForm["variant"])
+	return h.productImagesResponse(r.Context(), claims, id, err)
 }
 
 func (h *handler) ReorderProductImages(w http.ResponseWriter, r *http.Request) (templ.Component, error) {
@@ -93,31 +94,31 @@ func (h *handler) ReorderProductImages(w http.ResponseWriter, r *http.Request) (
 		return responder.BadRequest()
 	}
 
-	_, err := h.app.ProductService.ReorderProductImages(claims, id, r.PostForm["image"])
+	_, err := h.app.ProductService.ReorderProductImages(r.Context(), claims, id, r.PostForm["image"])
 	if errors.Is(err, errs.ErrInvalidID) {
 		// The page is out of date (e.g. edited in another tab): re-render it
 		// with the stored order.
-		return h.productImagesResponse(claims, id, nil)
+		return h.productImagesResponse(r.Context(), claims, id, nil)
 	}
-	return h.productImagesResponse(claims, id, err)
+	return h.productImagesResponse(r.Context(), claims, id, err)
 }
 
 func (h *handler) DeleteProductImage(w http.ResponseWriter, r *http.Request) (templ.Component, error) {
 	claims := getClaims(r.Context())
 	id := r.PathValue("id")
 
-	_, err := h.app.ProductService.DeleteProductImage(claims, id, r.PathValue("imageID"))
-	return h.productImagesResponse(claims, id, err)
+	_, err := h.app.ProductService.DeleteProductImage(r.Context(), claims, id, r.PathValue("imageID"))
+	return h.productImagesResponse(r.Context(), claims, id, err)
 }
 
 // productImagesResponse re-renders the product's image manager, showing
 // actionErr's message when it's a user-facing image error.
-func (h *handler) productImagesResponse(claims *jwtadapter.AccessClaims, id string, actionErr error) (templ.Component, error) {
+func (h *handler) productImagesResponse(ctx context.Context, claims *jwtadapter.AccessClaims, id string, actionErr error) (templ.Component, error) {
 	if actionErr != nil && !product.IsImageError(actionErr) {
 		return responder.Error(actionErr)
 	}
 
-	prod, err := h.app.ProductService.GetProductByID(claims, id)
+	prod, err := h.app.ProductService.GetProductByID(ctx, claims, id)
 	if err != nil {
 		return responder.Error(err)
 	}

@@ -1,6 +1,7 @@
 package product
 
 import (
+	"context"
 	"slices"
 
 	"github.com/omareloui/formmap"
@@ -76,28 +77,28 @@ func canWrite(claims *jwtadapter.AccessClaims) bool {
 	return claims != nil && (claims.Role.IsAdmin() || claims.IsCraftsman())
 }
 
-func (s *productService) GetProducts(claims *jwtadapter.AccessClaims, options ...RetrieveOptsFunc) ([]Product, error) {
+func (s *productService) GetProducts(ctx context.Context, claims *jwtadapter.AccessClaims, options ...RetrieveOptsFunc) ([]Product, error) {
 	if !canRead(claims) {
 		return nil, errs.ErrForbidden
 	}
-	return s.repo.GetProducts(options...)
+	return s.repo.GetProducts(ctx, options...)
 }
 
-func (s *productService) GetProductByID(claims *jwtadapter.AccessClaims, id string, options ...RetrieveOptsFunc) (*Product, error) {
+func (s *productService) GetProductByID(ctx context.Context, claims *jwtadapter.AccessClaims, id string, options ...RetrieveOptsFunc) (*Product, error) {
 	if !canRead(claims) {
 		return nil, errs.ErrForbidden
 	}
-	return s.repo.GetProductByID(id, options...)
+	return s.repo.GetProductByID(ctx, id, options...)
 }
 
-func (s *productService) GetProductByVariantID(claims *jwtadapter.AccessClaims, id string, options ...RetrieveOptsFunc) (*Product, error) {
+func (s *productService) GetProductByVariantID(ctx context.Context, claims *jwtadapter.AccessClaims, id string, options ...RetrieveOptsFunc) (*Product, error) {
 	if !canRead(claims) {
 		return nil, errs.ErrForbidden
 	}
-	return s.repo.GetProductByVariantID(id, options...)
+	return s.repo.GetProductByVariantID(ctx, id, options...)
 }
 
-func (s *productService) CreateProduct(claims *jwtadapter.AccessClaims, prod *Product, options ...RetrieveOptsFunc) (*Product, error) {
+func (s *productService) CreateProduct(ctx context.Context, claims *jwtadapter.AccessClaims, prod *Product, options ...RetrieveOptsFunc) (*Product, error) {
 	if !canWrite(claims) {
 		return nil, errs.ErrForbidden
 	}
@@ -113,12 +114,12 @@ func (s *productService) CreateProduct(claims *jwtadapter.AccessClaims, prod *Pr
 		return nil, err
 	}
 
-	prod.Slug, err = uniqueSlug(prod.Slug, func(c string) (bool, error) { return s.repo.SlugTaken(c, "") })
+	prod.Slug, err = uniqueSlug(prod.Slug, func(c string) (bool, error) { return s.repo.SlugTaken(ctx, c, "") })
 	if err != nil {
 		return nil, err
 	}
 
-	num, err := s.counterService.AddOneToProduct(claims, prod.Category.Code())
+	num, err := s.counterService.AddOneToProduct(ctx, claims, prod.Category.Code())
 	if err != nil {
 		return nil, err
 	}
@@ -129,10 +130,10 @@ func (s *productService) CreateProduct(claims *jwtadapter.AccessClaims, prod *Pr
 
 	fillVariantsDefaults(prod)
 
-	return s.repo.CreateProduct(prod, options...)
+	return s.repo.CreateProduct(ctx, prod, options...)
 }
 
-func (s *productService) UpdateProductByID(claims *jwtadapter.AccessClaims, id string, uprod *Product, options ...RetrieveOptsFunc) (*Product, error) {
+func (s *productService) UpdateProductByID(ctx context.Context, claims *jwtadapter.AccessClaims, id string, uprod *Product, options ...RetrieveOptsFunc) (*Product, error) {
 	if !canWrite(claims) {
 		return nil, errs.ErrForbidden
 	}
@@ -142,7 +143,7 @@ func (s *productService) UpdateProductByID(claims *jwtadapter.AccessClaims, id s
 		return nil, errs.ErrSanitizer
 	}
 
-	prod, err := s.repo.GetProductByID(id)
+	prod, err := s.repo.GetProductByID(ctx, id)
 	if err != nil {
 		return nil, err
 	}
@@ -159,7 +160,7 @@ func (s *productService) UpdateProductByID(claims *jwtadapter.AccessClaims, id s
 	}
 
 	if uprod.Slug != prod.Slug {
-		uprod.Slug, err = uniqueSlug(uprod.Slug, func(c string) (bool, error) { return s.repo.SlugTaken(c, id) })
+		uprod.Slug, err = uniqueSlug(uprod.Slug, func(c string) (bool, error) { return s.repo.SlugTaken(ctx, c, id) })
 		if err != nil {
 			return nil, err
 		}
@@ -167,7 +168,7 @@ func (s *productService) UpdateProductByID(claims *jwtadapter.AccessClaims, id s
 	uprod.SlugHistory = nextSlugHistory(prod.SlugHistory, prod.Slug, uprod.Slug)
 
 	if prod.Category != uprod.Category {
-		newnum, err := s.counterService.AddOneToProduct(claims, uprod.Category.Code())
+		newnum, err := s.counterService.AddOneToProduct(ctx, claims, uprod.Category.Code())
 		if err != nil {
 			return nil, err
 		}
@@ -199,7 +200,7 @@ func (s *productService) UpdateProductByID(claims *jwtadapter.AccessClaims, id s
 		}
 	}
 
-	return s.repo.UpdateProductByID(id, uprod, options...)
+	return s.repo.UpdateProductByID(ctx, id, uprod, options...)
 }
 
 // validate normalizes the product's personalization fields and validates

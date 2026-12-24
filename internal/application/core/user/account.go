@@ -1,6 +1,7 @@
 package user
 
 import (
+	"context"
 	"crypto/rand"
 	"errors"
 	"fmt"
@@ -25,12 +26,12 @@ var (
 	ErrWrongPassword = errors.New("wrong password")
 )
 
-func (s *userService) SignInWithOAuth(id *OAuthIdentity) (*User, error) {
+func (s *userService) SignInWithOAuth(ctx context.Context, id *OAuthIdentity) (*User, error) {
 	if id == nil || id.Provider == "" || id.Subject == "" {
 		return nil, errs.ErrForbidden
 	}
 
-	usr, err := s.repo.GetUserByOAuth(id.Provider, id.Subject)
+	usr, err := s.repo.GetUserByOAuth(ctx, id.Provider, id.Subject)
 	if err == nil {
 		return usr, nil
 	}
@@ -43,7 +44,7 @@ func (s *userService) SignInWithOAuth(id *OAuthIdentity) (*User, error) {
 		return nil, ErrOAuthEmailUnverified
 	}
 
-	existing, err := s.repo.GetUserByEmailOrUsername(email)
+	existing, err := s.repo.GetUserByEmailOrUsername(ctx, email)
 	switch {
 	case err == nil:
 		if existing.Email != email || !existing.EmailVerified {
@@ -53,17 +54,17 @@ func (s *userService) SignInWithOAuth(id *OAuthIdentity) (*User, error) {
 			// Already linked to another identity (e.g. another provider).
 			return nil, ErrOAuthEmailTaken
 		}
-		return s.repo.LinkUserOAuth(existing.ID, id.Provider, id.Subject, id.Picture)
+		return s.repo.LinkUserOAuth(ctx, existing.ID, id.Provider, id.Subject, id.Picture)
 	case !errors.Is(err, errs.ErrDocumentNotFound):
 		return nil, err
 	}
 
-	return s.createOAuthUser(id, email)
+	return s.createOAuthUser(ctx, id, email)
 }
 
 // createOAuthUser creates a customer for a provider identity. It has no
 // password until the user sets one.
-func (s *userService) createOAuthUser(id *OAuthIdentity, email string) (*User, error) {
+func (s *userService) createOAuthUser(ctx context.Context, id *OAuthIdentity, email string) (*User, error) {
 	base := usernameFromEmail(email)
 	name := id.Name
 	if strings.TrimSpace(name.First) == "" {
@@ -103,7 +104,7 @@ func (s *userService) createOAuthUser(id *OAuthIdentity, email string) (*User, e
 			usr.Picture = ""
 		}
 
-		created, err := s.repo.CreateUser(usr)
+		created, err := s.repo.CreateUser(ctx, usr)
 		if errors.Is(err, errs.ErrDocumentAlreadyExists) {
 			continue // the username is taken
 		}
@@ -140,7 +141,7 @@ func randomDigits(n int) string {
 	return b.String()
 }
 
-func (s *userService) UpdateProfile(actor Actor, id string, p *ProfileUpdate) (*User, error) {
+func (s *userService) UpdateProfile(ctx context.Context, actor Actor, id string, p *ProfileUpdate) (*User, error) {
 	if actor == nil || actor.ActorID() != id {
 		return nil, errs.ErrForbidden
 	}
@@ -150,15 +151,15 @@ func (s *userService) UpdateProfile(actor Actor, id string, p *ProfileUpdate) (*
 	if err := s.validator.Validate(p); err != nil {
 		return nil, err
 	}
-	return s.repo.UpdateUserProfile(id, p.Name, p.Phone)
+	return s.repo.UpdateUserProfile(ctx, id, p.Name, p.Phone)
 }
 
-func (s *userService) ChangePassword(actor Actor, id string, c *PasswordChange) (*User, error) {
+func (s *userService) ChangePassword(ctx context.Context, actor Actor, id string, c *PasswordChange) (*User, error) {
 	if actor == nil || actor.ActorID() != id {
 		return nil, errs.ErrForbidden
 	}
 
-	curr, err := s.repo.GetUser(id)
+	curr, err := s.repo.GetUser(ctx, id)
 	if err != nil {
 		return nil, err
 	}
@@ -176,5 +177,5 @@ func (s *userService) ChangePassword(actor Actor, id string, c *PasswordChange) 
 	if err != nil {
 		return nil, err
 	}
-	return s.repo.SetUserPassword(id, string(hash))
+	return s.repo.SetUserPassword(ctx, id, string(hash))
 }

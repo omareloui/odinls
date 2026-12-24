@@ -1,6 +1,7 @@
 package product_test
 
 import (
+	"context"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -27,9 +28,9 @@ func TestResolveLines(t *testing.T) {
 	unpublished.Published = false
 	unpublished.Variants = []product.Variant{{ID: "665dbe5ac352610c7e73fb20", Name: "Grey", Suffix: "gry", Price: 99}}
 
-	d.repo.EXPECT().GetProductsByVariantIDs(mock.Anything).Return([]product.Product{*p, *stocked, *unpublished}, nil)
+	d.repo.EXPECT().GetProductsByVariantIDs(mock.Anything, mock.Anything).Return([]product.Product{*p, *stocked, *unpublished}, nil)
 
-	lines, err := d.svc.ResolveLines(nil, []product.LineRequest{
+	lines, err := d.svc.ResolveLines(t.Context(), nil, []product.LineRequest{
 		{VariantID: variantA, Quantity: 2},
 		{VariantID: variantB, Quantity: 1},
 		{VariantID: "665dbe5ac352610c7e73fb10", Quantity: 3},
@@ -64,7 +65,7 @@ type stockRepo struct {
 	stock map[string]int
 }
 
-func (s *stockRepo) dec(id string, qty int) error {
+func (s *stockRepo) dec(_ context.Context, id string, qty int) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.stock[id] < qty {
@@ -74,7 +75,7 @@ func (s *stockRepo) dec(id string, qty int) error {
 	return nil
 }
 
-func (s *stockRepo) inc(id string, qty int) error {
+func (s *stockRepo) inc(_ context.Context, id string, qty int) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.stock[id] += qty
@@ -84,7 +85,7 @@ func (s *stockRepo) inc(id string, qty int) error {
 func TestReserveStockLastUnitRace(t *testing.T) {
 	d := newDeps(t)
 	st := &stockRepo{stock: map[string]int{variantA: 1}}
-	d.repo.EXPECT().DecrementVariantStock(mock.Anything, mock.Anything).RunAndReturn(st.dec)
+	d.repo.EXPECT().DecrementVariantStock(mock.Anything, mock.Anything, mock.Anything).RunAndReturn(st.dec)
 
 	line := product.CheckoutLine{VariantID: variantA, Quantity: 1, StockMode: product.InStock}
 
@@ -93,7 +94,7 @@ func TestReserveStockLastUnitRace(t *testing.T) {
 	var wg sync.WaitGroup
 	for range buyers {
 		wg.Go(func() {
-			err := d.svc.ReserveStock([]product.CheckoutLine{line})
+			err := d.svc.ReserveStock(t.Context(), []product.CheckoutLine{line})
 			if err == nil {
 				ok.Add(1)
 				return
@@ -112,10 +113,10 @@ func TestReserveStockLastUnitRace(t *testing.T) {
 func TestReserveStockIsAllOrNothing(t *testing.T) {
 	d := newDeps(t)
 	st := &stockRepo{stock: map[string]int{variantA: 5, variantB: 0}}
-	d.repo.EXPECT().DecrementVariantStock(mock.Anything, mock.Anything).RunAndReturn(st.dec)
-	d.repo.EXPECT().IncrementVariantStock(mock.Anything, mock.Anything).RunAndReturn(st.inc)
+	d.repo.EXPECT().DecrementVariantStock(mock.Anything, mock.Anything, mock.Anything).RunAndReturn(st.dec)
+	d.repo.EXPECT().IncrementVariantStock(mock.Anything, mock.Anything, mock.Anything).RunAndReturn(st.inc)
 
-	err := d.svc.ReserveStock([]product.CheckoutLine{
+	err := d.svc.ReserveStock(t.Context(), []product.CheckoutLine{
 		{VariantID: variantA, Quantity: 2, StockMode: product.InStock},
 		{VariantID: "made-to-order", Quantity: 9, StockMode: product.MadeToOrder},
 		{VariantID: variantB, Quantity: 1, StockMode: product.InStock},

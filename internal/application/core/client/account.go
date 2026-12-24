@@ -1,6 +1,7 @@
 package client
 
 import (
+	"context"
 	"crypto/rand"
 	"encoding/hex"
 	"errors"
@@ -19,12 +20,12 @@ const MaxAddresses = 20
 
 var ErrTooManyAddresses = errors.New("too many addresses")
 
-func (s *clientService) EnsureClientForUser(usr *user.User) (*Client, error) {
+func (s *clientService) EnsureClientForUser(ctx context.Context, usr *user.User) (*Client, error) {
 	if usr == nil || usr.ID == "" {
 		return nil, errs.ErrForbidden
 	}
 
-	cli, err := s.repo.GetClientByUserID(usr.ID)
+	cli, err := s.repo.GetClientByUserID(ctx, usr.ID)
 	if err == nil {
 		return cli, nil
 	}
@@ -34,9 +35,9 @@ func (s *clientService) EnsureClientForUser(usr *user.User) (*Client, error) {
 
 	// Only a verified email proves the user is the person staff recorded.
 	if usr.EmailVerified && usr.Email != "" {
-		cli, err := s.repo.GetUnlinkedClientByEmail(strings.ToLower(usr.Email))
+		cli, err := s.repo.GetUnlinkedClientByEmail(ctx, strings.ToLower(usr.Email))
 		if err == nil {
-			return s.repo.LinkClientToUser(cli.ID, usr.ID)
+			return s.repo.LinkClientToUser(ctx, cli.ID, usr.ID)
 		}
 		if !errors.Is(err, errs.ErrDocumentNotFound) {
 			return nil, err
@@ -61,7 +62,7 @@ func (s *clientService) EnsureClientForUser(usr *user.User) (*Client, error) {
 		if verr := s.validator.Validate(cli); verr != nil {
 			continue
 		}
-		created, err := s.repo.CreateClient(cli)
+		created, err := s.repo.CreateClient(ctx, cli)
 		if errors.Is(err, errs.ErrDocumentAlreadyExists) {
 			continue
 		}
@@ -70,8 +71,8 @@ func (s *clientService) EnsureClientForUser(usr *user.User) (*Client, error) {
 	return nil, errs.ErrDocumentAlreadyExists
 }
 
-func (s *clientService) SyncClientName(usr *user.User) (*Client, error) {
-	cli, err := s.EnsureClientForUser(usr)
+func (s *clientService) SyncClientName(ctx context.Context, usr *user.User) (*Client, error) {
+	cli, err := s.EnsureClientForUser(ctx, usr)
 	if err != nil {
 		return nil, err
 	}
@@ -87,7 +88,7 @@ func (s *clientService) SyncClientName(usr *user.User) (*Client, error) {
 		if s.validator.Validate(probe) != nil {
 			continue
 		}
-		updated, err := s.repo.UpdateClientName(cli.ID, probe.Name)
+		updated, err := s.repo.UpdateClientName(ctx, cli.ID, probe.Name)
 		if errors.Is(err, errs.ErrDocumentAlreadyExists) {
 			continue
 		}
@@ -114,8 +115,8 @@ func clientNamesFor(usr *user.User) []string {
 	return names
 }
 
-func (s *clientService) AddAddress(claims *jwtadapter.AccessClaims, clientID string, addr *Address) (*Client, error) {
-	cli, err := s.ownedClient(claims, clientID)
+func (s *clientService) AddAddress(ctx context.Context, claims *jwtadapter.AccessClaims, clientID string, addr *Address) (*Client, error) {
+	cli, err := s.ownedClient(ctx, claims, clientID)
 	if err != nil {
 		return nil, err
 	}
@@ -128,11 +129,11 @@ func (s *clientService) AddAddress(claims *jwtadapter.AccessClaims, clientID str
 
 	addr.ID = newAddressID()
 	addrs := append(slices.Clone(cli.Addresses), *addr)
-	return s.repo.SetClientAddresses(cli.ID, withDefault(addrs, addr.ID, addr.IsDefault))
+	return s.repo.SetClientAddresses(ctx, cli.ID, withDefault(addrs, addr.ID, addr.IsDefault))
 }
 
-func (s *clientService) UpdateAddress(claims *jwtadapter.AccessClaims, clientID, addressID string, addr *Address) (*Client, error) {
-	cli, err := s.ownedClient(claims, clientID)
+func (s *clientService) UpdateAddress(ctx context.Context, claims *jwtadapter.AccessClaims, clientID, addressID string, addr *Address) (*Client, error) {
+	cli, err := s.ownedClient(ctx, claims, clientID)
 	if err != nil {
 		return nil, err
 	}
@@ -147,11 +148,11 @@ func (s *clientService) UpdateAddress(claims *jwtadapter.AccessClaims, clientID,
 	addr.ID = addressID
 	addrs := slices.Clone(cli.Addresses)
 	addrs[idx] = *addr
-	return s.repo.SetClientAddresses(cli.ID, withDefault(addrs, addressID, addr.IsDefault))
+	return s.repo.SetClientAddresses(ctx, cli.ID, withDefault(addrs, addressID, addr.IsDefault))
 }
 
-func (s *clientService) DeleteAddress(claims *jwtadapter.AccessClaims, clientID, addressID string) (*Client, error) {
-	cli, err := s.ownedClient(claims, clientID)
+func (s *clientService) DeleteAddress(ctx context.Context, claims *jwtadapter.AccessClaims, clientID, addressID string) (*Client, error) {
+	cli, err := s.ownedClient(ctx, claims, clientID)
 	if err != nil {
 		return nil, err
 	}
@@ -159,27 +160,27 @@ func (s *clientService) DeleteAddress(claims *jwtadapter.AccessClaims, clientID,
 	if len(addrs) == len(cli.Addresses) {
 		return nil, errs.ErrDocumentNotFound
 	}
-	return s.repo.SetClientAddresses(cli.ID, withDefault(addrs, "", false))
+	return s.repo.SetClientAddresses(ctx, cli.ID, withDefault(addrs, "", false))
 }
 
-func (s *clientService) SetDefaultAddress(claims *jwtadapter.AccessClaims, clientID, addressID string) (*Client, error) {
-	cli, err := s.ownedClient(claims, clientID)
+func (s *clientService) SetDefaultAddress(ctx context.Context, claims *jwtadapter.AccessClaims, clientID, addressID string) (*Client, error) {
+	cli, err := s.ownedClient(ctx, claims, clientID)
 	if err != nil {
 		return nil, err
 	}
 	if _, ok := cli.AddressByID(addressID); !ok {
 		return nil, errs.ErrDocumentNotFound
 	}
-	return s.repo.SetClientAddresses(cli.ID, withDefault(slices.Clone(cli.Addresses), addressID, true))
+	return s.repo.SetClientAddresses(ctx, cli.ID, withDefault(slices.Clone(cli.Addresses), addressID, true))
 }
 
 // ownedClient loads the client and checks the claims may manage it: its own
 // user, or a staff writer.
-func (s *clientService) ownedClient(claims *jwtadapter.AccessClaims, clientID string) (*Client, error) {
+func (s *clientService) ownedClient(ctx context.Context, claims *jwtadapter.AccessClaims, clientID string) (*Client, error) {
 	if claims == nil {
 		return nil, errs.ErrForbidden
 	}
-	cli, err := s.repo.GetClientByID(clientID)
+	cli, err := s.repo.GetClientByID(ctx, clientID)
 	if err != nil {
 		return nil, err
 	}

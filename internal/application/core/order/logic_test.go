@@ -1,6 +1,7 @@
 package order_test
 
 import (
+	"context"
 	"testing"
 
 	"github.com/go-playground/validator/v10/non-standard/validators"
@@ -102,7 +103,7 @@ func newInput(variantIDs ...string) *order.Order {
 }
 
 // returnArg makes a repo mock return the order it was given.
-func returnArg(ord *order.Order, _ ...order.RetrieveOptsFunc) (*order.Order, error) {
+func returnArg(_ context.Context, ord *order.Order, _ ...order.RetrieveOptsFunc) (*order.Order, error) {
 	return ord, nil
 }
 
@@ -120,7 +121,7 @@ func TestCreateOrder(t *testing.T) {
 		} {
 			t.Run(name, func(t *testing.T) {
 				d := newDeps(t)
-				_, err := d.svc.CreateOrder(claims, newInput(variantA))
+				_, err := d.svc.CreateOrder(t.Context(), claims, newInput(variantA))
 				assert.ErrorIs(t, err, errs.ErrForbidden)
 			})
 		}
@@ -131,11 +132,11 @@ func TestCreateOrder(t *testing.T) {
 	} {
 		t.Run("allowed for "+name, func(t *testing.T) {
 			d := newDeps(t)
-			d.prods.EXPECT().GetProductByVariantID(claims, variantA).Return(newProduct(), nil)
-			d.counter.EXPECT().AddOneToOrder(claims).Return(uint(55), nil)
-			d.repo.EXPECT().CreateOrder(mock.Anything).RunAndReturn(returnArg)
+			d.prods.EXPECT().GetProductByVariantID(mock.Anything, claims, variantA).Return(newProduct(), nil)
+			d.counter.EXPECT().AddOneToOrder(mock.Anything, claims).Return(uint(55), nil)
+			d.repo.EXPECT().CreateOrder(mock.Anything, mock.Anything).RunAndReturn(returnArg)
 
-			ord, err := d.svc.CreateOrder(claims, newInput(variantA))
+			ord, err := d.svc.CreateOrder(t.Context(), claims, newInput(variantA))
 			require.NoError(t, err)
 			assert.Equal(t, uint(55), ord.Number)
 		})
@@ -143,17 +144,17 @@ func TestCreateOrder(t *testing.T) {
 
 	t.Run("fills snapshot, ref, progress and issuance date", func(t *testing.T) {
 		d := newDeps(t)
-		d.prods.EXPECT().GetProductByVariantID(adminClaims, variantA).Return(newProduct(), nil)
-		d.prods.EXPECT().GetProductByVariantID(adminClaims, variantB).Return(newProduct(), nil)
-		d.counter.EXPECT().AddOneToOrder(adminClaims).Return(uint(3), nil)
-		d.repo.EXPECT().CreateOrder(mock.Anything).RunAndReturn(returnArg)
+		d.prods.EXPECT().GetProductByVariantID(mock.Anything, adminClaims, variantA).Return(newProduct(), nil)
+		d.prods.EXPECT().GetProductByVariantID(mock.Anything, adminClaims, variantB).Return(newProduct(), nil)
+		d.counter.EXPECT().AddOneToOrder(mock.Anything, adminClaims).Return(uint(3), nil)
+		d.repo.EXPECT().CreateOrder(mock.Anything, mock.Anything).RunAndReturn(returnArg)
 
 		input := newInput(variantA, variantB)
 		input.Items[0].ID = itemID // client supplied ids are ignored on create
 		input.Items[0].Snapshot.Price = 1
 
 		before := time.Now()
-		ord, err := d.svc.CreateOrder(adminClaims, input)
+		ord, err := d.svc.CreateOrder(t.Context(), adminClaims, input)
 		require.NoError(t, err)
 
 		assert.Len(t, ord.Ref, 8)
@@ -183,58 +184,58 @@ func TestCreateOrder(t *testing.T) {
 
 	t.Run("unknown variant is a validation error on the item", func(t *testing.T) {
 		d := newDeps(t)
-		d.prods.EXPECT().GetProductByVariantID(adminClaims, unknownID).Return(nil, errs.ErrDocumentNotFound)
+		d.prods.EXPECT().GetProductByVariantID(mock.Anything, adminClaims, unknownID).Return(nil, errs.ErrDocumentNotFound)
 
-		_, err := d.svc.CreateOrder(adminClaims, newInput(unknownID))
+		_, err := d.svc.CreateOrder(t.Context(), adminClaims, newInput(unknownID))
 		requireFieldErr(t, err, "Items[0].Snapshot.VariantID")
 	})
 
 	t.Run("missing variant is a validation error on the item", func(t *testing.T) {
 		d := newDeps(t)
-		_, err := d.svc.CreateOrder(adminClaims, newInput(""))
+		_, err := d.svc.CreateOrder(t.Context(), adminClaims, newInput(""))
 		requireFieldErr(t, err, "Items[0].Snapshot.VariantID")
 	})
 
 	t.Run("product service failures propagate", func(t *testing.T) {
 		d := newDeps(t)
-		d.prods.EXPECT().GetProductByVariantID(adminClaims, variantA).Return(nil, errs.ErrForbidden)
-		_, err := d.svc.CreateOrder(adminClaims, newInput(variantA))
+		d.prods.EXPECT().GetProductByVariantID(mock.Anything, adminClaims, variantA).Return(nil, errs.ErrForbidden)
+		_, err := d.svc.CreateOrder(t.Context(), adminClaims, newInput(variantA))
 		assert.ErrorIs(t, err, errs.ErrForbidden)
 	})
 
 	t.Run("validation", func(t *testing.T) {
 		t.Run("no items", func(t *testing.T) {
 			d := newDeps(t)
-			_, err := d.svc.CreateOrder(adminClaims, newInput())
+			_, err := d.svc.CreateOrder(t.Context(), adminClaims, newInput())
 			requireFieldErr(t, err, "Items")
 		})
 
 		t.Run("zero quantity", func(t *testing.T) {
 			d := newDeps(t)
-			d.prods.EXPECT().GetProductByVariantID(adminClaims, variantA).Return(newProduct(), nil)
+			d.prods.EXPECT().GetProductByVariantID(mock.Anything, adminClaims, variantA).Return(newProduct(), nil)
 			input := newInput(variantA)
 			input.Items[0].Quantity = 0
-			_, err := d.svc.CreateOrder(adminClaims, input)
+			_, err := d.svc.CreateOrder(t.Context(), adminClaims, input)
 			requireFieldErr(t, err, "Items[0].Quantity")
 		})
 
 		t.Run("invalid price addon", func(t *testing.T) {
 			d := newDeps(t)
-			d.prods.EXPECT().GetProductByVariantID(adminClaims, variantA).Return(newProduct(), nil)
+			d.prods.EXPECT().GetProductByVariantID(mock.Anything, adminClaims, variantA).Return(newProduct(), nil)
 			input := newInput(variantA)
 			input.PriceAddons = []order.PriceAddon{{Kind: order.PriceAddonKindFees, Amount: -1}}
-			_, err := d.svc.CreateOrder(adminClaims, input)
+			_, err := d.svc.CreateOrder(t.Context(), adminClaims, input)
 			requireFieldErr(t, err, "PriceAddons[0].Amount")
 		})
 
 		t.Run("past issuance date is allowed", func(t *testing.T) {
 			d := newDeps(t)
-			d.prods.EXPECT().GetProductByVariantID(adminClaims, variantA).Return(newProduct(), nil)
-			d.counter.EXPECT().AddOneToOrder(adminClaims).Return(uint(1), nil)
-			d.repo.EXPECT().CreateOrder(mock.Anything).RunAndReturn(returnArg)
+			d.prods.EXPECT().GetProductByVariantID(mock.Anything, adminClaims, variantA).Return(newProduct(), nil)
+			d.counter.EXPECT().AddOneToOrder(mock.Anything, adminClaims).Return(uint(1), nil)
+			d.repo.EXPECT().CreateOrder(mock.Anything, mock.Anything).RunAndReturn(returnArg)
 			input := newInput(variantA)
 			input.Timeline.IssuanceDate = time.Now().AddDate(0, 0, -3).Truncate(24 * time.Hour)
-			_, err := d.svc.CreateOrder(adminClaims, input)
+			_, err := d.svc.CreateOrder(t.Context(), adminClaims, input)
 			assert.NoError(t, err)
 		})
 	})
@@ -271,7 +272,7 @@ func TestUpdateOrderByID(t *testing.T) {
 		} {
 			t.Run(name, func(t *testing.T) {
 				d := newDeps(t)
-				_, err := d.svc.UpdateOrderByID(claims, orderID, newInput(variantA))
+				_, err := d.svc.UpdateOrderByID(t.Context(), claims, orderID, newInput(variantA))
 				assert.ErrorIs(t, err, errs.ErrForbidden)
 			})
 		}
@@ -279,17 +280,17 @@ func TestUpdateOrderByID(t *testing.T) {
 
 	t.Run("missing order", func(t *testing.T) {
 		d := newDeps(t)
-		d.repo.EXPECT().GetOrderByID(orderID).Return(nil, errs.ErrDocumentNotFound)
-		_, err := d.svc.UpdateOrderByID(adminClaims, orderID, newInput(variantA))
+		d.repo.EXPECT().GetOrderByID(mock.Anything, orderID).Return(nil, errs.ErrDocumentNotFound)
+		_, err := d.svc.UpdateOrderByID(t.Context(), adminClaims, orderID, newInput(variantA))
 		assert.ErrorIs(t, err, errs.ErrDocumentNotFound)
 	})
 
 	t.Run("keeps stored fields and the snapshot of unchanged items", func(t *testing.T) {
 		d := newDeps(t)
-		d.repo.EXPECT().GetOrderByID(orderID).Return(storedOrder(), nil)
+		d.repo.EXPECT().GetOrderByID(mock.Anything, orderID).Return(storedOrder(), nil)
 		var saved *order.Order
-		d.repo.EXPECT().UpdateOrderByID(orderID, mock.Anything).
-			RunAndReturn(func(_ string, ord *order.Order, _ ...order.RetrieveOptsFunc) (*order.Order, error) {
+		d.repo.EXPECT().UpdateOrderByID(mock.Anything, orderID, mock.Anything).
+			RunAndReturn(func(_ context.Context, _ string, ord *order.Order, _ ...order.RetrieveOptsFunc) (*order.Order, error) {
 				saved = ord
 				return ord, nil
 			})
@@ -300,7 +301,7 @@ func TestUpdateOrderByID(t *testing.T) {
 		input.Status = order.StatusInProgress
 		// The product price changed since; the order must keep its price.
 
-		_, err := d.svc.UpdateOrderByID(adminClaims, orderID, input)
+		_, err := d.svc.UpdateOrderByID(t.Context(), adminClaims, orderID, input)
 		require.NoError(t, err)
 
 		stored := storedOrder()
@@ -321,17 +322,17 @@ func TestUpdateOrderByID(t *testing.T) {
 
 	t.Run("refills the snapshot when the variant changes and for new items", func(t *testing.T) {
 		d := newDeps(t)
-		d.repo.EXPECT().GetOrderByID(orderID).Return(storedOrder(), nil)
-		d.prods.EXPECT().GetProductByVariantID(craftsmanClaims, variantB).Return(newProduct(), nil).Times(2)
-		d.repo.EXPECT().UpdateOrderByID(orderID, mock.Anything).
-			RunAndReturn(func(_ string, ord *order.Order, _ ...order.RetrieveOptsFunc) (*order.Order, error) {
+		d.repo.EXPECT().GetOrderByID(mock.Anything, orderID).Return(storedOrder(), nil)
+		d.prods.EXPECT().GetProductByVariantID(mock.Anything, craftsmanClaims, variantB).Return(newProduct(), nil).Times(2)
+		d.repo.EXPECT().UpdateOrderByID(mock.Anything, orderID, mock.Anything).
+			RunAndReturn(func(_ context.Context, _ string, ord *order.Order, _ ...order.RetrieveOptsFunc) (*order.Order, error) {
 				return ord, nil
 			})
 
 		input := newInput(variantB, variantB)
 		input.Items[0].ID = itemID
 
-		ord, err := d.svc.UpdateOrderByID(craftsmanClaims, orderID, input)
+		ord, err := d.svc.UpdateOrderByID(t.Context(), craftsmanClaims, orderID, input)
 		require.NoError(t, err)
 
 		changed := ord.Items[0]
@@ -348,17 +349,17 @@ func TestUpdateOrderByID(t *testing.T) {
 
 	t.Run("unknown item ids are treated as new items", func(t *testing.T) {
 		d := newDeps(t)
-		d.repo.EXPECT().GetOrderByID(orderID).Return(storedOrder(), nil)
-		d.prods.EXPECT().GetProductByVariantID(adminClaims, variantA).Return(newProduct(), nil)
-		d.repo.EXPECT().UpdateOrderByID(orderID, mock.Anything).
-			RunAndReturn(func(_ string, ord *order.Order, _ ...order.RetrieveOptsFunc) (*order.Order, error) {
+		d.repo.EXPECT().GetOrderByID(mock.Anything, orderID).Return(storedOrder(), nil)
+		d.prods.EXPECT().GetProductByVariantID(mock.Anything, adminClaims, variantA).Return(newProduct(), nil)
+		d.repo.EXPECT().UpdateOrderByID(mock.Anything, orderID, mock.Anything).
+			RunAndReturn(func(_ context.Context, _ string, ord *order.Order, _ ...order.RetrieveOptsFunc) (*order.Order, error) {
 				return ord, nil
 			})
 
 		input := newInput(variantA)
 		input.Items[0].ID = unknownID
 
-		ord, err := d.svc.UpdateOrderByID(adminClaims, orderID, input)
+		ord, err := d.svc.UpdateOrderByID(t.Context(), adminClaims, orderID, input)
 		require.NoError(t, err)
 		assert.Empty(t, ord.Items[0].ID)
 		assert.Equal(t, float64(300), ord.Items[0].Snapshot.Price)
@@ -371,17 +372,17 @@ func TestReads(t *testing.T) {
 	} {
 		t.Run("forbidden for "+name, func(t *testing.T) {
 			d := newDeps(t)
-			_, err := d.svc.GetOrders(claims)
+			_, err := d.svc.GetOrders(t.Context(), claims)
 			assert.ErrorIs(t, err, errs.ErrForbidden)
-			_, err = d.svc.GetOrderByID(claims, orderID)
+			_, err = d.svc.GetOrderByID(t.Context(), claims, orderID)
 			assert.ErrorIs(t, err, errs.ErrForbidden)
 		})
 	}
 
 	t.Run("allowed for moderators", func(t *testing.T) {
 		d := newDeps(t)
-		d.repo.EXPECT().GetOrders().Return([]order.Order{}, nil)
-		_, err := d.svc.GetOrders(moderatorClaims)
+		d.repo.EXPECT().GetOrders(mock.Anything).Return([]order.Order{}, nil)
+		_, err := d.svc.GetOrders(t.Context(), moderatorClaims)
 		assert.NoError(t, err)
 	})
 }

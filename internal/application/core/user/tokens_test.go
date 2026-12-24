@@ -1,6 +1,7 @@
 package user_test
 
 import (
+	"context"
 	"testing"
 	"time"
 
@@ -19,9 +20,9 @@ import (
 
 // expectTokenIssue lets the service issue a token with no earlier one.
 func expectTokenIssue(repo *user_mock.MockUserRepository) {
-	repo.EXPECT().GetLatestUserToken(mock.Anything, mock.Anything).Return(nil, errs.ErrDocumentNotFound).Maybe()
-	repo.EXPECT().DeleteUserTokens(mock.Anything, mock.Anything).Return(nil).Maybe()
-	repo.EXPECT().CreateUserToken(mock.Anything).RunAndReturn(func(t *user.Token) (*user.Token, error) { return t, nil }).Maybe()
+	repo.EXPECT().GetLatestUserToken(mock.Anything, mock.Anything, mock.Anything).Return(nil, errs.ErrDocumentNotFound).Maybe()
+	repo.EXPECT().DeleteUserTokens(mock.Anything, mock.Anything, mock.Anything).Return(nil).Maybe()
+	repo.EXPECT().CreateUserToken(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, t *user.Token) (*user.Token, error) { return t, nil }).Maybe()
 }
 
 func newSvcWithEvents(t *testing.T) (*user_mock.MockUserRepository, user.UserService, *events.Recorder) {
@@ -36,9 +37,9 @@ func newSvcWithEvents(t *testing.T) (*user_mock.MockUserRepository, user.UserSer
 // captureToken records the token the service stores.
 func captureToken(repo *user_mock.MockUserRepository) *user.Token {
 	saved := new(user.Token)
-	repo.EXPECT().GetLatestUserToken(mock.Anything, mock.Anything).Return(nil, errs.ErrDocumentNotFound)
-	repo.EXPECT().DeleteUserTokens(mock.Anything, mock.Anything).Return(nil)
-	repo.EXPECT().CreateUserToken(mock.Anything).RunAndReturn(func(t *user.Token) (*user.Token, error) {
+	repo.EXPECT().GetLatestUserToken(mock.Anything, mock.Anything, mock.Anything).Return(nil, errs.ErrDocumentNotFound)
+	repo.EXPECT().DeleteUserTokens(mock.Anything, mock.Anything, mock.Anything).Return(nil)
+	repo.EXPECT().CreateUserToken(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, t *user.Token) (*user.Token, error) {
 		*saved = *t
 		return t, nil
 	})
@@ -47,10 +48,10 @@ func captureToken(repo *user_mock.MockUserRepository) *user.Token {
 
 func TestCreateUserSendsVerification(t *testing.T) {
 	repo, svc, rec := newSvcWithEvents(t)
-	repo.EXPECT().CreateUser(mock.Anything).RunAndReturn(echoCreate)
+	repo.EXPECT().CreateUser(mock.Anything, mock.Anything).RunAndReturn(echoCreate)
 	saved := captureToken(repo)
 
-	_, err := svc.CreateUser(&user.User{
+	_, err := svc.CreateUser(t.Context(), &user.User{
 		Name:     user.Name{First: "Jane", Last: "Doe"},
 		Username: "jane", Email: "Jane@Example.com",
 		Password: "password1", ConfirmPassword: "password1",
@@ -75,35 +76,35 @@ func TestCreateUserSendsVerification(t *testing.T) {
 func TestRequestEmailVerification(t *testing.T) {
 	t.Run("needs an actor", func(t *testing.T) {
 		_, svc, _ := newSvcWithEvents(t)
-		assert.ErrorIs(t, svc.RequestEmailVerification(nil), errs.ErrForbidden)
+		assert.ErrorIs(t, svc.RequestEmailVerification(t.Context(), nil), errs.ErrForbidden)
 	})
 
 	t.Run("skips verified users", func(t *testing.T) {
 		repo, svc, rec := newSvcWithEvents(t)
 		u := stored(normalID, user.NoAuthority, nil)
 		u.EmailVerified = true
-		repo.EXPECT().GetUser(normalID).Return(u, nil)
-		require.NoError(t, svc.RequestEmailVerification(normal))
+		repo.EXPECT().GetUser(mock.Anything, normalID).Return(u, nil)
+		require.NoError(t, svc.RequestEmailVerification(t.Context(), normal))
 		assert.Empty(t, rec.Events())
 	})
 
 	t.Run("cools down", func(t *testing.T) {
 		repo, svc, rec := newSvcWithEvents(t)
-		repo.EXPECT().GetUser(normalID).Return(stored(normalID, user.NoAuthority, nil), nil)
-		repo.EXPECT().GetLatestUserToken(normalID, user.TokenVerifyEmail).
+		repo.EXPECT().GetUser(mock.Anything, normalID).Return(stored(normalID, user.NoAuthority, nil), nil)
+		repo.EXPECT().GetLatestUserToken(mock.Anything, normalID, user.TokenVerifyEmail).
 			Return(&user.Token{CreatedAt: time.Now().Add(-10 * time.Second)}, nil)
-		assert.ErrorIs(t, svc.RequestEmailVerification(normal), user.ErrTokenCooldown)
+		assert.ErrorIs(t, svc.RequestEmailVerification(t.Context(), normal), user.ErrTokenCooldown)
 		assert.Empty(t, rec.Events())
 	})
 
 	t.Run("sends a new link after the cooldown", func(t *testing.T) {
 		repo, svc, rec := newSvcWithEvents(t)
-		repo.EXPECT().GetUser(normalID).Return(stored(normalID, user.NoAuthority, nil), nil)
-		repo.EXPECT().GetLatestUserToken(normalID, user.TokenVerifyEmail).
+		repo.EXPECT().GetUser(mock.Anything, normalID).Return(stored(normalID, user.NoAuthority, nil), nil)
+		repo.EXPECT().GetLatestUserToken(mock.Anything, normalID, user.TokenVerifyEmail).
 			Return(&user.Token{CreatedAt: time.Now().Add(-2 * time.Minute)}, nil)
-		repo.EXPECT().DeleteUserTokens(normalID, user.TokenVerifyEmail).Return(nil)
-		repo.EXPECT().CreateUserToken(mock.Anything).RunAndReturn(func(t *user.Token) (*user.Token, error) { return t, nil })
-		require.NoError(t, svc.RequestEmailVerification(normal))
+		repo.EXPECT().DeleteUserTokens(mock.Anything, normalID, user.TokenVerifyEmail).Return(nil)
+		repo.EXPECT().CreateUserToken(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, t *user.Token) (*user.Token, error) { return t, nil })
+		require.NoError(t, svc.RequestEmailVerification(t.Context(), normal))
 		assert.Len(t, rec.Events(), 1)
 	})
 }
@@ -111,34 +112,34 @@ func TestRequestEmailVerification(t *testing.T) {
 func TestVerifyEmail(t *testing.T) {
 	t.Run("rejects unknown tokens", func(t *testing.T) {
 		repo, svc, _ := newSvcWithEvents(t)
-		repo.EXPECT().ConsumeUserToken(user.TokenVerifyEmail, mock.Anything).Return(nil, errs.ErrDocumentNotFound)
-		_, err := svc.VerifyEmail("nope")
+		repo.EXPECT().ConsumeUserToken(mock.Anything, user.TokenVerifyEmail, mock.Anything).Return(nil, errs.ErrDocumentNotFound)
+		_, err := svc.VerifyEmail(t.Context(), "nope")
 		assert.ErrorIs(t, err, user.ErrInvalidToken)
 
-		_, err = svc.VerifyEmail("")
+		_, err = svc.VerifyEmail(t.Context(), "")
 		assert.ErrorIs(t, err, user.ErrInvalidToken)
 	})
 
 	t.Run("rejects a token for an email the user no longer has", func(t *testing.T) {
 		repo, svc, _ := newSvcWithEvents(t)
 		u := stored(normalID, user.NoAuthority, nil)
-		repo.EXPECT().ConsumeUserToken(user.TokenVerifyEmail, mock.Anything).
+		repo.EXPECT().ConsumeUserToken(mock.Anything, user.TokenVerifyEmail, mock.Anything).
 			Return(&user.Token{UserID: normalID, Email: "old@example.com"}, nil)
-		repo.EXPECT().GetUser(normalID).Return(u, nil)
-		_, err := svc.VerifyEmail("tok")
+		repo.EXPECT().GetUser(mock.Anything, normalID).Return(u, nil)
+		_, err := svc.VerifyEmail(t.Context(), "tok")
 		assert.ErrorIs(t, err, user.ErrInvalidToken)
 	})
 
 	t.Run("verifies", func(t *testing.T) {
 		repo, svc, _ := newSvcWithEvents(t)
 		u := stored(normalID, user.NoAuthority, nil)
-		repo.EXPECT().ConsumeUserToken(user.TokenVerifyEmail, mock.Anything).
+		repo.EXPECT().ConsumeUserToken(mock.Anything, user.TokenVerifyEmail, mock.Anything).
 			Return(&user.Token{UserID: normalID, Email: u.Email}, nil)
-		repo.EXPECT().GetUser(normalID).Return(u, nil)
+		repo.EXPECT().GetUser(mock.Anything, normalID).Return(u, nil)
 		verified := *u
 		verified.EmailVerified = true
-		repo.EXPECT().SetUserEmailVerified(normalID).Return(&verified, nil)
-		got, err := svc.VerifyEmail("tok")
+		repo.EXPECT().SetUserEmailVerified(mock.Anything, normalID).Return(&verified, nil)
+		got, err := svc.VerifyEmail(t.Context(), "tok")
 		require.NoError(t, err)
 		assert.True(t, got.EmailVerified)
 	})
@@ -147,34 +148,34 @@ func TestVerifyEmail(t *testing.T) {
 func TestRequestPasswordReset(t *testing.T) {
 	t.Run("is silent about unknown emails", func(t *testing.T) {
 		repo, svc, rec := newSvcWithEvents(t)
-		repo.EXPECT().GetUserByEmailOrUsername("nobody@example.com").Return(nil, errs.ErrDocumentNotFound)
-		require.NoError(t, svc.RequestPasswordReset("  Nobody@Example.com "))
+		repo.EXPECT().GetUserByEmailOrUsername(mock.Anything, "nobody@example.com").Return(nil, errs.ErrDocumentNotFound)
+		require.NoError(t, svc.RequestPasswordReset(t.Context(), "  Nobody@Example.com "))
 		assert.Empty(t, rec.Events())
 	})
 
 	t.Run("doesn't send to usernames", func(t *testing.T) {
 		repo, svc, rec := newSvcWithEvents(t)
-		repo.EXPECT().GetUserByEmailOrUsername("some_one03").Return(stored(normalID, user.NoAuthority, nil), nil)
-		require.NoError(t, svc.RequestPasswordReset("some_one03"))
+		repo.EXPECT().GetUserByEmailOrUsername(mock.Anything, "some_one03").Return(stored(normalID, user.NoAuthority, nil), nil)
+		require.NoError(t, svc.RequestPasswordReset(t.Context(), "some_one03"))
 		assert.Empty(t, rec.Events())
 	})
 
 	t.Run("is silent while cooling down", func(t *testing.T) {
 		repo, svc, rec := newSvcWithEvents(t)
 		u := stored(normalID, user.NoAuthority, nil)
-		repo.EXPECT().GetUserByEmailOrUsername(u.Email).Return(u, nil)
-		repo.EXPECT().GetLatestUserToken(normalID, user.TokenResetPassword).
+		repo.EXPECT().GetUserByEmailOrUsername(mock.Anything, u.Email).Return(u, nil)
+		repo.EXPECT().GetLatestUserToken(mock.Anything, normalID, user.TokenResetPassword).
 			Return(&user.Token{CreatedAt: time.Now()}, nil)
-		require.NoError(t, svc.RequestPasswordReset(u.Email))
+		require.NoError(t, svc.RequestPasswordReset(t.Context(), u.Email))
 		assert.Empty(t, rec.Events())
 	})
 
 	t.Run("sends a reset link", func(t *testing.T) {
 		repo, svc, rec := newSvcWithEvents(t)
 		u := stored(normalID, user.NoAuthority, nil)
-		repo.EXPECT().GetUserByEmailOrUsername(u.Email).Return(u, nil)
+		repo.EXPECT().GetUserByEmailOrUsername(mock.Anything, u.Email).Return(u, nil)
 		saved := captureToken(repo)
-		require.NoError(t, svc.RequestPasswordReset(u.Email))
+		require.NoError(t, svc.RequestPasswordReset(t.Context(), u.Email))
 
 		evs := rec.Events()
 		require.Len(t, evs, 1)
@@ -190,7 +191,7 @@ func TestResetPassword(t *testing.T) {
 
 	t.Run("validates before using the token", func(t *testing.T) {
 		_, svc, _ := newSvcWithEvents(t)
-		_, err := svc.ResetPassword("tok", &user.PasswordReset{Password: "new-password", ConfirmPassword: "other"})
+		_, err := svc.ResetPassword(t.Context(), "tok", &user.PasswordReset{Password: "new-password", ConfirmPassword: "other"})
 		require.Error(t, err)
 		var verr *formmap.ValidationError
 		assert.ErrorAs(t, err, &verr)
@@ -198,27 +199,27 @@ func TestResetPassword(t *testing.T) {
 
 	t.Run("rejects used or expired tokens", func(t *testing.T) {
 		repo, svc, _ := newSvcWithEvents(t)
-		repo.EXPECT().ConsumeUserToken(user.TokenResetPassword, mock.Anything).Return(nil, errs.ErrDocumentNotFound)
-		_, err := svc.ResetPassword("tok", good)
+		repo.EXPECT().ConsumeUserToken(mock.Anything, user.TokenResetPassword, mock.Anything).Return(nil, errs.ErrDocumentNotFound)
+		_, err := svc.ResetPassword(t.Context(), "tok", good)
 		assert.ErrorIs(t, err, user.ErrInvalidToken)
 	})
 
 	t.Run("sets the password and verifies the email", func(t *testing.T) {
 		repo, svc, _ := newSvcWithEvents(t)
 		u := stored(normalID, user.NoAuthority, nil)
-		repo.EXPECT().ConsumeUserToken(user.TokenResetPassword, mock.Anything).
+		repo.EXPECT().ConsumeUserToken(mock.Anything, user.TokenResetPassword, mock.Anything).
 			Return(&user.Token{UserID: normalID, Email: u.Email}, nil)
-		repo.EXPECT().GetUser(normalID).Return(u, nil)
+		repo.EXPECT().GetUser(mock.Anything, normalID).Return(u, nil)
 
 		var hash string
-		repo.EXPECT().SetUserPassword(normalID, mock.Anything).RunAndReturn(func(_ string, h string) (*user.User, error) {
+		repo.EXPECT().SetUserPassword(mock.Anything, normalID, mock.Anything).RunAndReturn(func(_ context.Context, _ string, h string) (*user.User, error) {
 			hash = h
 			return u, nil
 		})
-		repo.EXPECT().SetUserEmailVerified(normalID).Return(u, nil)
-		repo.EXPECT().DeleteUserTokens(normalID, user.TokenResetPassword).Return(nil)
+		repo.EXPECT().SetUserEmailVerified(mock.Anything, normalID).Return(u, nil)
+		repo.EXPECT().DeleteUserTokens(mock.Anything, normalID, user.TokenResetPassword).Return(nil)
 
-		_, err := svc.ResetPassword("tok", good)
+		_, err := svc.ResetPassword(t.Context(), "tok", good)
 		require.NoError(t, err)
 		assert.NoError(t, bcrypt.CompareHashAndPassword([]byte(hash), []byte("new-password")))
 	})
@@ -227,9 +228,9 @@ func TestResetPassword(t *testing.T) {
 func TestCheckPasswordResetToken(t *testing.T) {
 	repo, svc, _ := newSvcWithEvents(t)
 	u := stored(normalID, user.NoAuthority, nil)
-	repo.EXPECT().GetUserToken(user.TokenResetPassword, mock.Anything).
+	repo.EXPECT().GetUserToken(mock.Anything, user.TokenResetPassword, mock.Anything).
 		Return(&user.Token{UserID: normalID, Email: u.Email}, nil)
-	repo.EXPECT().GetUser(normalID).Return(u, nil)
-	assert.NoError(t, svc.CheckPasswordResetToken("tok"))
-	assert.ErrorIs(t, svc.CheckPasswordResetToken(""), user.ErrInvalidToken)
+	repo.EXPECT().GetUser(mock.Anything, normalID).Return(u, nil)
+	assert.NoError(t, svc.CheckPasswordResetToken(t.Context(), "tok"))
+	assert.ErrorIs(t, svc.CheckPasswordResetToken(t.Context(), ""), user.ErrInvalidToken)
 }

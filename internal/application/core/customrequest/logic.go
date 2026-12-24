@@ -48,13 +48,13 @@ var imageTypes = map[string]string{
 // ClientLookup finds the client linked to a user. client.ClientService
 // implements it.
 type ClientLookup interface {
-	GetClientByUserID(claims *jwtadapter.AccessClaims, userID string) (*client.Client, error)
+	GetClientByUserID(ctx context.Context, claims *jwtadapter.AccessClaims, userID string) (*client.Client, error)
 }
 
 // OrderPlacer places the order of an accepted quote. order.OrderService
 // implements it.
 type OrderPlacer interface {
-	PlaceCustomOrder(claims *jwtadapter.AccessClaims, in *order.CustomOrderInput) (*order.Order, error)
+	PlaceCustomOrder(ctx context.Context, claims *jwtadapter.AccessClaims, in *order.CustomOrderInput) (*order.Order, error)
 }
 
 // Deps are the custom request service's collaborators.
@@ -101,7 +101,7 @@ func NewCustomRequestService(repo CustomRequestRepository, validator interfaces.
 }
 
 // MinDepositPercent is the least deposit a quote can ask for.
-func (s *service) MinDepositPercent() float64 {
+func (s *service) MinDepositPercent(ctx context.Context) float64 {
 	return s.minDeposit
 }
 
@@ -118,7 +118,7 @@ func canWrite(claims *jwtadapter.AccessClaims) bool {
 
 // Customer.
 
-func (s *service) SubmitRequest(claims *jwtadapter.AccessClaims, in *RequestInput, images []io.Reader) (*CustomRequest, error) {
+func (s *service) SubmitRequest(ctx context.Context, claims *jwtadapter.AccessClaims, in *RequestInput, images []io.Reader) (*CustomRequest, error) {
 	if claims == nil || claims.ID == "" {
 		return nil, errs.ErrForbidden
 	}
@@ -129,7 +129,7 @@ func (s *service) SubmitRequest(claims *jwtadapter.AccessClaims, in *RequestInpu
 		return nil, err
 	}
 
-	cli, err := s.clients.GetClientByUserID(claims, claims.ID)
+	cli, err := s.clients.GetClientByUserID(ctx, claims, claims.ID)
 	if err != nil {
 		return nil, err
 	}
@@ -139,7 +139,6 @@ func (s *service) SubmitRequest(claims *jwtadapter.AccessClaims, in *RequestInpu
 		return nil, err
 	}
 
-	ctx := context.Background()
 	var saved []string
 	cleanup := func() {
 		for _, key := range saved {
@@ -171,12 +170,12 @@ func (s *service) SubmitRequest(claims *jwtadapter.AccessClaims, in *RequestInpu
 		req.ReferenceImages = append(req.ReferenceImages, *att)
 	}
 
-	created, err := s.repo.CreateRequest(req)
+	created, err := s.repo.CreateRequest(ctx, req)
 	if err != nil {
 		cleanup()
 		return nil, err
 	}
-	s.publish(Submitted{Request: created})
+	s.publish(ctx, Submitted{Request: created})
 	return created, nil
 }
 
@@ -237,21 +236,21 @@ func (s *service) saveImage(ctx context.Context, ref string, r io.Reader) (*Atta
 	return &Attachment{ID: id, FileKey: key, ContentType: ct}, nil
 }
 
-func (s *service) GetMyRequests(claims *jwtadapter.AccessClaims) ([]CustomRequest, error) {
+func (s *service) GetMyRequests(ctx context.Context, claims *jwtadapter.AccessClaims) ([]CustomRequest, error) {
 	if claims == nil || claims.ID == "" {
 		return nil, errs.ErrForbidden
 	}
-	reqs, err := s.repo.GetRequestsByUserID(claims.ID)
+	reqs, err := s.repo.GetRequestsByUserID(ctx, claims.ID)
 	if err != nil {
 		return nil, err
 	}
 	for i := range reqs {
-		s.expire(&reqs[i])
+		s.expire(ctx, &reqs[i])
 	}
 	return reqs, nil
 }
 
-func (s *service) GetMyRequestByRef(claims *jwtadapter.AccessClaims, ref string) (*CustomRequest, error) {
+func (s *service) GetMyRequestByRef(ctx context.Context, claims *jwtadapter.AccessClaims, ref string) (*CustomRequest, error) {
 	if claims == nil || claims.ID == "" {
 		return nil, errs.ErrForbidden
 	}
@@ -259,7 +258,7 @@ func (s *service) GetMyRequestByRef(claims *jwtadapter.AccessClaims, ref string)
 	if ref == "" || len(ref) > refSize {
 		return nil, errs.ErrDocumentNotFound
 	}
-	req, err := s.repo.GetRequestByRef(ref)
+	req, err := s.repo.GetRequestByRef(ctx, ref)
 	if err != nil {
 		return nil, err
 	}
@@ -267,11 +266,11 @@ func (s *service) GetMyRequestByRef(claims *jwtadapter.AccessClaims, ref string)
 	if req.UserID != claims.ID {
 		return nil, fmt.Errorf("request %q of another user: %w", ref, errs.ErrDocumentNotFound)
 	}
-	return s.expire(req), nil
+	return s.expire(ctx, req), nil
 }
 
-func (s *service) AcceptQuote(claims *jwtadapter.AccessClaims, ref string, checkout *order.CheckoutInput) (*CustomRequest, *order.Order, error) {
-	req, err := s.GetMyRequestByRef(claims, ref)
+func (s *service) AcceptQuote(ctx context.Context, claims *jwtadapter.AccessClaims, ref string, checkout *order.CheckoutInput) (*CustomRequest, *order.Order, error) {
+	req, err := s.GetMyRequestByRef(ctx, claims, ref)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -295,7 +294,7 @@ func (s *service) AcceptQuote(claims *jwtadapter.AccessClaims, ref string, check
 	// One order per request: accepting again (or after a failed save
 	// below) finds the order this token placed.
 	in.Checkout.Token = "custom-request:" + req.ID
-	ord, err := s.orders.PlaceCustomOrder(claims, in)
+	ord, err := s.orders.PlaceCustomOrder(ctx, claims, in)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -305,18 +304,18 @@ func (s *service) AcceptQuote(claims *jwtadapter.AccessClaims, ref string, check
 	req.OrderID = ord.ID
 	req.OrderRef = ord.Ref
 	req.AcceptedAt = s.now()
-	updated, err := s.repo.UpdateRequest(req, prev)
+	updated, err := s.repo.UpdateRequest(ctx, req, prev)
 	if err != nil {
-		logger.FromCtx(context.Background()).Error("marking an accepted custom request",
+		logger.FromCtx(ctx).Error("marking an accepted custom request",
 			zap.String("request", req.ID), zap.String("order", ord.ID), zap.Error(err))
 		return nil, nil, err
 	}
-	s.publish(Accepted{Request: updated})
+	s.publish(ctx, Accepted{Request: updated})
 	return updated, ord, nil
 }
 
-func (s *service) WithdrawMyRequest(claims *jwtadapter.AccessClaims, ref, reason string) (*CustomRequest, error) {
-	req, err := s.GetMyRequestByRef(claims, ref)
+func (s *service) WithdrawMyRequest(ctx context.Context, claims *jwtadapter.AccessClaims, ref, reason string) (*CustomRequest, error) {
+	req, err := s.GetMyRequestByRef(ctx, claims, ref)
 	if err != nil {
 		return nil, err
 	}
@@ -327,28 +326,28 @@ func (s *service) WithdrawMyRequest(claims *jwtadapter.AccessClaims, ref, reason
 	if req.Status == StatusQuoted {
 		status = StatusDeclined
 	}
-	return s.close(req, status, ClosedByCustomer, reason)
+	return s.close(ctx, req, status, ClosedByCustomer, reason)
 }
 
-func (s *service) PostMyMessage(claims *jwtadapter.AccessClaims, ref, body string) (*CustomRequest, error) {
-	req, err := s.GetMyRequestByRef(claims, ref)
+func (s *service) PostMyMessage(ctx context.Context, claims *jwtadapter.AccessClaims, ref, body string) (*CustomRequest, error) {
+	req, err := s.GetMyRequestByRef(ctx, claims, ref)
 	if err != nil {
 		return nil, err
 	}
-	return s.postMessage(claims, req, body, false)
+	return s.postMessage(ctx, claims, req, body, false)
 }
 
-func (s *service) OpenMyImage(claims *jwtadapter.AccessClaims, ref, imageID string) (io.ReadCloser, *Attachment, error) {
-	req, err := s.GetMyRequestByRef(claims, ref)
+func (s *service) OpenMyImage(ctx context.Context, claims *jwtadapter.AccessClaims, ref, imageID string) (io.ReadCloser, *Attachment, error) {
+	req, err := s.GetMyRequestByRef(ctx, claims, ref)
 	if err != nil {
 		return nil, nil, err
 	}
-	return s.openImage(req, imageID)
+	return s.openImage(ctx, req, imageID)
 }
 
 // Staff.
 
-func (s *service) GetRequests(claims *jwtadapter.AccessClaims, status StatusEnum) ([]CustomRequest, error) {
+func (s *service) GetRequests(ctx context.Context, claims *jwtadapter.AccessClaims, status StatusEnum) ([]CustomRequest, error) {
 	if !canRead(claims) {
 		return nil, errs.ErrForbidden
 	}
@@ -362,13 +361,13 @@ func (s *service) GetRequests(claims *jwtadapter.AccessClaims, status StatusEnum
 	if status == StatusExpired {
 		query = ""
 	}
-	reqs, err := s.repo.GetRequests(query)
+	reqs, err := s.repo.GetRequests(ctx, query)
 	if err != nil {
 		return nil, err
 	}
 	out := reqs[:0]
 	for i := range reqs {
-		s.expire(&reqs[i])
+		s.expire(ctx, &reqs[i])
 		if status == "" || reqs[i].Status == status {
 			out = append(out, reqs[i])
 		}
@@ -376,29 +375,29 @@ func (s *service) GetRequests(claims *jwtadapter.AccessClaims, status StatusEnum
 	return out, nil
 }
 
-func (s *service) GetRequestByID(claims *jwtadapter.AccessClaims, id string) (*CustomRequest, error) {
+func (s *service) GetRequestByID(ctx context.Context, claims *jwtadapter.AccessClaims, id string) (*CustomRequest, error) {
 	if !canRead(claims) {
 		return nil, errs.ErrForbidden
 	}
-	req, err := s.repo.GetRequestByID(id)
+	req, err := s.repo.GetRequestByID(ctx, id)
 	if err != nil {
 		return nil, err
 	}
-	return s.expire(req), nil
+	return s.expire(ctx, req), nil
 }
 
-func (s *service) SendQuote(claims *jwtadapter.AccessClaims, id string, in *QuoteInput) (*CustomRequest, error) {
+func (s *service) SendQuote(ctx context.Context, claims *jwtadapter.AccessClaims, id string, in *QuoteInput) (*CustomRequest, error) {
 	if !canWrite(claims) {
 		return nil, errs.ErrForbidden
 	}
 	if err := s.validateQuote(in); err != nil {
 		return nil, err
 	}
-	req, err := s.repo.GetRequestByID(id)
+	req, err := s.repo.GetRequestByID(ctx, id)
 	if err != nil {
 		return nil, err
 	}
-	s.expire(req)
+	s.expire(ctx, req)
 	if !req.CanQuote() {
 		return nil, ErrClosed
 	}
@@ -415,11 +414,11 @@ func (s *service) SendQuote(claims *jwtadapter.AccessClaims, id string, in *Quot
 		QuotedAt:       s.now(),
 	}
 	req.Status = StatusQuoted
-	updated, err := s.repo.UpdateRequest(req, prev)
+	updated, err := s.repo.UpdateRequest(ctx, req, prev)
 	if err != nil {
 		return nil, err
 	}
-	s.publish(Quoted{Request: updated})
+	s.publish(ctx, Quoted{Request: updated})
 	return updated, nil
 }
 
@@ -445,75 +444,75 @@ func (s *service) validateQuote(in *QuoteInput) error {
 	return nil
 }
 
-func (s *service) DeclineRequest(claims *jwtadapter.AccessClaims, id, reason string) (*CustomRequest, error) {
+func (s *service) DeclineRequest(ctx context.Context, claims *jwtadapter.AccessClaims, id, reason string) (*CustomRequest, error) {
 	if !canWrite(claims) {
 		return nil, errs.ErrForbidden
 	}
-	req, err := s.repo.GetRequestByID(id)
+	req, err := s.repo.GetRequestByID(ctx, id)
 	if err != nil {
 		return nil, err
 	}
-	s.expire(req)
+	s.expire(ctx, req)
 	if !req.CanQuote() {
 		return nil, ErrClosed
 	}
-	return s.close(req, StatusDeclined, ClosedByStaff, reason)
+	return s.close(ctx, req, StatusDeclined, ClosedByStaff, reason)
 }
 
-func (s *service) PostStaffMessage(claims *jwtadapter.AccessClaims, id, body string) (*CustomRequest, error) {
+func (s *service) PostStaffMessage(ctx context.Context, claims *jwtadapter.AccessClaims, id, body string) (*CustomRequest, error) {
 	if !canWrite(claims) {
 		return nil, errs.ErrForbidden
 	}
-	req, err := s.repo.GetRequestByID(id)
+	req, err := s.repo.GetRequestByID(ctx, id)
 	if err != nil {
 		return nil, err
 	}
-	return s.postMessage(claims, req, body, true)
+	return s.postMessage(ctx, claims, req, body, true)
 }
 
-func (s *service) OpenImage(claims *jwtadapter.AccessClaims, id, imageID string) (io.ReadCloser, *Attachment, error) {
+func (s *service) OpenImage(ctx context.Context, claims *jwtadapter.AccessClaims, id, imageID string) (io.ReadCloser, *Attachment, error) {
 	if !canRead(claims) {
 		return nil, nil, errs.ErrForbidden
 	}
-	req, err := s.repo.GetRequestByID(id)
+	req, err := s.repo.GetRequestByID(ctx, id)
 	if err != nil {
 		return nil, nil, err
 	}
-	return s.openImage(req, imageID)
+	return s.openImage(ctx, req, imageID)
 }
 
 // Shared.
 
 // expire marks req expired when its quote ran out, saving it on a best
 // effort basis (a failed save is retried on the next read).
-func (s *service) expire(req *CustomRequest) *CustomRequest {
+func (s *service) expire(ctx context.Context, req *CustomRequest) *CustomRequest {
 	prev := req.UpdatedAt
 	if !req.expireIfDue(s.now()) {
 		return req
 	}
-	if updated, err := s.repo.UpdateRequest(req, prev); err == nil {
+	if updated, err := s.repo.UpdateRequest(ctx, req, prev); err == nil {
 		*req = *updated
 	} else if !errors.Is(err, ErrConflict) {
-		logger.FromCtx(context.Background()).Warn("saving an expired custom request",
+		logger.FromCtx(ctx).Warn("saving an expired custom request",
 			zap.String("request", req.ID), zap.Error(err))
 	}
 	return req
 }
 
-func (s *service) close(req *CustomRequest, status StatusEnum, by ClosedByEnum, reason string) (*CustomRequest, error) {
+func (s *service) close(ctx context.Context, req *CustomRequest, status StatusEnum, by ClosedByEnum, reason string) (*CustomRequest, error) {
 	prev := req.UpdatedAt
 	req.Status = status
 	req.ClosedBy = by
 	req.CloseNote = truncate(strings.TrimSpace(reason), MaxNoteLen)
-	updated, err := s.repo.UpdateRequest(req, prev)
+	updated, err := s.repo.UpdateRequest(ctx, req, prev)
 	if err != nil {
 		return nil, err
 	}
-	s.publish(Closed{Request: updated})
+	s.publish(ctx, Closed{Request: updated})
 	return updated, nil
 }
 
-func (s *service) postMessage(claims *jwtadapter.AccessClaims, req *CustomRequest, body string, fromStaff bool) (*CustomRequest, error) {
+func (s *service) postMessage(ctx context.Context, claims *jwtadapter.AccessClaims, req *CustomRequest, body string, fromStaff bool) (*CustomRequest, error) {
 	if !req.AcceptsMessages() {
 		return nil, ErrClosed
 	}
@@ -536,20 +535,20 @@ func (s *service) postMessage(claims *jwtadapter.AccessClaims, req *CustomReques
 		Body:       body,
 		CreatedAt:  s.now(),
 	}
-	updated, err := s.repo.AddRequestMessage(req.ID, msg)
+	updated, err := s.repo.AddRequestMessage(ctx, req.ID, msg)
 	if err != nil {
 		return nil, err
 	}
-	s.publish(MessagePosted{Request: updated, Message: msg})
-	return s.expire(updated), nil
+	s.publish(ctx, MessagePosted{Request: updated, Message: msg})
+	return s.expire(ctx, updated), nil
 }
 
-func (s *service) openImage(req *CustomRequest, imageID string) (io.ReadCloser, *Attachment, error) {
+func (s *service) openImage(ctx context.Context, req *CustomRequest, imageID string) (io.ReadCloser, *Attachment, error) {
 	att, ok := req.ImageByID(imageID)
 	if !ok {
 		return nil, nil, errs.ErrDocumentNotFound
 	}
-	f, err := s.files.Open(context.Background(), att.FileKey)
+	f, err := s.files.Open(ctx, att.FileKey)
 	if err != nil {
 		return nil, nil, fmt.Errorf("opening reference image %q: %w", att.FileKey, errs.ErrDocumentNotFound)
 	}

@@ -13,12 +13,12 @@ import (
 
 func (h *handler) GetShippingZones(w http.ResponseWriter, r *http.Request) (templ.Component, error) {
 	claims := getClaims(r.Context())
-	zones, err := h.app.ShippingService.GetZones(claims)
+	zones, err := h.app.ShippingService.GetZones(r.Context(), claims)
 	if err != nil {
 		return responder.Error(err)
 	}
 	canEdit := claims.Role.IsAdmin()
-	return responder.OK(responder.WithComponent(views.ShippingPage(claims, zones, canEdit, h.app.ShippingService.PickupAvailable())))
+	return responder.OK(responder.WithComponent(views.ShippingPage(claims, zones, canEdit, h.app.ShippingService.PickupAvailable(r.Context()))))
 }
 
 func (h *handler) EditShippingZone(w http.ResponseWriter, r *http.Request) (templ.Component, error) {
@@ -55,7 +55,7 @@ func (h *handler) EditShippingZone(w http.ResponseWriter, r *http.Request) (temp
 		z.EstimatedDays = days
 	}
 
-	saved, err := h.app.ShippingService.UpdateZone(claims, z)
+	saved, err := h.app.ShippingService.UpdateZone(r.Context(), claims, z)
 	if err != nil {
 		fd.Error = "Fee must be 0 or more and days between 0 and 60"
 		return responder.Error(err, responder.WithComponentIfValidationErr(views.ShippingZoneRow(*z, true, fd, false)))

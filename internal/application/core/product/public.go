@@ -24,7 +24,7 @@ const (
 // ClientLookup finds the client linked to a user account.
 // client.ClientService implements it.
 type ClientLookup interface {
-	GetClientByUserID(claims *jwtadapter.AccessClaims, userID string) (*client.Client, error)
+	GetClientByUserID(ctx context.Context, claims *jwtadapter.AccessClaims, userID string) (*client.Client, error)
 }
 
 // PublicProduct is a product as the storefront shows it: no costs,
@@ -196,14 +196,14 @@ func leadTimeDays(v *Variant) int {
 
 // isWholesale reports whether the viewer is a wholesale client. Lookup
 // failures fall back to retail prices rather than failing the page.
-func (s *productService) isWholesale(claims *jwtadapter.AccessClaims) bool {
+func (s *productService) isWholesale(ctx context.Context, claims *jwtadapter.AccessClaims) bool {
 	if claims == nil || s.clients == nil {
 		return false
 	}
-	cli, err := s.clients.GetClientByUserID(claims, claims.ID)
+	cli, err := s.clients.GetClientByUserID(ctx, claims, claims.ID)
 	if err != nil {
 		if !errors.Is(err, errs.ErrDocumentNotFound) {
-			logger.FromCtx(context.Background()).Warn("looking up the viewer's client",
+			logger.FromCtx(ctx).Warn("looking up the viewer's client",
 				zap.String("user", claims.ID), zap.Error(err))
 		}
 		return false
@@ -211,7 +211,7 @@ func (s *productService) isWholesale(claims *jwtadapter.AccessClaims) bool {
 	return cli.WholesaleAsDefault
 }
 
-func (s *productService) GetPublishedProducts(claims *jwtadapter.AccessClaims, filter CatalogFilter, page Page) ([]PublicProduct, int, error) {
+func (s *productService) GetPublishedProducts(ctx context.Context, claims *jwtadapter.AccessClaims, filter CatalogFilter, page Page) ([]PublicProduct, int, error) {
 	filter.Query = strings.TrimSpace(filter.Query)
 	if len(filter.Query) > maxQueryLen {
 		filter.Query = strings.ToValidUTF8(filter.Query[:maxQueryLen], "")
@@ -220,12 +220,12 @@ func (s *productService) GetPublishedProducts(claims *jwtadapter.AccessClaims, f
 		return []PublicProduct{}, 0, nil
 	}
 
-	prods, total, err := s.repo.FindPublishedProducts(filter, page)
+	prods, total, err := s.repo.FindPublishedProducts(ctx, filter, page)
 	if err != nil {
 		return nil, 0, err
 	}
 
-	wholesale := s.isWholesale(claims)
+	wholesale := s.isWholesale(ctx, claims)
 	out := make([]PublicProduct, 0, len(prods))
 	for i := range prods {
 		out = append(out, toPublic(&prods[i], wholesale, s.customMinDeposit))
@@ -233,24 +233,24 @@ func (s *productService) GetPublishedProducts(claims *jwtadapter.AccessClaims, f
 	return out, total, nil
 }
 
-func (s *productService) GetFeaturedProducts(claims *jwtadapter.AccessClaims, limit int) ([]PublicProduct, error) {
+func (s *productService) GetFeaturedProducts(ctx context.Context, claims *jwtadapter.AccessClaims, limit int) ([]PublicProduct, error) {
 	limit = min(max(limit, 1), maxFeatured)
-	prods, _, err := s.GetPublishedProducts(claims, CatalogFilter{FeaturedOnly: true}, Page{Number: 1, Size: limit})
+	prods, _, err := s.GetPublishedProducts(ctx, claims, CatalogFilter{FeaturedOnly: true}, Page{Number: 1, Size: limit})
 	return prods, err
 }
 
-func (s *productService) GetPublishedProductBySlug(claims *jwtadapter.AccessClaims, slug string) (*PublicProduct, string, error) {
+func (s *productService) GetPublishedProductBySlug(ctx context.Context, claims *jwtadapter.AccessClaims, slug string) (*PublicProduct, string, error) {
 	slug = strings.ToLower(strings.TrimSpace(slug))
 	if slug == "" {
 		return nil, "", errs.ErrDocumentNotFound
 	}
 
-	prod, err := s.repo.GetPublishedProductBySlug(slug)
+	prod, err := s.repo.GetPublishedProductBySlug(ctx, slug)
 	if err != nil {
 		return nil, "", err
 	}
 
-	out := toPublic(prod, s.isWholesale(claims), s.customMinDeposit)
+	out := toPublic(prod, s.isWholesale(ctx, claims), s.customMinDeposit)
 	if len(out.Variants) == 0 {
 		return nil, "", errs.ErrDocumentNotFound
 	}
@@ -262,8 +262,8 @@ func (s *productService) GetPublishedProductBySlug(claims *jwtadapter.AccessClai
 	return &out, redirect, nil
 }
 
-func (s *productService) GetPublishedCategories(_ *jwtadapter.AccessClaims) ([]CategorySummary, error) {
-	return s.repo.GetPublishedCategories()
+func (s *productService) GetPublishedCategories(ctx context.Context, _ *jwtadapter.AccessClaims) ([]CategorySummary, error) {
+	return s.repo.GetPublishedCategories(ctx)
 }
 
 func isCategory(c CategoryEnum) bool {

@@ -17,7 +17,7 @@ func (h *handler) GetSuppliers(w http.ResponseWriter, r *http.Request) (templ.Co
 	claims := getClaims(ctx)
 	l := logger.FromCtx(ctx)
 
-	suppliers, err := h.app.SupplierService.GetSuppliers(claims)
+	suppliers, err := h.app.SupplierService.GetSuppliers(ctx, claims)
 	if err != nil {
 		l.Error("failed to get suppliers", zap.Any("claims", claims), zap.Error(err))
 		return responder.Error(err)
@@ -36,7 +36,7 @@ func (h *handler) CreateSupplier(w http.ResponseWriter, r *http.Request) (templ.
 		return responder.BadRequest()
 	}
 
-	sup, err = h.app.SupplierService.CreateSupplier(claims, sup)
+	sup, err = h.app.SupplierService.CreateSupplier(r.Context(), claims, sup)
 	if err != nil {
 		var fd *views.SupplierFormData
 		h.fm.MapToForm(sup, err, fd)
@@ -50,7 +50,7 @@ func (h *handler) CreateSupplier(w http.ResponseWriter, r *http.Request) (templ.
 func (h *handler) GetSupplier(w http.ResponseWriter, r *http.Request) (templ.Component, error) {
 	id := r.PathValue("id")
 	claims := getClaims(r.Context())
-	c, err := h.app.SupplierService.GetSupplierByID(claims, id)
+	c, err := h.app.SupplierService.GetSupplierByID(r.Context(), claims, id)
 	if err != nil {
 		return responder.Error(err)
 	}
@@ -61,7 +61,7 @@ func (h *handler) GetEditSupplier(w http.ResponseWriter, r *http.Request) (templ
 	id := r.PathValue("id")
 	claims := getClaims(r.Context())
 
-	sup, err := h.app.SupplierService.GetSupplierByID(claims, id)
+	sup, err := h.app.SupplierService.GetSupplierByID(r.Context(), claims, id)
 	if err != nil {
 		return responder.Error(err)
 	}
@@ -81,7 +81,7 @@ func (h *handler) EditSupplier(w http.ResponseWriter, r *http.Request) (templ.Co
 		return responder.BadRequest()
 	}
 
-	sup, err = h.app.SupplierService.UpdateSupplierByID(claims, id, sup)
+	sup, err = h.app.SupplierService.UpdateSupplierByID(r.Context(), claims, id, sup)
 	if err != nil {
 		fd := new(views.SupplierFormData)
 		h.fm.MapToForm(sup, err, fd)

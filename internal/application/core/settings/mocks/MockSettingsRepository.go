@@ -5,6 +5,8 @@
 package settings_mock
 
 import (
+	"context"
+
 	"github.com/omareloui/odinls/internal/application/core/settings"
 	mock "github.com/stretchr/testify/mock"
 )
@@ -46,8 +48,8 @@ func (_m *MockSettingsRepository) EXPECT() *MockSettingsRepository_Expecter {
 }
 
 // GetStoreSettings provides a mock function for the type MockSettingsRepository
-func (_mock *MockSettingsRepository) GetStoreSettings() (*settings.StoreSettings, error) {
-	ret := _mock.Called()
+func (_mock *MockSettingsRepository) GetStoreSettings(ctx context.Context) (*settings.StoreSettings, error) {
+	ret := _mock.Called(ctx)
 
 	if len(ret) == 0 {
 		panic("no return value specified for GetStoreSettings")
@@ -55,18 +57,18 @@ func (_mock *MockSettingsRepository) GetStoreSettings() (*settings.StoreSettings
 
 	var r0 *settings.StoreSettings
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func() (*settings.StoreSettings, error)); ok {
-		return returnFunc()
+	if returnFunc, ok := ret.Get(0).(func(context.Context) (*settings.StoreSettings, error)); ok {
+		return returnFunc(ctx)
 	}
-	if returnFunc, ok := ret.Get(0).(func() *settings.StoreSettings); ok {
-		r0 = returnFunc()
+	if returnFunc, ok := ret.Get(0).(func(context.Context) *settings.StoreSettings); ok {
+		r0 = returnFunc(ctx)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).(*settings.StoreSettings)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func() error); ok {
-		r1 = returnFunc()
+	if returnFunc, ok := ret.Get(1).(func(context.Context) error); ok {
+		r1 = returnFunc(ctx)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -79,13 +81,20 @@ type MockSettingsRepository_GetStoreSettings_Call struct {
 }
 
 // GetStoreSettings is a helper method to define mock.On call
-func (_e *MockSettingsRepository_Expecter) GetStoreSettings() *MockSettingsRepository_GetStoreSettings_Call {
-	return &MockSettingsRepository_GetStoreSettings_Call{Call: _e.mock.On("GetStoreSettings")}
+//   - ctx context.Context
+func (_e *MockSettingsRepository_Expecter) GetStoreSettings(ctx any) *MockSettingsRepository_GetStoreSettings_Call {
+	return &MockSettingsRepository_GetStoreSettings_Call{Call: _e.mock.On("GetStoreSettings", ctx)}
 }
 
-func (_c *MockSettingsRepository_GetStoreSettings_Call) Run(run func()) *MockSettingsRepository_GetStoreSettings_Call {
+func (_c *MockSettingsRepository_GetStoreSettings_Call) Run(run func(ctx context.Context)) *MockSettingsRepository_GetStoreSettings_Call {
 	_c.Call.Run(func(args mock.Arguments) {
-		run()
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		run(
+			arg0,
+		)
 	})
 	return _c
 }
@@ -95,14 +104,14 @@ func (_c *MockSettingsRepository_GetStoreSettings_Call) Return(storeSettings *se
 	return _c
 }
 
-func (_c *MockSettingsRepository_GetStoreSettings_Call) RunAndReturn(run func() (*settings.StoreSettings, error)) *MockSettingsRepository_GetStoreSettings_Call {
+func (_c *MockSettingsRepository_GetStoreSettings_Call) RunAndReturn(run func(ctx context.Context) (*settings.StoreSettings, error)) *MockSettingsRepository_GetStoreSettings_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // UpsertStoreSettings provides a mock function for the type MockSettingsRepository
-func (_mock *MockSettingsRepository) UpsertStoreSettings(s *settings.StoreSettings) (*settings.StoreSettings, error) {
-	ret := _mock.Called(s)
+func (_mock *MockSettingsRepository) UpsertStoreSettings(ctx context.Context, s *settings.StoreSettings) (*settings.StoreSettings, error) {
+	ret := _mock.Called(ctx, s)
 
 	if len(ret) == 0 {
 		panic("no return value specified for UpsertStoreSettings")
@@ -110,18 +119,18 @@ func (_mock *MockSettingsRepository) UpsertStoreSettings(s *settings.StoreSettin
 
 	var r0 *settings.StoreSettings
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(*settings.StoreSettings) (*settings.StoreSettings, error)); ok {
-		return returnFunc(s)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *settings.StoreSettings) (*settings.StoreSettings, error)); ok {
+		return returnFunc(ctx, s)
 	}
-	if returnFunc, ok := ret.Get(0).(func(*settings.StoreSettings) *settings.StoreSettings); ok {
-		r0 = returnFunc(s)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *settings.StoreSettings) *settings.StoreSettings); ok {
+		r0 = returnFunc(ctx, s)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).(*settings.StoreSettings)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(*settings.StoreSettings) error); ok {
-		r1 = returnFunc(s)
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *settings.StoreSettings) error); ok {
+		r1 = returnFunc(ctx, s)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -134,19 +143,25 @@ type MockSettingsRepository_UpsertStoreSettings_Call struct {
 }
 
 // UpsertStoreSettings is a helper method to define mock.On call
+//   - ctx context.Context
 //   - s *settings.StoreSettings
-func (_e *MockSettingsRepository_Expecter) UpsertStoreSettings(s any) *MockSettingsRepository_UpsertStoreSettings_Call {
-	return &MockSettingsRepository_UpsertStoreSettings_Call{Call: _e.mock.On("UpsertStoreSettings", s)}
+func (_e *MockSettingsRepository_Expecter) UpsertStoreSettings(ctx any, s any) *MockSettingsRepository_UpsertStoreSettings_Call {
+	return &MockSettingsRepository_UpsertStoreSettings_Call{Call: _e.mock.On("UpsertStoreSettings", ctx, s)}
 }
 
-func (_c *MockSettingsRepository_UpsertStoreSettings_Call) Run(run func(s *settings.StoreSettings)) *MockSettingsRepository_UpsertStoreSettings_Call {
+func (_c *MockSettingsRepository_UpsertStoreSettings_Call) Run(run func(ctx context.Context, s *settings.StoreSettings)) *MockSettingsRepository_UpsertStoreSettings_Call {
 	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 *settings.StoreSettings
+		var arg0 context.Context
 		if args[0] != nil {
-			arg0 = args[0].(*settings.StoreSettings)
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 *settings.StoreSettings
+		if args[1] != nil {
+			arg1 = args[1].(*settings.StoreSettings)
 		}
 		run(
 			arg0,
+			arg1,
 		)
 	})
 	return _c
@@ -157,7 +172,7 @@ func (_c *MockSettingsRepository_UpsertStoreSettings_Call) Return(storeSettings 
 	return _c
 }
 
-func (_c *MockSettingsRepository_UpsertStoreSettings_Call) RunAndReturn(run func(s *settings.StoreSettings) (*settings.StoreSettings, error)) *MockSettingsRepository_UpsertStoreSettings_Call {
+func (_c *MockSettingsRepository_UpsertStoreSettings_Call) RunAndReturn(run func(ctx context.Context, s *settings.StoreSettings) (*settings.StoreSettings, error)) *MockSettingsRepository_UpsertStoreSettings_Call {
 	_c.Call.Return(run)
 	return _c
 }

@@ -51,9 +51,9 @@ func TestResolvePersonalization(t *testing.T) {
 func TestResolveLinesPersonalized(t *testing.T) {
 	d := newDeps(t)
 	p := personalizedProduct() // 300 EGP, 30% deposit
-	d.repo.EXPECT().GetProductsByVariantIDs(mock.Anything).Return([]product.Product{*p}, nil)
+	d.repo.EXPECT().GetProductsByVariantIDs(mock.Anything, mock.Anything).Return([]product.Product{*p}, nil)
 
-	lines, err := d.svc.ResolveLines(nil, []product.LineRequest{
+	lines, err := d.svc.ResolveLines(t.Context(), nil, []product.LineRequest{
 		{Key: "k1", VariantID: variantA, Quantity: 2, Personalization: map[string]string{"initials": "OE", "thread": "Red"}},
 		{Key: "k2", VariantID: variantA, Quantity: 1, Personalization: map[string]string{"thread": "Red"}},
 	})
@@ -76,9 +76,9 @@ func TestResolveLinesKeepsHigherProductDeposit(t *testing.T) {
 	d := newDeps(t)
 	p := personalizedProduct()
 	p.DepositPercent = 80
-	d.repo.EXPECT().GetProductsByVariantIDs(mock.Anything).Return([]product.Product{*p}, nil)
+	d.repo.EXPECT().GetProductsByVariantIDs(mock.Anything, mock.Anything).Return([]product.Product{*p}, nil)
 
-	lines, err := d.svc.ResolveLines(nil, []product.LineRequest{
+	lines, err := d.svc.ResolveLines(t.Context(), nil, []product.LineRequest{
 		{VariantID: variantA, Quantity: 1, Personalization: map[string]string{"initials": "OE"}},
 	})
 	require.NoError(t, err)
@@ -87,16 +87,16 @@ func TestResolveLinesKeepsHigherProductDeposit(t *testing.T) {
 
 func TestCreateProductNormalizesPersonalization(t *testing.T) {
 	d := newDeps(t)
-	d.repo.EXPECT().SlugTaken(mock.Anything, "").Return(false, nil)
-	d.counter.EXPECT().AddOneToProduct(adminClaims, product.Bags.Code()).Return(4, nil)
-	d.repo.EXPECT().CreateProduct(mock.Anything).RunAndReturn(returnProduct)
+	d.repo.EXPECT().SlugTaken(mock.Anything, mock.Anything, "").Return(false, nil)
+	d.counter.EXPECT().AddOneToProduct(mock.Anything, adminClaims, product.Bags.Code()).Return(4, nil)
+	d.repo.EXPECT().CreateProduct(mock.Anything, mock.Anything).RunAndReturn(returnProduct)
 
 	in := newInput()
 	in.Personalization = []product.PersonalizationField{
 		{Label: "Your Initials", Kind: product.PersonalizationText, MaxLen: 3, Options: []string{"dropped"}},
 		{Label: "Your initials", Kind: product.PersonalizationSelect, Options: []string{" Red ", "Red", "", "Blue"}},
 	}
-	got, err := d.svc.CreateProduct(adminClaims, in)
+	got, err := d.svc.CreateProduct(t.Context(), adminClaims, in)
 	require.NoError(t, err)
 	require.Len(t, got.Personalization, 2)
 	assert.Equal(t, "your-initials", got.Personalization[0].Key)
@@ -113,7 +113,7 @@ func TestCreateProductRejectsBadPersonalization(t *testing.T) {
 		{Label: "Thread", Kind: product.PersonalizationSelect},
 		{Label: "", Kind: "OTHER"},
 	}
-	_, err := d.svc.CreateProduct(adminClaims, in)
+	_, err := d.svc.CreateProduct(t.Context(), adminClaims, in)
 	var verr *formmap.ValidationError
 	require.ErrorAs(t, err, &verr)
 	assert.Contains(t, verr.Errors, "Personalization[0].Options")

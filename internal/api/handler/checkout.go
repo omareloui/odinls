@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"context"
 	"crypto/rand"
 	"encoding/hex"
 	"errors"
@@ -29,11 +30,11 @@ const newAddressOption = "new"
 func (h *handler) GetCheckout(w http.ResponseWriter, r *http.Request) (templ.Component, error) {
 	claims := getClaims(r.Context())
 
-	cli, err := h.ownClient(claims)
+	cli, err := h.ownClient(r.Context(), claims)
 	if err != nil {
 		return responder.Error(err)
 	}
-	v, err := h.app.CartService.GetMyCartView(claims)
+	v, err := h.app.CartService.GetMyCartView(r.Context(), claims)
 	if err != nil {
 		return responder.Error(err)
 	}
@@ -48,7 +49,7 @@ func (h *handler) GetCheckout(w http.ResponseWriter, r *http.Request) (templ.Com
 	}
 	in.Token = newCheckoutToken()
 
-	data, err := h.checkoutData(cli, v, in, newGov)
+	data, err := h.checkoutData(r.Context(), cli, v, in, newGov)
 	if err != nil {
 		return responder.Error(err)
 	}
@@ -81,12 +82,12 @@ func (h *handler) PlaceOrder(w http.ResponseWriter, r *http.Request) (templ.Comp
 	}
 	saveAddress := isChecked(r.PostForm.Get("save_address"))
 
-	cli, err := h.ownClient(claims)
+	cli, err := h.ownClient(ctx, claims)
 	if err != nil {
 		return responder.Error(err)
 	}
 
-	ord, err := h.app.OrderService.PlaceStorefrontOrder(claims, in)
+	ord, err := h.app.OrderService.PlaceStorefrontOrder(ctx, claims, in)
 	if err != nil {
 		switch {
 		case errors.Is(err, order.ErrCartEmpty):
@@ -100,7 +101,7 @@ func (h *handler) PlaceOrder(w http.ResponseWriter, r *http.Request) (templ.Comp
 	if saveAddress && in.UsesNewAddress() && !hasAddress(cli, &in.NewAddress) {
 		addr := in.NewAddress
 		addr.IsDefault = len(cli.Addresses) == 0
-		if _, err := h.app.ClientService.AddAddress(claims, cli.ID, &addr); err != nil {
+		if _, err := h.app.ClientService.AddAddress(ctx, claims, cli.ID, &addr); err != nil {
 			logger.FromCtx(ctx).Warn("saving the checkout address", zap.String("client", cli.ID), zap.Error(err))
 		}
 	}
@@ -114,12 +115,12 @@ func (h *handler) PlaceOrder(w http.ResponseWriter, r *http.Request) (templ.Comp
 
 // checkoutFormError re-renders the checkout with err on its form.
 func (h *handler) checkoutFormError(r *http.Request, claims *jwtadapter.AccessClaims, cli *client.Client, in *order.CheckoutInput, saveAddress bool, err error) (templ.Component, error) {
-	v, verr := h.app.CartService.GetMyCartView(claims)
+	v, verr := h.app.CartService.GetMyCartView(r.Context(), claims)
 	if verr != nil {
 		return responder.Error(verr)
 	}
 
-	data, derr := h.checkoutData(cli, v, in, in.NewAddress.Governorate)
+	data, derr := h.checkoutData(r.Context(), cli, v, in, in.NewAddress.Governorate)
 	if derr != nil {
 		return responder.Error(derr)
 	}
@@ -156,8 +157,8 @@ func (h *handler) checkoutFormError(r *http.Request, claims *jwtadapter.AccessCl
 
 // checkoutData gathers what the checkout page shows besides the form
 // values.
-func (h *handler) checkoutData(cli *client.Client, v *cart.View, in *order.CheckoutInput, newGov shipping.Governorate) (*views.CheckoutData, error) {
-	zones, err := h.app.ShippingService.GetDeliveryZones()
+func (h *handler) checkoutData(ctx context.Context, cli *client.Client, v *cart.View, in *order.CheckoutInput, newGov shipping.Governorate) (*views.CheckoutData, error) {
+	zones, err := h.app.ShippingService.GetDeliveryZones(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -166,9 +167,9 @@ func (h *handler) checkoutData(cli *client.Client, v *cart.View, in *order.Check
 		Cart:            v,
 		Addresses:       cli.Addresses,
 		Zones:           zones,
-		PickupAvailable: h.app.ShippingService.PickupAvailable(),
+		PickupAvailable: h.app.ShippingService.PickupAvailable(ctx),
 		Form:            new(views.CheckoutFormData),
-		Pay:             h.onlinePay(),
+		Pay:             h.onlinePay(ctx),
 	}
 
 	sum := views.CheckoutSummary{Subtotal: v.Subtotal, Deposit: order.DepositForLines(v.Lines)}
@@ -179,7 +180,7 @@ func (h *handler) checkoutData(cli *client.Client, v *cart.View, in *order.Check
 		}
 	}
 	if in.ShippingMethod.IsValid() && (in.ShippingMethod == shipping.Pickup || gov != "") {
-		q, err := h.app.ShippingService.Quote(in.ShippingMethod, gov)
+		q, err := h.app.ShippingService.Quote(ctx, in.ShippingMethod, gov)
 		switch {
 		case err == nil:
 			sum.Quote = q

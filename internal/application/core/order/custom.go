@@ -1,6 +1,7 @@
 package order
 
 import (
+	"context"
 	"errors"
 	"strings"
 
@@ -27,7 +28,7 @@ type CustomOrderInput struct {
 	Checkout CheckoutInput
 }
 
-func (s *orderService) PlaceCustomOrder(claims *jwtadapter.AccessClaims, in *CustomOrderInput) (*Order, error) {
+func (s *orderService) PlaceCustomOrder(ctx context.Context, claims *jwtadapter.AccessClaims, in *CustomOrderInput) (*Order, error) {
 	if claims == nil || claims.ID == "" {
 		return nil, errs.ErrForbidden
 	}
@@ -36,18 +37,18 @@ func (s *orderService) PlaceCustomOrder(claims *jwtadapter.AccessClaims, in *Cus
 		return nil, ErrInvalidCheckout
 	}
 
-	cli, err := s.clients.GetClientByUserID(claims, claims.ID)
+	cli, err := s.clients.GetClientByUserID(ctx, claims, claims.ID)
 	if err != nil {
 		return nil, err
 	}
 
-	if existing, err := s.repo.GetOrderByCheckoutToken(cli.ID, in.Checkout.Token); err == nil {
+	if existing, err := s.repo.GetOrderByCheckoutToken(ctx, cli.ID, in.Checkout.Token); err == nil {
 		return existing, nil
 	} else if !errors.Is(err, errs.ErrDocumentNotFound) {
 		return nil, err
 	}
 
-	ord, err := s.newCustomerOrder(claims, cli, &in.Checkout, SourceCustomRequest)
+	ord, err := s.newCustomerOrder(ctx, claims, cli, &in.Checkout, SourceCustomRequest)
 	if err != nil {
 		return nil, err
 	}
@@ -71,16 +72,16 @@ func (s *orderService) PlaceCustomOrder(claims *jwtadapter.AccessClaims, in *Cus
 		return nil, err
 	}
 
-	created, err := s.insertStorefrontOrder(ord)
+	created, err := s.insertStorefrontOrder(ctx, ord)
 	if err != nil {
 		// Lost a race with a concurrent accept of the same quote.
 		if errors.Is(err, errs.ErrDocumentAlreadyExists) {
-			if existing, gerr := s.repo.GetOrderByCheckoutToken(cli.ID, in.Checkout.Token); gerr == nil {
+			if existing, gerr := s.repo.GetOrderByCheckoutToken(ctx, cli.ID, in.Checkout.Token); gerr == nil {
 				return existing, nil
 			}
 		}
 		return nil, err
 	}
-	s.publish(Placed{Order: created})
+	s.publish(ctx, Placed{Order: created})
 	return created, nil
 }

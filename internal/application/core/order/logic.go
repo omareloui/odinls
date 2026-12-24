@@ -1,6 +1,7 @@
 package order
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"slices"
@@ -80,23 +81,23 @@ func canWrite(claims *jwtadapter.AccessClaims) bool {
 	return claims != nil && (claims.Role.IsAdmin() || claims.IsCraftsman())
 }
 
-func (s *orderService) GetOrders(claims *jwtadapter.AccessClaims, options ...RetrieveOptsFunc) ([]Order, error) {
+func (s *orderService) GetOrders(ctx context.Context, claims *jwtadapter.AccessClaims, options ...RetrieveOptsFunc) ([]Order, error) {
 	if !canRead(claims) {
 		return nil, errs.ErrForbidden
 	}
 
-	return s.repo.GetOrders(options...)
+	return s.repo.GetOrders(ctx, options...)
 }
 
-func (s *orderService) GetOrderByID(claims *jwtadapter.AccessClaims, id string, options ...RetrieveOptsFunc) (*Order, error) {
+func (s *orderService) GetOrderByID(ctx context.Context, claims *jwtadapter.AccessClaims, id string, options ...RetrieveOptsFunc) (*Order, error) {
 	if !canRead(claims) {
 		return nil, errs.ErrForbidden
 	}
 
-	return s.repo.GetOrderByID(id, options...)
+	return s.repo.GetOrderByID(ctx, id, options...)
 }
 
-func (s *orderService) CreateOrder(claims *jwtadapter.AccessClaims, ord *Order, options ...RetrieveOptsFunc) (*Order, error) {
+func (s *orderService) CreateOrder(ctx context.Context, claims *jwtadapter.AccessClaims, ord *Order, options ...RetrieveOptsFunc) (*Order, error) {
 	if !canWrite(claims) {
 		return nil, errs.ErrForbidden
 	}
@@ -124,7 +125,7 @@ func (s *orderService) CreateOrder(claims *jwtadapter.AccessClaims, ord *Order, 
 	for i := range ord.Items {
 		ord.Items[i].ID = ""
 		ord.Items[i].Progress = ItemProgressNotStarted
-		if err := s.fillItemSnapshot(claims, &ord.Items[i]); err != nil {
+		if err := s.fillItemSnapshot(ctx, claims, &ord.Items[i]); err != nil {
 			if !addItemVariantErr(verr, i, err) {
 				return nil, err
 			}
@@ -135,7 +136,7 @@ func (s *orderService) CreateOrder(claims *jwtadapter.AccessClaims, ord *Order, 
 		return nil, err
 	}
 
-	num, err := s.counterService.AddOneToOrder(claims)
+	num, err := s.counterService.AddOneToOrder(ctx, claims)
 	if err != nil {
 		return nil, err
 	}
@@ -145,19 +146,19 @@ func (s *orderService) CreateOrder(claims *jwtadapter.AccessClaims, ord *Order, 
 		return nil, err
 	}
 
-	return s.repo.CreateOrder(ord, options...)
+	return s.repo.CreateOrder(ctx, ord, options...)
 }
 
 // UpdateOrderByID replaces the editable fields of an order. Fields the edit
 // form doesn't carry (ref, number, customer info, item progress/craftsman) are
 // kept from the stored order. Items that keep their variant keep their stored
 // snapshot, so later product price changes don't reprice existing orders.
-func (s *orderService) UpdateOrderByID(claims *jwtadapter.AccessClaims, id string, uord *Order, options ...RetrieveOptsFunc) (*Order, error) {
+func (s *orderService) UpdateOrderByID(ctx context.Context, claims *jwtadapter.AccessClaims, id string, uord *Order, options ...RetrieveOptsFunc) (*Order, error) {
 	if !canWrite(claims) {
 		return nil, errs.ErrForbidden
 	}
 
-	curr, err := s.repo.GetOrderByID(id)
+	curr, err := s.repo.GetOrderByID(ctx, id)
 	if err != nil {
 		return nil, err
 	}
@@ -238,7 +239,7 @@ func (s *orderService) UpdateOrderByID(claims *jwtadapter.AccessClaims, id strin
 		if item.Progress == "" {
 			item.Progress = ItemProgressNotStarted
 		}
-		if err := s.fillItemSnapshot(claims, item); err != nil {
+		if err := s.fillItemSnapshot(ctx, claims, item); err != nil {
 			if !addItemVariantErr(verr, i, err) {
 				return nil, err
 			}
@@ -266,12 +267,12 @@ func (s *orderService) UpdateOrderByID(claims *jwtadapter.AccessClaims, id strin
 		return nil, err
 	}
 
-	updated, err := s.repo.UpdateOrderByID(id, uord, options...)
+	updated, err := s.repo.UpdateOrderByID(ctx, id, uord, options...)
 	if err != nil {
 		return nil, err
 	}
-	s.releaseHeld(updated, held)
-	s.publishStatusChange(updated, curr.Status)
+	s.releaseHeld(ctx, updated, held)
+	s.publishStatusChange(ctx, updated, curr.Status)
 	return updated, nil
 }
 
@@ -296,13 +297,13 @@ func droppedStock(curr, next *Order) []product.CheckoutLine {
 
 // fillItemSnapshot copies the current product/variant data into the item's
 // snapshot, looking the product up by the item's variant id.
-func (s *orderService) fillItemSnapshot(claims *jwtadapter.AccessClaims, item *Item) error {
+func (s *orderService) fillItemSnapshot(ctx context.Context, claims *jwtadapter.AccessClaims, item *Item) error {
 	variantID := item.Snapshot.VariantID
 	if variantID == "" {
 		return errVariantRequired
 	}
 
-	prod, err := s.productService.GetProductByVariantID(claims, variantID)
+	prod, err := s.productService.GetProductByVariantID(ctx, claims, variantID)
 	if err != nil {
 		return err
 	}

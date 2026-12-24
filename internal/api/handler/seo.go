@@ -31,7 +31,7 @@ func (h *handler) Sitemap(w http.ResponseWriter, r *http.Request) {
 
 	paths := []string{"/", "/products", "/about", views.CustomRequestPath}
 
-	categories, err := h.app.ProductService.GetPublishedCategories(nil)
+	categories, err := h.app.ProductService.GetPublishedCategories(ctx, nil)
 	if err != nil {
 		l.Error("sitemap: getting categories", zap.Error(err))
 		http.Error(w, "Internal Server Error", http.StatusInternalServerError)
@@ -42,7 +42,7 @@ func (h *handler) Sitemap(w http.ResponseWriter, r *http.Request) {
 	}
 
 	for page := 1; ; page++ {
-		prods, total, err := h.app.ProductService.GetPublishedProducts(nil, product.CatalogFilter{}, product.Page{Number: page, Size: sitemapPageSize})
+		prods, total, err := h.app.ProductService.GetPublishedProducts(ctx, nil, product.CatalogFilter{}, product.Page{Number: page, Size: sitemapPageSize})
 		if err != nil {
 			l.Error("sitemap: getting products", zap.Error(err))
 			http.Error(w, "Internal Server Error", http.StatusInternalServerError)

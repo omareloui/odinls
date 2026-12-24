@@ -5,6 +5,8 @@
 package cart_mock
 
 import (
+	"context"
+
 	"github.com/omareloui/odinls/internal/application/core/cart"
 	mock "github.com/stretchr/testify/mock"
 )
@@ -46,16 +48,16 @@ func (_m *MockCartRepository) EXPECT() *MockCartRepository_Expecter {
 }
 
 // DeleteCartByUserID provides a mock function for the type MockCartRepository
-func (_mock *MockCartRepository) DeleteCartByUserID(userID string) error {
-	ret := _mock.Called(userID)
+func (_mock *MockCartRepository) DeleteCartByUserID(ctx context.Context, userID string) error {
+	ret := _mock.Called(ctx, userID)
 
 	if len(ret) == 0 {
 		panic("no return value specified for DeleteCartByUserID")
 	}
 
 	var r0 error
-	if returnFunc, ok := ret.Get(0).(func(string) error); ok {
-		r0 = returnFunc(userID)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string) error); ok {
+		r0 = returnFunc(ctx, userID)
 	} else {
 		r0 = ret.Error(0)
 	}
@@ -68,19 +70,25 @@ type MockCartRepository_DeleteCartByUserID_Call struct {
 }
 
 // DeleteCartByUserID is a helper method to define mock.On call
+//   - ctx context.Context
 //   - userID string
-func (_e *MockCartRepository_Expecter) DeleteCartByUserID(userID any) *MockCartRepository_DeleteCartByUserID_Call {
-	return &MockCartRepository_DeleteCartByUserID_Call{Call: _e.mock.On("DeleteCartByUserID", userID)}
+func (_e *MockCartRepository_Expecter) DeleteCartByUserID(ctx any, userID any) *MockCartRepository_DeleteCartByUserID_Call {
+	return &MockCartRepository_DeleteCartByUserID_Call{Call: _e.mock.On("DeleteCartByUserID", ctx, userID)}
 }
 
-func (_c *MockCartRepository_DeleteCartByUserID_Call) Run(run func(userID string)) *MockCartRepository_DeleteCartByUserID_Call {
+func (_c *MockCartRepository_DeleteCartByUserID_Call) Run(run func(ctx context.Context, userID string)) *MockCartRepository_DeleteCartByUserID_Call {
 	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 string
+		var arg0 context.Context
 		if args[0] != nil {
-			arg0 = args[0].(string)
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 string
+		if args[1] != nil {
+			arg1 = args[1].(string)
 		}
 		run(
 			arg0,
+			arg1,
 		)
 	})
 	return _c
@@ -91,14 +99,14 @@ func (_c *MockCartRepository_DeleteCartByUserID_Call) Return(err error) *MockCar
 	return _c
 }
 
-func (_c *MockCartRepository_DeleteCartByUserID_Call) RunAndReturn(run func(userID string) error) *MockCartRepository_DeleteCartByUserID_Call {
+func (_c *MockCartRepository_DeleteCartByUserID_Call) RunAndReturn(run func(ctx context.Context, userID string) error) *MockCartRepository_DeleteCartByUserID_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // GetCartByUserID provides a mock function for the type MockCartRepository
-func (_mock *MockCartRepository) GetCartByUserID(userID string) (*cart.Cart, error) {
-	ret := _mock.Called(userID)
+func (_mock *MockCartRepository) GetCartByUserID(ctx context.Context, userID string) (*cart.Cart, error) {
+	ret := _mock.Called(ctx, userID)
 
 	if len(ret) == 0 {
 		panic("no return value specified for GetCartByUserID")
@@ -106,18 +114,18 @@ func (_mock *MockCartRepository) GetCartByUserID(userID string) (*cart.Cart, err
 
 	var r0 *cart.Cart
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(string) (*cart.Cart, error)); ok {
-		return returnFunc(userID)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string) (*cart.Cart, error)); ok {
+		return returnFunc(ctx, userID)
 	}
-	if returnFunc, ok := ret.Get(0).(func(string) *cart.Cart); ok {
-		r0 = returnFunc(userID)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string) *cart.Cart); ok {
+		r0 = returnFunc(ctx, userID)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).(*cart.Cart)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(string) error); ok {
-		r1 = returnFunc(userID)
+	if returnFunc, ok := ret.Get(1).(func(context.Context, string) error); ok {
+		r1 = returnFunc(ctx, userID)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -130,19 +138,25 @@ type MockCartRepository_GetCartByUserID_Call struct {
 }
 
 // GetCartByUserID is a helper method to define mock.On call
+//   - ctx context.Context
 //   - userID string
-func (_e *MockCartRepository_Expecter) GetCartByUserID(userID any) *MockCartRepository_GetCartByUserID_Call {
-	return &MockCartRepository_GetCartByUserID_Call{Call: _e.mock.On("GetCartByUserID", userID)}
+func (_e *MockCartRepository_Expecter) GetCartByUserID(ctx any, userID any) *MockCartRepository_GetCartByUserID_Call {
+	return &MockCartRepository_GetCartByUserID_Call{Call: _e.mock.On("GetCartByUserID", ctx, userID)}
 }
 
-func (_c *MockCartRepository_GetCartByUserID_Call) Run(run func(userID string)) *MockCartRepository_GetCartByUserID_Call {
+func (_c *MockCartRepository_GetCartByUserID_Call) Run(run func(ctx context.Context, userID string)) *MockCartRepository_GetCartByUserID_Call {
 	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 string
+		var arg0 context.Context
 		if args[0] != nil {
-			arg0 = args[0].(string)
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 string
+		if args[1] != nil {
+			arg1 = args[1].(string)
 		}
 		run(
 			arg0,
+			arg1,
 		)
 	})
 	return _c
@@ -153,14 +167,14 @@ func (_c *MockCartRepository_GetCartByUserID_Call) Return(cart1 *cart.Cart, err 
 	return _c
 }
 
-func (_c *MockCartRepository_GetCartByUserID_Call) RunAndReturn(run func(userID string) (*cart.Cart, error)) *MockCartRepository_GetCartByUserID_Call {
+func (_c *MockCartRepository_GetCartByUserID_Call) RunAndReturn(run func(ctx context.Context, userID string) (*cart.Cart, error)) *MockCartRepository_GetCartByUserID_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // SaveCart provides a mock function for the type MockCartRepository
-func (_mock *MockCartRepository) SaveCart(c *cart.Cart) (*cart.Cart, error) {
-	ret := _mock.Called(c)
+func (_mock *MockCartRepository) SaveCart(ctx context.Context, c *cart.Cart) (*cart.Cart, error) {
+	ret := _mock.Called(ctx, c)
 
 	if len(ret) == 0 {
 		panic("no return value specified for SaveCart")
@@ -168,18 +182,18 @@ func (_mock *MockCartRepository) SaveCart(c *cart.Cart) (*cart.Cart, error) {
 
 	var r0 *cart.Cart
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(*cart.Cart) (*cart.Cart, error)); ok {
-		return returnFunc(c)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *cart.Cart) (*cart.Cart, error)); ok {
+		return returnFunc(ctx, c)
 	}
-	if returnFunc, ok := ret.Get(0).(func(*cart.Cart) *cart.Cart); ok {
-		r0 = returnFunc(c)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *cart.Cart) *cart.Cart); ok {
+		r0 = returnFunc(ctx, c)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).(*cart.Cart)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(*cart.Cart) error); ok {
-		r1 = returnFunc(c)
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *cart.Cart) error); ok {
+		r1 = returnFunc(ctx, c)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -192,19 +206,25 @@ type MockCartRepository_SaveCart_Call struct {
 }
 
 // SaveCart is a helper method to define mock.On call
+//   - ctx context.Context
 //   - c *cart.Cart
-func (_e *MockCartRepository_Expecter) SaveCart(c any) *MockCartRepository_SaveCart_Call {
-	return &MockCartRepository_SaveCart_Call{Call: _e.mock.On("SaveCart", c)}
+func (_e *MockCartRepository_Expecter) SaveCart(ctx any, c any) *MockCartRepository_SaveCart_Call {
+	return &MockCartRepository_SaveCart_Call{Call: _e.mock.On("SaveCart", ctx, c)}
 }
 
-func (_c *MockCartRepository_SaveCart_Call) Run(run func(c *cart.Cart)) *MockCartRepository_SaveCart_Call {
+func (_c *MockCartRepository_SaveCart_Call) Run(run func(ctx context.Context, c *cart.Cart)) *MockCartRepository_SaveCart_Call {
 	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 *cart.Cart
+		var arg0 context.Context
 		if args[0] != nil {
-			arg0 = args[0].(*cart.Cart)
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 *cart.Cart
+		if args[1] != nil {
+			arg1 = args[1].(*cart.Cart)
 		}
 		run(
 			arg0,
+			arg1,
 		)
 	})
 	return _c
@@ -215,7 +235,7 @@ func (_c *MockCartRepository_SaveCart_Call) Return(cart1 *cart.Cart, err error) 
 	return _c
 }
 
-func (_c *MockCartRepository_SaveCart_Call) RunAndReturn(run func(c *cart.Cart) (*cart.Cart, error)) *MockCartRepository_SaveCart_Call {
+func (_c *MockCartRepository_SaveCart_Call) RunAndReturn(run func(ctx context.Context, c *cart.Cart) (*cart.Cart, error)) *MockCartRepository_SaveCart_Call {
 	_c.Call.Return(run)
 	return _c
 }

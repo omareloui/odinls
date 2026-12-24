@@ -1,6 +1,7 @@
 package product_test
 
 import (
+	"github.com/stretchr/testify/mock"
 	"testing"
 	"time"
 
@@ -23,9 +24,9 @@ func catalogProduct() *product.Product {
 
 func TestGetPublishedProductBySlugHidesStaffData(t *testing.T) {
 	d := newDeps(t)
-	d.repo.EXPECT().GetPublishedProductBySlug("minimal-wallet").Return(catalogProduct(), nil)
+	d.repo.EXPECT().GetPublishedProductBySlug(mock.Anything, "minimal-wallet").Return(catalogProduct(), nil)
 
-	got, redirect, err := d.svc.GetPublishedProductBySlug(nil, "minimal-wallet")
+	got, redirect, err := d.svc.GetPublishedProductBySlug(t.Context(), nil, "minimal-wallet")
 	require.NoError(t, err)
 	assert.Empty(t, redirect)
 	require.Len(t, got.Variants, 1, "hidden variants are dropped")
@@ -39,9 +40,9 @@ func TestGetPublishedProductBySlugHidesStaffData(t *testing.T) {
 
 func TestGetPublishedProductBySlugRedirectsOldSlugs(t *testing.T) {
 	d := newDeps(t)
-	d.repo.EXPECT().GetPublishedProductBySlug("old-wallet").Return(catalogProduct(), nil)
+	d.repo.EXPECT().GetPublishedProductBySlug(mock.Anything, "old-wallet").Return(catalogProduct(), nil)
 
-	_, redirect, err := d.svc.GetPublishedProductBySlug(nil, "Old-Wallet ")
+	_, redirect, err := d.svc.GetPublishedProductBySlug(t.Context(), nil, "Old-Wallet ")
 	require.NoError(t, err)
 	assert.Equal(t, "minimal-wallet", redirect)
 }
@@ -50,19 +51,19 @@ func TestGetPublishedProductBySlugWithoutVisibleVariants(t *testing.T) {
 	d := newDeps(t)
 	p := catalogProduct()
 	p.Variants[0].Hidden = true
-	d.repo.EXPECT().GetPublishedProductBySlug("minimal-wallet").Return(p, nil)
+	d.repo.EXPECT().GetPublishedProductBySlug(mock.Anything, "minimal-wallet").Return(p, nil)
 
-	_, _, err := d.svc.GetPublishedProductBySlug(nil, "minimal-wallet")
+	_, _, err := d.svc.GetPublishedProductBySlug(t.Context(), nil, "minimal-wallet")
 	assert.ErrorIs(t, err, errs.ErrDocumentNotFound)
 }
 
 func TestWholesaleClientsSeeWholesalePrices(t *testing.T) {
 	d := newDeps(t)
-	d.repo.EXPECT().GetPublishedProductBySlug("minimal-wallet").Return(catalogProduct(), nil)
-	d.clients.EXPECT().GetClientByUserID(customerClaims, customerClaims.ID).
+	d.repo.EXPECT().GetPublishedProductBySlug(mock.Anything, "minimal-wallet").Return(catalogProduct(), nil)
+	d.clients.EXPECT().GetClientByUserID(mock.Anything, customerClaims, customerClaims.ID).
 		Return(&client.Client{WholesaleAsDefault: true}, nil)
 
-	got, _, err := d.svc.GetPublishedProductBySlug(customerClaims, "minimal-wallet")
+	got, _, err := d.svc.GetPublishedProductBySlug(t.Context(), customerClaims, "minimal-wallet")
 	require.NoError(t, err)
 	assert.Equal(t, 200.0, got.Variants[0].UnitPrice)
 	assert.True(t, got.Wholesale)
@@ -70,11 +71,11 @@ func TestWholesaleClientsSeeWholesalePrices(t *testing.T) {
 
 func TestCustomersWithoutClientSeeRetail(t *testing.T) {
 	d := newDeps(t)
-	d.repo.EXPECT().FindPublishedProducts(product.CatalogFilter{Query: "wallet"}, product.Page{Number: 1, Size: 24}).
+	d.repo.EXPECT().FindPublishedProducts(mock.Anything, product.CatalogFilter{Query: "wallet"}, product.Page{Number: 1, Size: 24}).
 		Return([]product.Product{*catalogProduct()}, 1, nil)
-	d.clients.EXPECT().GetClientByUserID(customerClaims, customerClaims.ID).Return(nil, errs.ErrDocumentNotFound)
+	d.clients.EXPECT().GetClientByUserID(mock.Anything, customerClaims, customerClaims.ID).Return(nil, errs.ErrDocumentNotFound)
 
-	got, total, err := d.svc.GetPublishedProducts(customerClaims, product.CatalogFilter{Query: "  wallet "}, product.Page{Number: 1, Size: 24})
+	got, total, err := d.svc.GetPublishedProducts(t.Context(), customerClaims, product.CatalogFilter{Query: "  wallet "}, product.Page{Number: 1, Size: 24})
 	require.NoError(t, err)
 	assert.Equal(t, 1, total)
 	assert.Equal(t, 300.0, got[0].Variants[0].UnitPrice)
@@ -82,7 +83,7 @@ func TestCustomersWithoutClientSeeRetail(t *testing.T) {
 
 func TestGetPublishedProductsUnknownCategory(t *testing.T) {
 	d := newDeps(t)
-	got, total, err := d.svc.GetPublishedProducts(nil, product.CatalogFilter{Category: "NOPE"}, product.Page{})
+	got, total, err := d.svc.GetPublishedProducts(t.Context(), nil, product.CatalogFilter{Category: "NOPE"}, product.Page{})
 	require.NoError(t, err)
 	assert.Empty(t, got)
 	assert.Zero(t, total)
@@ -93,9 +94,9 @@ func TestPublicVariantAvailability(t *testing.T) {
 	p := catalogProduct()
 	p.Variants[0].StockMode = product.InStock
 	p.Variants[0].StockQty = 0
-	d.repo.EXPECT().GetPublishedProductBySlug("minimal-wallet").Return(p, nil)
+	d.repo.EXPECT().GetPublishedProductBySlug(mock.Anything, "minimal-wallet").Return(p, nil)
 
-	got, _, err := d.svc.GetPublishedProductBySlug(nil, "minimal-wallet")
+	got, _, err := d.svc.GetPublishedProductBySlug(t.Context(), nil, "minimal-wallet")
 	require.NoError(t, err)
 	assert.False(t, got.Variants[0].Available)
 	assert.False(t, got.Available())

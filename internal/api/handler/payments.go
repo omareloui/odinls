@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"context"
 	"errors"
 	"net/http"
 	"strconv"
@@ -22,10 +23,10 @@ import (
 const maxPaymentPolls = 90
 
 // onlinePay is what the customer can pay online with.
-func (h *handler) onlinePay() views.OnlinePay {
+func (h *handler) onlinePay(ctx context.Context) views.OnlinePay {
 	return views.OnlinePay{
-		Providers: h.app.PaymentService.Providers(),
-		Sandbox:   h.app.PaymentService.Sandbox(),
+		Providers: h.app.PaymentService.Providers(ctx),
+		Sandbox:   h.app.PaymentService.Sandbox(ctx),
 	}
 }
 
@@ -40,7 +41,7 @@ func (h *handler) PayAccountOrder(w http.ResponseWriter, r *http.Request) (templ
 
 	provider, _ := payment.ParseProvider(r.PostForm.Get("provider"))
 	purpose := order.PaymentPurposeEnum(r.PostForm.Get("purpose"))
-	p, err := h.app.PaymentService.StartMyPayment(claims, ref, provider, purpose)
+	p, err := h.app.PaymentService.StartMyPayment(r.Context(), claims, ref, provider, purpose)
 	if err == nil {
 		return redirectExternal(w, r, p.RedirectURL)
 	}
@@ -50,11 +51,11 @@ func (h *handler) PayAccountOrder(w http.ResponseWriter, r *http.Request) (templ
 		logger.FromCtx(r.Context()).Error("starting an online payment", zap.String("order", ref), zap.Error(err))
 		return responder.Error(err)
 	}
-	ord, gerr := h.app.OrderService.GetMyOrderByRef(claims, ref)
+	ord, gerr := h.app.OrderService.GetMyOrderByRef(r.Context(), claims, ref)
 	if gerr != nil {
 		return responder.Error(gerr)
 	}
-	return responder.UnprocessableEntity(responder.WithComponent(views.OrderPaymentPanel(ord, h.onlinePay(), msg)))
+	return responder.UnprocessableEntity(responder.WithComponent(views.OrderPaymentPanel(ord, h.onlinePay(r.Context()), msg)))
 }
 
 // startCheckoutPayment starts the online payment chosen at checkout, for
@@ -72,7 +73,7 @@ func (h *handler) startCheckoutPayment(r *http.Request, claims *jwtadapter.Acces
 			purpose = order.PurposeDeposit
 		}
 	}
-	p, err := h.app.PaymentService.StartMyPayment(claims, ord.Ref, provider, purpose)
+	p, err := h.app.PaymentService.StartMyPayment(r.Context(), claims, ord.Ref, provider, purpose)
 	if err != nil {
 		logger.FromCtx(r.Context()).Warn("starting the checkout's online payment", zap.String("order", ord.ID), zap.Error(err))
 		return orderPage + "&payment=failed"
@@ -86,11 +87,11 @@ func (h *handler) startCheckoutPayment(r *http.Request, claims *jwtadapter.Acces
 func (h *handler) GetAccountPayment(w http.ResponseWriter, r *http.Request) (templ.Component, error) {
 	claims := getClaims(r.Context())
 	ref := r.PathValue("ref")
-	p, err := h.app.PaymentService.GetMyPayment(claims, ref, r.PathValue("paymentID"))
+	p, err := h.app.PaymentService.GetMyPayment(r.Context(), claims, ref, r.PathValue("paymentID"))
 	if err != nil {
 		return responder.Error(err)
 	}
-	ord, err := h.app.OrderService.GetMyOrderByRef(claims, ref)
+	ord, err := h.app.OrderService.GetMyOrderByRef(r.Context(), claims, ref)
 	if err != nil {
 		return responder.Error(err)
 	}
@@ -124,9 +125,9 @@ func (h *handler) PaymentWebhook(w http.ResponseWriter, r *http.Request) {
 
 // RefundOrderOnline sends a canceled order's online payments back.
 func (h *handler) RefundOrderOnline(w http.ResponseWriter, r *http.Request) (templ.Component, error) {
-	_, err := h.app.PaymentService.RefundOrder(getClaims(r.Context()), r.PathValue("id"))
+	_, err := h.app.PaymentService.RefundOrder(r.Context(), getClaims(r.Context()), r.PathValue("id"))
 	if err == nil {
-		ord, gerr := h.app.OrderService.GetOrderByID(getClaims(r.Context()), r.PathValue("id"), orderPopulateOpts...)
+		ord, gerr := h.app.OrderService.GetOrderByID(r.Context(), getClaims(r.Context()), r.PathValue("id"), orderPopulateOpts...)
 		if gerr != nil {
 			return responder.Error(gerr)
 		}

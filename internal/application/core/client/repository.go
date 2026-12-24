@@ -1,18 +1,20 @@
 package client
 
+import "context"
+
 type ClientRepository interface {
-	GetClients() ([]Client, error)
-	GetClientByID(id string) (*Client, error)
+	GetClients(ctx context.Context) ([]Client, error)
+	GetClientByID(ctx context.Context, id string) (*Client, error)
 	// GetClientByUserID returns the client linked to the user account.
-	GetClientByUserID(userID string) (*Client, error)
+	GetClientByUserID(ctx context.Context, userID string) (*Client, error)
 	// GetUnlinkedClientByEmail returns a client that isn't linked to a user
 	// and has email among its contact emails.
-	GetUnlinkedClientByEmail(email string) (*Client, error)
-	CreateClient(client *Client) (*Client, error)
-	UpdateClientByID(id string, client *Client) (*Client, error)
+	GetUnlinkedClientByEmail(ctx context.Context, email string) (*Client, error)
+	CreateClient(ctx context.Context, client *Client) (*Client, error)
+	UpdateClientByID(ctx context.Context, id string, client *Client) (*Client, error)
 	// LinkClientToUser sets the client's user.
-	LinkClientToUser(id, userID string) (*Client, error)
-	UpdateClientName(id, name string) (*Client, error)
+	LinkClientToUser(ctx context.Context, id, userID string) (*Client, error)
+	UpdateClientName(ctx context.Context, id, name string) (*Client, error)
 	// SetClientAddresses replaces the client's addresses.
-	SetClientAddresses(id string, addrs []Address) (*Client, error)
+	SetClientAddresses(ctx context.Context, id string, addrs []Address) (*Client, error)
 }

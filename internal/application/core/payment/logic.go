@@ -42,15 +42,15 @@ var (
 
 // Orders is what payments need from orders (order.OrderService has it).
 type Orders interface {
-	GetMyOrderByRef(claims *jwtadapter.AccessClaims, ref string) (*order.Order, error)
-	GetOrderForPayment(id string) (*order.Order, error)
-	RecordOnlinePayment(in *order.OnlinePayment) (*order.Order, error)
-	RecordOnlineRefund(orderID string, refund *order.Refund) (*order.Order, error)
+	GetMyOrderByRef(ctx context.Context, claims *jwtadapter.AccessClaims, ref string) (*order.Order, error)
+	GetOrderForPayment(ctx context.Context, id string) (*order.Order, error)
+	RecordOnlinePayment(ctx context.Context, in *order.OnlinePayment) (*order.Order, error)
+	RecordOnlineRefund(ctx context.Context, orderID string, refund *order.Refund) (*order.Order, error)
 }
 
 // StoreSettings gives the site's public URL.
 type StoreSettings interface {
-	GetStoreSettings(claims *jwtadapter.AccessClaims) (*settings.StoreSettings, error)
+	GetStoreSettings(ctx context.Context, claims *jwtadapter.AccessClaims) (*settings.StoreSettings, error)
 }
 
 type Deps struct {
@@ -110,8 +110,8 @@ func NewPaymentService(repo PaymentRepository, deps Deps) *service {
 	return s
 }
 
-func (s *service) Providers() []ProviderEnum {
-	if s.siteURL() == "" {
+func (s *service) Providers(ctx context.Context) []ProviderEnum {
+	if s.siteURL(ctx) == "" {
 		return nil
 	}
 	var out []ProviderEnum
@@ -123,31 +123,31 @@ func (s *service) Providers() []ProviderEnum {
 	return out
 }
 
-func (s *service) Sandbox() bool {
+func (s *service) Sandbox(ctx context.Context) bool {
 	return s.sandbox
 }
 
 // siteURL is the public origin the providers send customers and webhooks
 // back to.
-func (s *service) siteURL() string {
+func (s *service) siteURL(ctx context.Context) string {
 	if s.settings != nil {
-		if st, err := s.settings.GetStoreSettings(nil); err == nil && st != nil && st.SiteURL != "" {
+		if st, err := s.settings.GetStoreSettings(ctx, nil); err == nil && st != nil && st.SiteURL != "" {
 			return strings.TrimRight(st.SiteURL, "/")
 		}
 	}
 	return s.baseURL
 }
 
-func (s *service) StartMyPayment(claims *jwtadapter.AccessClaims, orderRef string, provider ProviderEnum, purpose order.PaymentPurposeEnum) (*Payment, error) {
+func (s *service) StartMyPayment(ctx context.Context, claims *jwtadapter.AccessClaims, orderRef string, provider ProviderEnum, purpose order.PaymentPurposeEnum) (*Payment, error) {
 	if claims == nil || claims.ID == "" {
 		return nil, errs.ErrForbidden
 	}
 	gw, ok := s.gateways[provider]
-	base := s.siteURL()
+	base := s.siteURL(ctx)
 	if !ok || base == "" {
 		return nil, ErrUnavailable
 	}
-	ord, err := s.orders.GetMyOrderByRef(claims, orderRef)
+	ord, err := s.orders.GetMyOrderByRef(ctx, claims, orderRef)
 	if err != nil {
 		return nil, err
 	}
@@ -161,7 +161,7 @@ func (s *service) StartMyPayment(claims *jwtadapter.AccessClaims, orderRef strin
 	}
 
 	now := s.now()
-	existing, err := s.repo.GetPaymentsByOrderID(ord.ID)
+	existing, err := s.repo.GetPaymentsByOrderID(ctx, ord.ID)
 	if err != nil {
 		return nil, err
 	}
@@ -173,7 +173,7 @@ func (s *service) StartMyPayment(claims *jwtadapter.AccessClaims, orderRef strin
 		}
 	}
 
-	p, err := s.repo.CreatePayment(&Payment{
+	p, err := s.repo.CreatePayment(ctx, &Payment{
 		OrderID:   ord.ID,
 		OrderRef:  ord.Ref,
 		Provider:  provider,
@@ -188,7 +188,7 @@ func (s *service) StartMyPayment(claims *jwtadapter.AccessClaims, orderRef strin
 		return nil, err
 	}
 
-	ctx, cancel := context.WithTimeout(context.Background(), gatewayTimeout)
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), gatewayTimeout)
 	defer cancel()
 	sess, err := gw.CreateCheckout(ctx, interfaces.CheckoutRequest{
 		MerchantRef: p.ID,
@@ -206,7 +206,7 @@ func (s *service) StartMyPayment(claims *jwtadapter.AccessClaims, orderRef strin
 		p.Status = StatusFailed
 		p.FailureReason = "The payment couldn't be started."
 		p.UpdatedAt = s.now()
-		if _, uerr := s.repo.UpdatePayment(p); uerr != nil {
+		if _, uerr := s.repo.UpdatePayment(ctx, p); uerr != nil {
 			logger.FromCtx(ctx).Error("saving a failed payment", zap.String("payment", p.ID), zap.Error(uerr))
 		}
 		return nil, ErrGateway
@@ -215,15 +215,15 @@ func (s *service) StartMyPayment(claims *jwtadapter.AccessClaims, orderRef strin
 	p.RedirectURL = sess.RedirectURL
 	p.SessionRef = sess.SessionRef
 	p.UpdatedAt = s.now()
-	return s.repo.UpdatePayment(p)
+	return s.repo.UpdatePayment(ctx, p)
 }
 
-func (s *service) GetMyPayment(claims *jwtadapter.AccessClaims, orderRef, paymentID string) (*Payment, error) {
-	ord, err := s.orders.GetMyOrderByRef(claims, orderRef)
+func (s *service) GetMyPayment(ctx context.Context, claims *jwtadapter.AccessClaims, orderRef, paymentID string) (*Payment, error) {
+	ord, err := s.orders.GetMyOrderByRef(ctx, claims, orderRef)
 	if err != nil {
 		return nil, err
 	}
-	p, err := s.repo.GetPaymentByID(paymentID)
+	p, err := s.repo.GetPaymentByID(ctx, paymentID)
 	if errors.Is(err, errs.ErrInvalidID) {
 		return nil, errs.ErrDocumentNotFound
 	}
@@ -255,7 +255,7 @@ func (s *service) HandleWebhook(ctx context.Context, provider ProviderEnum, r *h
 		return nil
 	}
 
-	p, err := s.repo.GetPaymentByID(ev.MerchantRef)
+	p, err := s.repo.GetPaymentByID(ctx, ev.MerchantRef)
 	if errors.Is(err, errs.ErrDocumentNotFound) || errors.Is(err, errs.ErrInvalidID) {
 		// Not ours (e.g. another app on the same account): acknowledge it
 		// so the provider stops retrying.
@@ -273,7 +273,7 @@ func (s *service) HandleWebhook(ctx context.Context, provider ProviderEnum, r *h
 	unlock := s.locks.lock(p.OrderID)
 	defer unlock()
 	// Read again: a concurrent webhook may have just changed it.
-	if p, err = s.repo.GetPaymentByID(p.ID); err != nil {
+	if p, err = s.repo.GetPaymentByID(ctx, p.ID); err != nil {
 		return err
 	}
 	if p.SessionRef != "" && ev.SessionRef != p.SessionRef {
@@ -307,7 +307,7 @@ func (s *service) HandleWebhook(ctx context.Context, provider ProviderEnum, r *h
 	}
 	p.Raw = raw
 	p.UpdatedAt = s.now()
-	_, err = s.repo.UpdatePayment(p)
+	_, err = s.repo.UpdatePayment(ctx, p)
 	return err
 }
 
@@ -323,7 +323,7 @@ func (s *service) applySuccess(ctx context.Context, l *zap.Logger, p *Payment, e
 			p.ProviderRef = ev.ProviderRef
 			p.Raw = raw
 			p.UpdatedAt = s.now()
-			_, err := s.repo.UpdatePayment(p)
+			_, err := s.repo.UpdatePayment(ctx, p)
 			return err
 		}
 		return nil
@@ -339,7 +339,7 @@ func (s *service) applySuccess(ctx context.Context, l *zap.Logger, p *Payment, e
 		p.PaidAt = s.now()
 		p.Raw = raw
 		p.UpdatedAt = p.PaidAt
-		updated, err := s.repo.UpdatePayment(p)
+		updated, err := s.repo.UpdatePayment(ctx, p)
 		if errors.Is(err, errs.ErrDocumentAlreadyExists) {
 			l.Error("online payment reference already belongs to another payment")
 			return nil
@@ -352,7 +352,7 @@ func (s *service) applySuccess(ctx context.Context, l *zap.Logger, p *Payment, e
 
 	// Recording is idempotent, so a webhook retried after a failed order
 	// save completes it.
-	_, err := s.orders.RecordOnlinePayment(&order.OnlinePayment{
+	_, err := s.orders.RecordOnlinePayment(ctx, &order.OnlinePayment{
 		OrderID:   p.OrderID,
 		PaymentID: p.ID,
 		Provider:  string(p.Provider),
@@ -406,7 +406,7 @@ func (s *service) refundPayment(ctx context.Context, p *Payment, amount float64,
 		p.Status = StatusRefunded
 	}
 	p.UpdatedAt = rf.At
-	if _, err := s.repo.UpdatePayment(p); err != nil {
+	if _, err := s.repo.UpdatePayment(ctx, p); err != nil {
 		// The money went back; the order still records it.
 		logger.FromCtx(ctx).Error("saving a refund the provider made",
 			zap.String("payment", p.ID), zap.String("refund", ref), zap.Error(err))
@@ -414,18 +414,18 @@ func (s *service) refundPayment(ctx context.Context, p *Payment, amount float64,
 	return &rf, nil
 }
 
-func (s *service) GetOrderPayments(claims *jwtadapter.AccessClaims, orderID string) ([]Payment, error) {
+func (s *service) GetOrderPayments(ctx context.Context, claims *jwtadapter.AccessClaims, orderID string) ([]Payment, error) {
 	if claims == nil || !claims.IsStaff() {
 		return nil, errs.ErrForbidden
 	}
-	return s.repo.GetPaymentsByOrderID(orderID)
+	return s.repo.GetPaymentsByOrderID(ctx, orderID)
 }
 
-func (s *service) RefundOrder(claims *jwtadapter.AccessClaims, orderID string) (*order.Order, error) {
+func (s *service) RefundOrder(ctx context.Context, claims *jwtadapter.AccessClaims, orderID string) (*order.Order, error) {
 	if claims == nil || !(claims.Role.IsAdmin() || claims.IsCraftsman()) {
 		return nil, errs.ErrForbidden
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), 2*gatewayTimeout)
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 2*gatewayTimeout)
 	defer cancel()
 	return s.refundOrder(ctx, orderID)
 }
@@ -435,11 +435,11 @@ func (s *service) refundOrder(ctx context.Context, orderID string) (*order.Order
 	unlock := s.locks.lock(orderID)
 	defer unlock()
 
-	ord, err := s.orders.GetOrderForPayment(orderID)
+	ord, err := s.orders.GetOrderForPayment(ctx, orderID)
 	if err != nil {
 		return nil, err
 	}
-	payments, err := s.repo.GetPaymentsByOrderID(orderID)
+	payments, err := s.repo.GetPaymentsByOrderID(ctx, orderID)
 	if err != nil {
 		return nil, err
 	}
@@ -454,7 +454,7 @@ func (s *service) refundOrder(ctx context.Context, orderID string) (*order.Order
 			if hasRefund(ord, rf.ProviderRef) {
 				continue
 			}
-			if ord, err = s.orders.RecordOnlineRefund(orderID, onlineRefund(p, rf)); err != nil {
+			if ord, err = s.orders.RecordOnlineRefund(ctx, orderID, onlineRefund(p, rf)); err != nil {
 				return nil, err
 			}
 		}
@@ -477,7 +477,7 @@ func (s *service) refundOrder(ctx context.Context, orderID string) (*order.Order
 		if err != nil {
 			return ord, err
 		}
-		if ord, err = s.orders.RecordOnlineRefund(orderID, onlineRefund(p, *rf)); err != nil {
+		if ord, err = s.orders.RecordOnlineRefund(ctx, orderID, onlineRefund(p, *rf)); err != nil {
 			return nil, err
 		}
 		due = roundMoney(due - amount)
@@ -515,7 +515,7 @@ func (s *service) HandleEvent(ctx context.Context, e events.Event) {
 		l := logger.FromCtx(ctx)
 		// Providers can be slow: don't hold the cancel request on them.
 		s.goFn(func() {
-			ctx, cancel := context.WithTimeout(logger.WithContext(context.Background(), l), 2*gatewayTimeout)
+			ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 2*gatewayTimeout)
 			defer cancel()
 			if _, err := s.refundOrder(ctx, id); err != nil {
 				l.Error("refunding a canceled order online", zap.String("order", id), zap.Error(err))
@@ -535,7 +535,7 @@ func (s *service) recordManualDeposit(ctx context.Context, ord *order.Order) {
 		return
 	}
 	now := s.now()
-	_, err := s.repo.CreatePayment(&Payment{
+	_, err := s.repo.CreatePayment(ctx, &Payment{
 		OrderID:     ord.ID,
 		OrderRef:    ord.Ref,
 		Provider:    ProviderManual,

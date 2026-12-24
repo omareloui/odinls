@@ -100,7 +100,7 @@ func (h *handler) GoogleCallback(w http.ResponseWriter, r *http.Request) (templ.
 		return h.oauthFailed(st.Next, "We couldn't reach Google to sign you in. Please try again.")
 	}
 
-	usr, err := h.app.UserService.SignInWithOAuth(identity)
+	usr, err := h.app.UserService.SignInWithOAuth(r.Context(), identity)
 	switch {
 	case errors.Is(err, user.ErrOAuthEmailUnverified):
 		return h.oauthFailed(st.Next, "Your Google account's email isn't verified, so it can't be used to sign in.")
@@ -111,7 +111,7 @@ func (h *handler) GoogleCallback(w http.ResponseWriter, r *http.Request) (templ.
 		return h.oauthFailed(st.Next, "Google sign-in failed. Please try again.")
 	}
 
-	if _, err := h.app.ClientService.EnsureClientForUser(usr); err != nil {
+	if _, err := h.app.ClientService.EnsureClientForUser(r.Context(), usr); err != nil {
 		l.Error("google sign-in: ensuring the client", zap.String("user_id", usr.ID), zap.Error(err))
 	}
 

@@ -21,7 +21,7 @@ import (
 
 func (h *handler) GetCart(w http.ResponseWriter, r *http.Request) (templ.Component, error) {
 	claims := getClaims(r.Context())
-	v, err := h.app.CartService.GetMyCartView(claims)
+	v, err := h.app.CartService.GetMyCartView(r.Context(), claims)
 	if err != nil {
 		return responder.Error(err)
 	}
@@ -34,7 +34,7 @@ func (h *handler) GetCartCount(w http.ResponseWriter, r *http.Request) (templ.Co
 	if claims == nil {
 		return responder.OK(responder.WithComponent(templ.NopComponent))
 	}
-	c, err := h.app.CartService.GetMyCart(claims)
+	c, err := h.app.CartService.GetMyCart(r.Context(), claims)
 	if err != nil {
 		logger.FromCtx(r.Context()).Error("counting the cart", zap.Error(err))
 		return responder.OK(responder.WithComponent(views.CartLink(0, false)))
@@ -55,7 +55,7 @@ func (h *handler) AddCartItem(w http.ResponseWriter, r *http.Request) (templ.Com
 		return responder.UnprocessableEntity(responder.WithComponent(views.AddToCartStatus(false, "Pick a valid quantity.")))
 	}
 
-	c, err := h.app.CartService.AddItem(claims, variantID, qty, personalizationFromForm(r.PostForm))
+	c, err := h.app.CartService.AddItem(ctx, claims, variantID, qty, personalizationFromForm(r.PostForm))
 	if err != nil {
 		if msg := cartErrMessage(err); msg != "" {
 			return responder.UnprocessableEntity(responder.WithComponent(views.AddToCartStatus(false, msg)))
@@ -78,7 +78,7 @@ func (h *handler) UpdateCartItem(w http.ResponseWriter, r *http.Request) (templ.
 		return h.cartBody(w, r, "Pick a quantity between 0 and "+strconv.Itoa(cart.MaxQty)+".")
 	}
 
-	if _, err := h.app.CartService.UpdateQty(claims, r.PathValue("key"), qty); err != nil {
+	if _, err := h.app.CartService.UpdateQty(r.Context(), claims, r.PathValue("key"), qty); err != nil {
 		if msg := cartErrMessage(err); msg != "" {
 			return h.cartBody(w, r, msg)
 		}
@@ -89,7 +89,7 @@ func (h *handler) UpdateCartItem(w http.ResponseWriter, r *http.Request) (templ.
 
 func (h *handler) RemoveCartItem(w http.ResponseWriter, r *http.Request) (templ.Component, error) {
 	claims := getClaims(r.Context())
-	if _, err := h.app.CartService.RemoveItem(claims, r.PathValue("key")); err != nil {
+	if _, err := h.app.CartService.RemoveItem(r.Context(), claims, r.PathValue("key")); err != nil {
 		return responder.Error(err)
 	}
 	return h.cartBody(w, r, "")
@@ -98,7 +98,7 @@ func (h *handler) RemoveCartItem(w http.ResponseWriter, r *http.Request) (templ.
 // cartBody answers a cart change with the refreshed cart and header count.
 func (h *handler) cartBody(w http.ResponseWriter, r *http.Request, msg string) (templ.Component, error) {
 	ctx := r.Context()
-	v, err := h.app.CartService.GetMyCartView(getClaims(ctx))
+	v, err := h.app.CartService.GetMyCartView(ctx, getClaims(ctx))
 	if err != nil {
 		return responder.Error(err)
 	}

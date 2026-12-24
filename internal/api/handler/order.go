@@ -2,6 +2,7 @@ package handler
 
 import (
 	"cmp"
+	"context"
 	"errors"
 	"net/http"
 	"regexp"
@@ -41,12 +42,12 @@ func (h *handler) GetOrders(w http.ResponseWriter, r *http.Request) (templ.Compo
 		filter.DepositStatus = ""
 	}
 
-	ords, err := h.app.OrderService.GetOrders(claims, opts...)
+	ords, err := h.app.OrderService.GetOrders(r.Context(), claims, opts...)
 	if err != nil {
 		return responder.Error(err)
 	}
 
-	prods, clients, err := h.getProdsAndClients(claims)
+	prods, clients, err := h.getProdsAndClients(r.Context(), claims)
 	if err != nil {
 		return responder.Error(err)
 	}
@@ -54,7 +55,7 @@ func (h *handler) GetOrders(w http.ResponseWriter, r *http.Request) (templ.Compo
 }
 
 func (h *handler) ConfirmOrderDeposit(w http.ResponseWriter, r *http.Request) (templ.Component, error) {
-	ord, err := h.app.OrderService.ConfirmDeposit(getClaims(r.Context()), r.PathValue("id"))
+	ord, err := h.app.OrderService.ConfirmDeposit(r.Context(), getClaims(r.Context()), r.PathValue("id"))
 	return h.depositResponse(r, ord, err)
 }
 
@@ -62,7 +63,7 @@ func (h *handler) RejectOrderDeposit(w http.ResponseWriter, r *http.Request) (te
 	if err := r.ParseForm(); err != nil {
 		return responder.BadRequest()
 	}
-	ord, err := h.app.OrderService.RejectDepositProof(getClaims(r.Context()), r.PathValue("id"), r.PostForm.Get("note"))
+	ord, err := h.app.OrderService.RejectDepositProof(r.Context(), getClaims(r.Context()), r.PathValue("id"), r.PostForm.Get("note"))
 	return h.depositResponse(r, ord, err)
 }
 
@@ -74,7 +75,7 @@ func (h *handler) EditOrderDeposit(w http.ResponseWriter, r *http.Request) (temp
 	if err != nil {
 		return h.depositResponse(r, nil, err)
 	}
-	ord, err := h.app.OrderService.SetDepositPercent(getClaims(r.Context()), r.PathValue("id"), pct)
+	ord, err := h.app.OrderService.SetDepositPercent(r.Context(), getClaims(r.Context()), r.PathValue("id"), pct)
 	return h.depositResponse(r, ord, err)
 }
 
@@ -92,7 +93,7 @@ func (h *handler) depositResponse(r *http.Request, ord *order.Order, err error) 
 	if msg == "" {
 		return responder.Error(err)
 	}
-	curr, gerr := h.app.OrderService.GetOrderByID(getClaims(r.Context()), r.PathValue("id"), orderPopulateOpts...)
+	curr, gerr := h.app.OrderService.GetOrderByID(r.Context(), getClaims(r.Context()), r.PathValue("id"), orderPopulateOpts...)
 	if gerr != nil {
 		return responder.Error(gerr)
 	}
@@ -107,13 +108,13 @@ func (h *handler) CreateOrder(w http.ResponseWriter, r *http.Request) (templ.Com
 		return responder.BadRequest()
 	}
 
-	prods, clients, err := h.getProdsAndClients(claims)
+	prods, clients, err := h.getProdsAndClients(r.Context(), claims)
 	if err != nil {
 		return responder.Error(err)
 	}
 
 	submitted := *input
-	created, err := h.app.OrderService.CreateOrder(claims, input, orderPopulateOpts...)
+	created, err := h.app.OrderService.CreateOrder(r.Context(), claims, input, orderPopulateOpts...)
 	if err != nil {
 		fd := new(views.OrderFormData)
 		_ = h.fm.MapToForm(&submitted, err, fd)
@@ -130,7 +131,7 @@ func (h *handler) GetOrder(w http.ResponseWriter, r *http.Request) (templ.Compon
 	id := r.PathValue("id")
 	claims := getClaims(r.Context())
 
-	ord, err := h.app.OrderService.GetOrderByID(claims, id, orderPopulateOpts...)
+	ord, err := h.app.OrderService.GetOrderByID(r.Context(), claims, id, orderPopulateOpts...)
 	if err != nil {
 		return responder.Error(err)
 	}
@@ -142,12 +143,12 @@ func (h *handler) GetEditOrder(w http.ResponseWriter, r *http.Request) (templ.Co
 	id := r.PathValue("id")
 	claims := getClaims(r.Context())
 
-	ord, err := h.app.OrderService.GetOrderByID(claims, id)
+	ord, err := h.app.OrderService.GetOrderByID(r.Context(), claims, id)
 	if err != nil {
 		return responder.Error(err)
 	}
 
-	prods, clients, err := h.getProdsAndClients(claims)
+	prods, clients, err := h.getProdsAndClients(r.Context(), claims)
 	if err != nil {
 		return responder.Error(err)
 	}
@@ -177,9 +178,9 @@ func (h *handler) EditOrder(w http.ResponseWriter, r *http.Request) (templ.Compo
 
 	submitted := *input
 	submitted.ID = id
-	updated, err := h.app.OrderService.UpdateOrderByID(claims, id, input, orderPopulateOpts...)
+	updated, err := h.app.OrderService.UpdateOrderByID(r.Context(), claims, id, input, orderPopulateOpts...)
 	if err != nil {
-		prods, clients, perr := h.getProdsAndClients(claims)
+		prods, clients, perr := h.getProdsAndClients(r.Context(), claims)
 		if perr != nil {
 			return responder.Error(perr)
 		}
@@ -192,12 +193,12 @@ func (h *handler) EditOrder(w http.ResponseWriter, r *http.Request) (templ.Compo
 	return responder.OK(responder.WithComponent(views.Order(updated)))
 }
 
-func (h *handler) getProdsAndClients(claims *jwtadapter.AccessClaims) ([]product.Product, []client.Client, error) {
-	prods, err := h.app.ProductService.GetProducts(claims)
+func (h *handler) getProdsAndClients(ctx context.Context, claims *jwtadapter.AccessClaims) ([]product.Product, []client.Client, error) {
+	prods, err := h.app.ProductService.GetProducts(ctx, claims)
 	if err != nil {
 		return nil, nil, err
 	}
-	clients, err := h.app.ClientService.GetClients(claims)
+	clients, err := h.app.ClientService.GetClients(ctx, claims)
 	if err != nil {
 		return nil, nil, err
 	}

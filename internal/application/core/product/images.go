@@ -32,12 +32,12 @@ func imageKey(productID, imageID, size string) string {
 	return fmt.Sprintf("products/%s/%s-%s.webp", productID, imageID, size)
 }
 
-func (s *productService) AddProductImage(claims *jwtadapter.AccessClaims, id string, r io.Reader, alt string) (*Product, error) {
+func (s *productService) AddProductImage(ctx context.Context, claims *jwtadapter.AccessClaims, id string, r io.Reader, alt string) (*Product, error) {
 	if !canWrite(claims) {
 		return nil, errs.ErrForbidden
 	}
 
-	prod, err := s.repo.GetProductByID(id)
+	prod, err := s.repo.GetProductByID(ctx, id)
 	if err != nil {
 		return nil, err
 	}
@@ -58,7 +58,6 @@ func (s *productService) AddProductImage(claims *jwtadapter.AccessClaims, id str
 		return nil, ErrDuplicateImage
 	}
 
-	ctx := context.Background()
 	img := Image{ID: hash, Alt: cleanAlt(alt), Sizes: map[string]string{}, Order: nextImageOrder(prod.Images)}
 	for i, rend := range renditions {
 		size := ImageSizes[i].Name
@@ -70,7 +69,7 @@ func (s *productService) AddProductImage(claims *jwtadapter.AccessClaims, id str
 		img.Sizes[size] = url
 	}
 
-	updated, err := s.repo.UpdateProductImages(id, append(prod.Images, img), nil)
+	updated, err := s.repo.UpdateProductImages(ctx, id, append(prod.Images, img), nil)
 	if err != nil {
 		s.deleteImageFiles(ctx, id, hash)
 		return nil, err
@@ -78,12 +77,12 @@ func (s *productService) AddProductImage(claims *jwtadapter.AccessClaims, id str
 	return updated, nil
 }
 
-func (s *productService) UpdateProductImage(claims *jwtadapter.AccessClaims, id, imageID, alt string, variantIDs []string) (*Product, error) {
+func (s *productService) UpdateProductImage(ctx context.Context, claims *jwtadapter.AccessClaims, id, imageID, alt string, variantIDs []string) (*Product, error) {
 	if !canWrite(claims) {
 		return nil, errs.ErrForbidden
 	}
 
-	prod, err := s.repo.GetProductByID(id)
+	prod, err := s.repo.GetProductByID(ctx, id)
 	if err != nil {
 		return nil, err
 	}
@@ -110,15 +109,15 @@ func (s *productService) UpdateProductImage(claims *jwtadapter.AccessClaims, id,
 		}
 	}
 
-	return s.repo.UpdateProductImages(id, prod.Images, syncVariantImages(prod, members))
+	return s.repo.UpdateProductImages(ctx, id, prod.Images, syncVariantImages(prod, members))
 }
 
-func (s *productService) ReorderProductImages(claims *jwtadapter.AccessClaims, id string, imageIDs []string) (*Product, error) {
+func (s *productService) ReorderProductImages(ctx context.Context, claims *jwtadapter.AccessClaims, id string, imageIDs []string) (*Product, error) {
 	if !canWrite(claims) {
 		return nil, errs.ErrForbidden
 	}
 
-	prod, err := s.repo.GetProductByID(id)
+	prod, err := s.repo.GetProductByID(ctx, id)
 	if err != nil {
 		return nil, err
 	}
@@ -140,15 +139,15 @@ func (s *productService) ReorderProductImages(claims *jwtadapter.AccessClaims, i
 	}
 	prod.Images = imgs
 
-	return s.repo.UpdateProductImages(id, imgs, syncVariantImages(prod, variantImageMembers(prod)))
+	return s.repo.UpdateProductImages(ctx, id, imgs, syncVariantImages(prod, variantImageMembers(prod)))
 }
 
-func (s *productService) DeleteProductImage(claims *jwtadapter.AccessClaims, id, imageID string) (*Product, error) {
+func (s *productService) DeleteProductImage(ctx context.Context, claims *jwtadapter.AccessClaims, id, imageID string) (*Product, error) {
 	if !canWrite(claims) {
 		return nil, errs.ErrForbidden
 	}
 
-	prod, err := s.repo.GetProductByID(id)
+	prod, err := s.repo.GetProductByID(ctx, id)
 	if err != nil {
 		return nil, err
 	}
@@ -163,12 +162,12 @@ func (s *productService) DeleteProductImage(claims *jwtadapter.AccessClaims, id,
 		members[vid] = slices.DeleteFunc(members[vid], func(m string) bool { return m == imageID })
 	}
 
-	updated, err := s.repo.UpdateProductImages(id, prod.Images, syncVariantImages(prod, members))
+	updated, err := s.repo.UpdateProductImages(ctx, id, prod.Images, syncVariantImages(prod, members))
 	if err != nil {
 		return nil, err
 	}
 
-	s.deleteImageFiles(context.Background(), id, imageID)
+	s.deleteImageFiles(context.WithoutCancel(ctx), id, imageID)
 	return updated, nil
 }
 

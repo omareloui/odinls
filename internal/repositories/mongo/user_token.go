@@ -1,6 +1,7 @@
 package mongo
 
 import (
+	"context"
 	"errors"
 	"time"
 
@@ -11,12 +12,12 @@ import (
 	"go.mongodb.org/mongo-driver/mongo/options"
 )
 
-func (r *repository) SetUserEmailVerified(id string) (*user.User, error) {
-	return r.setUserFields(id, bson.M{"email_verified": true})
+func (r *repository) SetUserEmailVerified(ctx context.Context, id string) (*user.User, error) {
+	return r.setUserFields(ctx, id, bson.M{"email_verified": true})
 }
 
-func (r *repository) CreateUserToken(t *user.Token) (*user.Token, error) {
-	ctx, cancel := r.newCtx()
+func (r *repository) CreateUserToken(ctx context.Context, t *user.Token) (*user.Token, error) {
+	ctx, cancel := context.WithTimeout(ctx, r.timeout)
 	defer cancel()
 
 	return InsertStruct(ctx, r.userTokensColl, t)
@@ -27,15 +28,15 @@ func liveToken(kind user.TokenKind, hash string) bson.M {
 	return bson.M{"kind": kind, "hash": hash, "expires_at": bson.M{"$gt": time.Now()}}
 }
 
-func (r *repository) GetUserToken(kind user.TokenKind, hash string) (*user.Token, error) {
-	ctx, cancel := r.newCtx()
+func (r *repository) GetUserToken(ctx context.Context, kind user.TokenKind, hash string) (*user.Token, error) {
+	ctx, cancel := context.WithTimeout(ctx, r.timeout)
 	defer cancel()
 
 	return GetOne[user.Token](ctx, r.userTokensColl, liveToken(kind, hash))
 }
 
-func (r *repository) GetLatestUserToken(userID string, kind user.TokenKind) (*user.Token, error) {
-	ctx, cancel := r.newCtx()
+func (r *repository) GetLatestUserToken(ctx context.Context, userID string, kind user.TokenKind) (*user.Token, error) {
+	ctx, cancel := context.WithTimeout(ctx, r.timeout)
 	defer cancel()
 
 	t := new(user.Token)
@@ -52,8 +53,8 @@ func (r *repository) GetLatestUserToken(userID string, kind user.TokenKind) (*us
 	return t, nil
 }
 
-func (r *repository) ConsumeUserToken(kind user.TokenKind, hash string) (*user.Token, error) {
-	ctx, cancel := r.newCtx()
+func (r *repository) ConsumeUserToken(ctx context.Context, kind user.TokenKind, hash string) (*user.Token, error) {
+	ctx, cancel := context.WithTimeout(ctx, r.timeout)
 	defer cancel()
 
 	t := new(user.Token)
@@ -67,8 +68,8 @@ func (r *repository) ConsumeUserToken(kind user.TokenKind, hash string) (*user.T
 	return t, nil
 }
 
-func (r *repository) DeleteUserTokens(userID string, kind user.TokenKind) error {
-	ctx, cancel := r.newCtx()
+func (r *repository) DeleteUserTokens(ctx context.Context, userID string, kind user.TokenKind) error {
+	ctx, cancel := context.WithTimeout(ctx, r.timeout)
 	defer cancel()
 
 	_, err := r.userTokensColl.DeleteMany(ctx, bson.M{"user_id": userID, "kind": kind})

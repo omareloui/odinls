@@ -1,7 +1,9 @@
 package settings
 
+import "context"
+
 type SettingsRepository interface {
 	// GetStoreSettings returns errs.ErrDocumentNotFound when none were saved.
-	GetStoreSettings() (*StoreSettings, error)
-	UpsertStoreSettings(s *StoreSettings) (*StoreSettings, error)
+	GetStoreSettings(ctx context.Context) (*StoreSettings, error)
+	UpsertStoreSettings(ctx context.Context, s *StoreSettings) (*StoreSettings, error)
 }

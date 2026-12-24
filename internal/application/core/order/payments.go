@@ -45,8 +45,8 @@ func isClosed(ord *Order) bool {
 	return ord.Status == StatusCanceled || ord.Status == StatusExpired
 }
 
-func (s *orderService) AddPaymentProof(claims *jwtadapter.AccessClaims, ref string, r io.Reader, note string) (*Order, error) {
-	ord, err := s.GetMyOrderByRef(claims, ref)
+func (s *orderService) AddPaymentProof(ctx context.Context, claims *jwtadapter.AccessClaims, ref string, r io.Reader, note string) (*Order, error) {
+	ord, err := s.GetMyOrderByRef(ctx, claims, ref)
 	if err != nil {
 		return nil, err
 	}
@@ -78,7 +78,6 @@ func (s *orderService) AddPaymentProof(claims *jwtadapter.AccessClaims, ref stri
 	}
 	key := fmt.Sprintf("proofs/%s/%s.%s", ord.ID, id, ext)
 
-	ctx := context.Background()
 	if _, err := s.files.Save(ctx, io.MultiReader(bytes.NewReader(head), r), key); err != nil {
 		return nil, err
 	}
@@ -93,53 +92,53 @@ func (s *orderService) AddPaymentProof(claims *jwtadapter.AccessClaims, ref stri
 	ord.Deposit.Status = DepositProofSubmitted
 	ord.Deposit.RejectionNote = ""
 
-	updated, err := s.repo.UpdateOrderByID(ord.ID, ord)
+	updated, err := s.repo.UpdateOrderByID(ctx, ord.ID, ord)
 	if err != nil {
 		if derr := s.files.Delete(ctx, key); derr != nil {
 			logger.FromCtx(ctx).Error("removing an orphan payment proof", zap.String("key", key), zap.Error(derr))
 		}
 		return nil, err
 	}
-	s.publish(ProofUploaded{Order: updated})
+	s.publish(ctx, ProofUploaded{Order: updated})
 	return updated, nil
 }
 
-func (s *orderService) OpenMyPaymentProof(claims *jwtadapter.AccessClaims, ref, proofID string) (io.ReadCloser, *Proof, error) {
-	ord, err := s.GetMyOrderByRef(claims, ref)
+func (s *orderService) OpenMyPaymentProof(ctx context.Context, claims *jwtadapter.AccessClaims, ref, proofID string) (io.ReadCloser, *Proof, error) {
+	ord, err := s.GetMyOrderByRef(ctx, claims, ref)
 	if err != nil {
 		return nil, nil, err
 	}
-	return s.openProof(ord, proofID)
+	return s.openProof(ctx, ord, proofID)
 }
 
-func (s *orderService) OpenPaymentProof(claims *jwtadapter.AccessClaims, id, proofID string) (io.ReadCloser, *Proof, error) {
+func (s *orderService) OpenPaymentProof(ctx context.Context, claims *jwtadapter.AccessClaims, id, proofID string) (io.ReadCloser, *Proof, error) {
 	if !canRead(claims) {
 		return nil, nil, errs.ErrForbidden
 	}
-	ord, err := s.repo.GetOrderByID(id)
+	ord, err := s.repo.GetOrderByID(ctx, id)
 	if err != nil {
 		return nil, nil, err
 	}
-	return s.openProof(ord, proofID)
+	return s.openProof(ctx, ord, proofID)
 }
 
-func (s *orderService) openProof(ord *Order, proofID string) (io.ReadCloser, *Proof, error) {
+func (s *orderService) openProof(ctx context.Context, ord *Order, proofID string) (io.ReadCloser, *Proof, error) {
 	p, ok := ord.ProofByID(proofID)
 	if !ok {
 		return nil, nil, errs.ErrDocumentNotFound
 	}
-	f, err := s.files.Open(context.Background(), p.FileKey)
+	f, err := s.files.Open(ctx, p.FileKey)
 	if err != nil {
 		return nil, nil, fmt.Errorf("opening proof %q: %w", p.FileKey, errs.ErrDocumentNotFound)
 	}
 	return f, p, nil
 }
 
-func (s *orderService) ConfirmDeposit(claims *jwtadapter.AccessClaims, id string) (*Order, error) {
+func (s *orderService) ConfirmDeposit(ctx context.Context, claims *jwtadapter.AccessClaims, id string) (*Order, error) {
 	if !canWrite(claims) {
 		return nil, errs.ErrForbidden
 	}
-	ord, err := s.repo.GetOrderByID(id)
+	ord, err := s.repo.GetOrderByID(ctx, id)
 	if err != nil {
 		return nil, err
 	}
@@ -153,20 +152,20 @@ func (s *orderService) ConfirmDeposit(claims *jwtadapter.AccessClaims, id string
 	if ord.Status == StatusPendingConfirmation {
 		ord.setStatus(StatusConfirmed, claims.ID, "Deposit received", time.Now())
 	}
-	updated, err := s.repo.UpdateOrderByID(id, ord, WithPopulatedClient)
+	updated, err := s.repo.UpdateOrderByID(ctx, id, ord, WithPopulatedClient)
 	if err != nil {
 		return nil, err
 	}
 	// One email covers both the deposit and the confirmation.
-	s.publish(DepositReceived{Order: updated})
+	s.publish(ctx, DepositReceived{Order: updated})
 	return updated, nil
 }
 
-func (s *orderService) RejectDepositProof(claims *jwtadapter.AccessClaims, id, note string) (*Order, error) {
+func (s *orderService) RejectDepositProof(ctx context.Context, claims *jwtadapter.AccessClaims, id, note string) (*Order, error) {
 	if !canWrite(claims) {
 		return nil, errs.ErrForbidden
 	}
-	ord, err := s.repo.GetOrderByID(id)
+	ord, err := s.repo.GetOrderByID(ctx, id)
 	if err != nil {
 		return nil, err
 	}
@@ -180,22 +179,22 @@ func (s *orderService) RejectDepositProof(claims *jwtadapter.AccessClaims, id, n
 	}
 	ord.Deposit.Status = DepositAwaiting
 	ord.Deposit.RejectionNote = note
-	updated, err := s.repo.UpdateOrderByID(id, ord, WithPopulatedClient)
+	updated, err := s.repo.UpdateOrderByID(ctx, id, ord, WithPopulatedClient)
 	if err != nil {
 		return nil, err
 	}
-	s.publish(DepositRejected{Order: updated})
+	s.publish(ctx, DepositRejected{Order: updated})
 	return updated, nil
 }
 
-func (s *orderService) SetDepositPercent(claims *jwtadapter.AccessClaims, id string, percent float64) (*Order, error) {
+func (s *orderService) SetDepositPercent(ctx context.Context, claims *jwtadapter.AccessClaims, id string, percent float64) (*Order, error) {
 	if !canWrite(claims) {
 		return nil, errs.ErrForbidden
 	}
 	if percent < 0 || percent > 100 {
 		return nil, errs.ErrInvalidFloat
 	}
-	ord, err := s.repo.GetOrderByID(id)
+	ord, err := s.repo.GetOrderByID(ctx, id)
 	if err != nil {
 		return nil, err
 	}
@@ -213,7 +212,7 @@ func (s *orderService) SetDepositPercent(claims *jwtadapter.AccessClaims, id str
 		dep.Status = DepositProofSubmitted
 	}
 	ord.Deposit = dep
-	return s.repo.UpdateOrderByID(id, ord, WithPopulatedClient)
+	return s.repo.UpdateOrderByID(ctx, id, ord, WithPopulatedClient)
 }
 
 func randomID() (string, error) {

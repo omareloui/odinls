@@ -1,6 +1,7 @@
 package mongo
 
 import (
+	"context"
 	"fmt"
 	"time"
 
@@ -15,8 +16,8 @@ const amountToIncrement = 1
 
 // increment atomically increments field on the (single) counters document,
 // creating it on first use, and returns the updated counter.
-func (r *repository) increment(field string) (*counter.Counter, error) {
-	ctx, cancel := r.newCtx()
+func (r *repository) increment(ctx context.Context, field string) (*counter.Counter, error) {
+	ctx, cancel := context.WithTimeout(ctx, r.timeout)
 	defer cancel()
 
 	now := time.Now()
@@ -37,16 +38,16 @@ func (r *repository) increment(field string) (*counter.Counter, error) {
 	return cntr, nil
 }
 
-func (r *repository) AddOneToProduct(category string) (uint8, error) {
-	cntr, err := r.increment(fmt.Sprintf("products_codes.%s", category))
+func (r *repository) AddOneToProduct(ctx context.Context, category string) (uint8, error) {
+	cntr, err := r.increment(ctx, fmt.Sprintf("products_codes.%s", category))
 	if err != nil {
 		return 0, err
 	}
 	return cntr.ProductsCodes[category], nil
 }
 
-func (r *repository) AddOneToOrder() (uint, error) {
-	cntr, err := r.increment("orders_number")
+func (r *repository) AddOneToOrder(ctx context.Context) (uint, error) {
+	cntr, err := r.increment(ctx, "orders_number")
 	if err != nil {
 		return 0, err
 	}

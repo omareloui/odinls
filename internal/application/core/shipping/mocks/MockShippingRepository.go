@@ -5,6 +5,8 @@
 package shipping_mock
 
 import (
+	"context"
+
 	"github.com/omareloui/odinls/internal/application/core/shipping"
 	mock "github.com/stretchr/testify/mock"
 )
@@ -46,8 +48,8 @@ func (_m *MockShippingRepository) EXPECT() *MockShippingRepository_Expecter {
 }
 
 // GetShippingZone provides a mock function for the type MockShippingRepository
-func (_mock *MockShippingRepository) GetShippingZone(gov shipping.Governorate) (*shipping.Zone, error) {
-	ret := _mock.Called(gov)
+func (_mock *MockShippingRepository) GetShippingZone(ctx context.Context, gov shipping.Governorate) (*shipping.Zone, error) {
+	ret := _mock.Called(ctx, gov)
 
 	if len(ret) == 0 {
 		panic("no return value specified for GetShippingZone")
@@ -55,18 +57,18 @@ func (_mock *MockShippingRepository) GetShippingZone(gov shipping.Governorate) (
 
 	var r0 *shipping.Zone
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(shipping.Governorate) (*shipping.Zone, error)); ok {
-		return returnFunc(gov)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, shipping.Governorate) (*shipping.Zone, error)); ok {
+		return returnFunc(ctx, gov)
 	}
-	if returnFunc, ok := ret.Get(0).(func(shipping.Governorate) *shipping.Zone); ok {
-		r0 = returnFunc(gov)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, shipping.Governorate) *shipping.Zone); ok {
+		r0 = returnFunc(ctx, gov)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).(*shipping.Zone)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(shipping.Governorate) error); ok {
-		r1 = returnFunc(gov)
+	if returnFunc, ok := ret.Get(1).(func(context.Context, shipping.Governorate) error); ok {
+		r1 = returnFunc(ctx, gov)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -79,19 +81,25 @@ type MockShippingRepository_GetShippingZone_Call struct {
 }
 
 // GetShippingZone is a helper method to define mock.On call
+//   - ctx context.Context
 //   - gov shipping.Governorate
-func (_e *MockShippingRepository_Expecter) GetShippingZone(gov any) *MockShippingRepository_GetShippingZone_Call {
-	return &MockShippingRepository_GetShippingZone_Call{Call: _e.mock.On("GetShippingZone", gov)}
+func (_e *MockShippingRepository_Expecter) GetShippingZone(ctx any, gov any) *MockShippingRepository_GetShippingZone_Call {
+	return &MockShippingRepository_GetShippingZone_Call{Call: _e.mock.On("GetShippingZone", ctx, gov)}
 }
 
-func (_c *MockShippingRepository_GetShippingZone_Call) Run(run func(gov shipping.Governorate)) *MockShippingRepository_GetShippingZone_Call {
+func (_c *MockShippingRepository_GetShippingZone_Call) Run(run func(ctx context.Context, gov shipping.Governorate)) *MockShippingRepository_GetShippingZone_Call {
 	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 shipping.Governorate
+		var arg0 context.Context
 		if args[0] != nil {
-			arg0 = args[0].(shipping.Governorate)
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 shipping.Governorate
+		if args[1] != nil {
+			arg1 = args[1].(shipping.Governorate)
 		}
 		run(
 			arg0,
+			arg1,
 		)
 	})
 	return _c
@@ -102,14 +110,14 @@ func (_c *MockShippingRepository_GetShippingZone_Call) Return(zone *shipping.Zon
 	return _c
 }
 
-func (_c *MockShippingRepository_GetShippingZone_Call) RunAndReturn(run func(gov shipping.Governorate) (*shipping.Zone, error)) *MockShippingRepository_GetShippingZone_Call {
+func (_c *MockShippingRepository_GetShippingZone_Call) RunAndReturn(run func(ctx context.Context, gov shipping.Governorate) (*shipping.Zone, error)) *MockShippingRepository_GetShippingZone_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // GetShippingZones provides a mock function for the type MockShippingRepository
-func (_mock *MockShippingRepository) GetShippingZones() ([]shipping.Zone, error) {
-	ret := _mock.Called()
+func (_mock *MockShippingRepository) GetShippingZones(ctx context.Context) ([]shipping.Zone, error) {
+	ret := _mock.Called(ctx)
 
 	if len(ret) == 0 {
 		panic("no return value specified for GetShippingZones")
@@ -117,18 +125,18 @@ func (_mock *MockShippingRepository) GetShippingZones() ([]shipping.Zone, error)
 
 	var r0 []shipping.Zone
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func() ([]shipping.Zone, error)); ok {
-		return returnFunc()
+	if returnFunc, ok := ret.Get(0).(func(context.Context) ([]shipping.Zone, error)); ok {
+		return returnFunc(ctx)
 	}
-	if returnFunc, ok := ret.Get(0).(func() []shipping.Zone); ok {
-		r0 = returnFunc()
+	if returnFunc, ok := ret.Get(0).(func(context.Context) []shipping.Zone); ok {
+		r0 = returnFunc(ctx)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).([]shipping.Zone)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func() error); ok {
-		r1 = returnFunc()
+	if returnFunc, ok := ret.Get(1).(func(context.Context) error); ok {
+		r1 = returnFunc(ctx)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -141,13 +149,20 @@ type MockShippingRepository_GetShippingZones_Call struct {
 }
 
 // GetShippingZones is a helper method to define mock.On call
-func (_e *MockShippingRepository_Expecter) GetShippingZones() *MockShippingRepository_GetShippingZones_Call {
-	return &MockShippingRepository_GetShippingZones_Call{Call: _e.mock.On("GetShippingZones")}
+//   - ctx context.Context
+func (_e *MockShippingRepository_Expecter) GetShippingZones(ctx any) *MockShippingRepository_GetShippingZones_Call {
+	return &MockShippingRepository_GetShippingZones_Call{Call: _e.mock.On("GetShippingZones", ctx)}
 }
 
-func (_c *MockShippingRepository_GetShippingZones_Call) Run(run func()) *MockShippingRepository_GetShippingZones_Call {
+func (_c *MockShippingRepository_GetShippingZones_Call) Run(run func(ctx context.Context)) *MockShippingRepository_GetShippingZones_Call {
 	_c.Call.Run(func(args mock.Arguments) {
-		run()
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		run(
+			arg0,
+		)
 	})
 	return _c
 }
@@ -157,14 +172,14 @@ func (_c *MockShippingRepository_GetShippingZones_Call) Return(zones []shipping.
 	return _c
 }
 
-func (_c *MockShippingRepository_GetShippingZones_Call) RunAndReturn(run func() ([]shipping.Zone, error)) *MockShippingRepository_GetShippingZones_Call {
+func (_c *MockShippingRepository_GetShippingZones_Call) RunAndReturn(run func(ctx context.Context) ([]shipping.Zone, error)) *MockShippingRepository_GetShippingZones_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // UpsertShippingZone provides a mock function for the type MockShippingRepository
-func (_mock *MockShippingRepository) UpsertShippingZone(z *shipping.Zone) (*shipping.Zone, error) {
-	ret := _mock.Called(z)
+func (_mock *MockShippingRepository) UpsertShippingZone(ctx context.Context, z *shipping.Zone) (*shipping.Zone, error) {
+	ret := _mock.Called(ctx, z)
 
 	if len(ret) == 0 {
 		panic("no return value specified for UpsertShippingZone")
@@ -172,18 +187,18 @@ func (_mock *MockShippingRepository) UpsertShippingZone(z *shipping.Zone) (*ship
 
 	var r0 *shipping.Zone
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(*shipping.Zone) (*shipping.Zone, error)); ok {
-		return returnFunc(z)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *shipping.Zone) (*shipping.Zone, error)); ok {
+		return returnFunc(ctx, z)
 	}
-	if returnFunc, ok := ret.Get(0).(func(*shipping.Zone) *shipping.Zone); ok {
-		r0 = returnFunc(z)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *shipping.Zone) *shipping.Zone); ok {
+		r0 = returnFunc(ctx, z)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).(*shipping.Zone)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(*shipping.Zone) error); ok {
-		r1 = returnFunc(z)
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *shipping.Zone) error); ok {
+		r1 = returnFunc(ctx, z)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -196,19 +211,25 @@ type MockShippingRepository_UpsertShippingZone_Call struct {
 }
 
 // UpsertShippingZone is a helper method to define mock.On call
+//   - ctx context.Context
 //   - z *shipping.Zone
-func (_e *MockShippingRepository_Expecter) UpsertShippingZone(z any) *MockShippingRepository_UpsertShippingZone_Call {
-	return &MockShippingRepository_UpsertShippingZone_Call{Call: _e.mock.On("UpsertShippingZone", z)}
+func (_e *MockShippingRepository_Expecter) UpsertShippingZone(ctx any, z any) *MockShippingRepository_UpsertShippingZone_Call {
+	return &MockShippingRepository_UpsertShippingZone_Call{Call: _e.mock.On("UpsertShippingZone", ctx, z)}
 }
 
-func (_c *MockShippingRepository_UpsertShippingZone_Call) Run(run func(z *shipping.Zone)) *MockShippingRepository_UpsertShippingZone_Call {
+func (_c *MockShippingRepository_UpsertShippingZone_Call) Run(run func(ctx context.Context, z *shipping.Zone)) *MockShippingRepository_UpsertShippingZone_Call {
 	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 *shipping.Zone
+		var arg0 context.Context
 		if args[0] != nil {
-			arg0 = args[0].(*shipping.Zone)
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 *shipping.Zone
+		if args[1] != nil {
+			arg1 = args[1].(*shipping.Zone)
 		}
 		run(
 			arg0,
+			arg1,
 		)
 	})
 	return _c
@@ -219,7 +240,7 @@ func (_c *MockShippingRepository_UpsertShippingZone_Call) Return(zone *shipping.
 	return _c
 }
 
-func (_c *MockShippingRepository_UpsertShippingZone_Call) RunAndReturn(run func(z *shipping.Zone) (*shipping.Zone, error)) *MockShippingRepository_UpsertShippingZone_Call {
+func (_c *MockShippingRepository_UpsertShippingZone_Call) RunAndReturn(run func(ctx context.Context, z *shipping.Zone) (*shipping.Zone, error)) *MockShippingRepository_UpsertShippingZone_Call {
 	_c.Call.Return(run)
 	return _c
 }

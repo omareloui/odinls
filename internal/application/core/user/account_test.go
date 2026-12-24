@@ -1,6 +1,7 @@
 package user_test
 
 import (
+	"context"
 	"testing"
 
 	"github.com/omareloui/odinls/internal/application/core/user"
@@ -11,7 +12,7 @@ import (
 	"golang.org/x/crypto/bcrypt"
 )
 
-func echoCreate(u *user.User) (*user.User, error) {
+func echoCreate(_ context.Context, u *user.User) (*user.User, error) {
 	cp := *u
 	cp.ID = normalID
 	return &cp, nil
@@ -19,7 +20,7 @@ func echoCreate(u *user.User) (*user.User, error) {
 
 func TestCreateUserCantGrantAuthority(t *testing.T) {
 	repo, svc := newSvc(t)
-	repo.EXPECT().CreateUser(mock.Anything).RunAndReturn(echoCreate)
+	repo.EXPECT().CreateUser(mock.Anything, mock.Anything).RunAndReturn(echoCreate)
 	expectTokenIssue(repo)
 
 	in := &user.User{
@@ -31,7 +32,7 @@ func TestCreateUserCantGrantAuthority(t *testing.T) {
 		EmailVerified: true,
 		OAuthID:       "sub", OAuthProvider: user.Google,
 	}
-	created, err := svc.CreateUser(in)
+	created, err := svc.CreateUser(t.Context(), in)
 	require.NoError(t, err)
 	assert.Equal(t, user.NoAuthority, created.Role)
 	assert.Nil(t, created.Craftsman)
@@ -51,53 +52,53 @@ func TestSignInWithOAuth(t *testing.T) {
 	t.Run("returns the linked user", func(t *testing.T) {
 		repo, svc := newSvc(t)
 		linked := stored(normalID, user.NoAuthority, nil)
-		repo.EXPECT().GetUserByOAuth(user.Google, "g-123").Return(linked, nil)
-		got, err := svc.SignInWithOAuth(googleID())
+		repo.EXPECT().GetUserByOAuth(mock.Anything, user.Google, "g-123").Return(linked, nil)
+		got, err := svc.SignInWithOAuth(t.Context(), googleID())
 		require.NoError(t, err)
 		assert.Same(t, linked, got)
 	})
 
 	t.Run("refuses an unverified email", func(t *testing.T) {
 		repo, svc := newSvc(t)
-		repo.EXPECT().GetUserByOAuth(user.Google, "g-123").Return(nil, errs.ErrDocumentNotFound)
+		repo.EXPECT().GetUserByOAuth(mock.Anything, user.Google, "g-123").Return(nil, errs.ErrDocumentNotFound)
 		id := googleID()
 		id.EmailVerified = false
-		_, err := svc.SignInWithOAuth(id)
+		_, err := svc.SignInWithOAuth(t.Context(), id)
 		assert.ErrorIs(t, err, user.ErrOAuthEmailUnverified)
 	})
 
 	t.Run("doesn't link a user whose email isn't verified", func(t *testing.T) {
 		repo, svc := newSvc(t)
-		repo.EXPECT().GetUserByOAuth(user.Google, "g-123").Return(nil, errs.ErrDocumentNotFound)
+		repo.EXPECT().GetUserByOAuth(mock.Anything, user.Google, "g-123").Return(nil, errs.ErrDocumentNotFound)
 		existing := stored(normalID, user.NoAuthority, nil)
 		existing.Email = "jane.doe@example.com"
-		repo.EXPECT().GetUserByEmailOrUsername("jane.doe@example.com").Return(existing, nil)
-		_, err := svc.SignInWithOAuth(googleID())
+		repo.EXPECT().GetUserByEmailOrUsername(mock.Anything, "jane.doe@example.com").Return(existing, nil)
+		_, err := svc.SignInWithOAuth(t.Context(), googleID())
 		assert.ErrorIs(t, err, user.ErrOAuthEmailTaken)
 	})
 
 	t.Run("links a user with the same verified email", func(t *testing.T) {
 		repo, svc := newSvc(t)
-		repo.EXPECT().GetUserByOAuth(user.Google, "g-123").Return(nil, errs.ErrDocumentNotFound)
+		repo.EXPECT().GetUserByOAuth(mock.Anything, user.Google, "g-123").Return(nil, errs.ErrDocumentNotFound)
 		existing := stored(normalID, user.NoAuthority, nil)
 		existing.Email = "jane.doe@example.com"
 		existing.EmailVerified = true
-		repo.EXPECT().GetUserByEmailOrUsername("jane.doe@example.com").Return(existing, nil)
-		repo.EXPECT().LinkUserOAuth(normalID, user.Google, "g-123", "").Return(existing, nil)
-		_, err := svc.SignInWithOAuth(googleID())
+		repo.EXPECT().GetUserByEmailOrUsername(mock.Anything, "jane.doe@example.com").Return(existing, nil)
+		repo.EXPECT().LinkUserOAuth(mock.Anything, normalID, user.Google, "g-123", "").Return(existing, nil)
+		_, err := svc.SignInWithOAuth(t.Context(), googleID())
 		assert.NoError(t, err)
 	})
 
 	t.Run("creates a verified customer without a password", func(t *testing.T) {
 		repo, svc := newSvc(t)
-		repo.EXPECT().GetUserByOAuth(user.Google, "g-123").Return(nil, errs.ErrDocumentNotFound)
-		repo.EXPECT().GetUserByEmailOrUsername("jane.doe@example.com").Return(nil, errs.ErrDocumentNotFound)
+		repo.EXPECT().GetUserByOAuth(mock.Anything, user.Google, "g-123").Return(nil, errs.ErrDocumentNotFound)
+		repo.EXPECT().GetUserByEmailOrUsername(mock.Anything, "jane.doe@example.com").Return(nil, errs.ErrDocumentNotFound)
 		// The first username is taken.
-		repo.EXPECT().CreateUser(mock.MatchedBy(func(u *user.User) bool { return u.Username == "jane_doe" })).
+		repo.EXPECT().CreateUser(mock.Anything, mock.MatchedBy(func(u *user.User) bool { return u.Username == "jane_doe" })).
 			Return(nil, errs.ErrDocumentAlreadyExists).Once()
-		repo.EXPECT().CreateUser(mock.Anything).RunAndReturn(echoCreate).Once()
+		repo.EXPECT().CreateUser(mock.Anything, mock.Anything).RunAndReturn(echoCreate).Once()
 
-		created, err := svc.SignInWithOAuth(googleID())
+		created, err := svc.SignInWithOAuth(t.Context(), googleID())
 		require.NoError(t, err)
 		assert.Regexp(t, `^jane_doe_\d{4}$`, created.Username)
 		assert.Equal(t, "jane.doe@example.com", created.Email)
@@ -110,13 +111,13 @@ func TestSignInWithOAuth(t *testing.T) {
 
 func TestUpdateProfile(t *testing.T) {
 	_, svc := newSvc(t)
-	_, err := svc.UpdateProfile(admin, normalID, &user.ProfileUpdate{Name: user.Name{First: "A", Last: "B"}})
+	_, err := svc.UpdateProfile(t.Context(), admin, normalID, &user.ProfileUpdate{Name: user.Name{First: "A", Last: "B"}})
 	assert.ErrorIs(t, err, errs.ErrForbidden, "only the user themselves")
 
 	repo, svc := newSvc(t)
-	repo.EXPECT().UpdateUserProfile(normalID, user.Name{First: "Jane", Last: "Doe"}, "01001234567").
+	repo.EXPECT().UpdateUserProfile(mock.Anything, normalID, user.Name{First: "Jane", Last: "Doe"}, "01001234567").
 		Return(stored(normalID, user.NoAuthority, nil), nil)
-	_, err = svc.UpdateProfile(normal, normalID, &user.ProfileUpdate{
+	_, err = svc.UpdateProfile(t.Context(), normal, normalID, &user.ProfileUpdate{
 		Name: user.Name{First: "jane", Last: "doe"}, Phone: "0100 123 4567",
 	})
 	assert.NoError(t, err)
@@ -130,14 +131,14 @@ func TestChangePassword(t *testing.T) {
 
 	t.Run("only for oneself", func(t *testing.T) {
 		_, svc := newSvc(t)
-		_, err := svc.ChangePassword(admin, normalID, &user.PasswordChange{})
+		_, err := svc.ChangePassword(t.Context(), admin, normalID, &user.PasswordChange{})
 		assert.ErrorIs(t, err, errs.ErrForbidden)
 	})
 
 	t.Run("needs the current password", func(t *testing.T) {
 		repo, svc := newSvc(t)
-		repo.EXPECT().GetUser(normalID).Return(withPassword, nil)
-		_, err := svc.ChangePassword(normal, normalID, &user.PasswordChange{
+		repo.EXPECT().GetUser(mock.Anything, normalID).Return(withPassword, nil)
+		_, err := svc.ChangePassword(t.Context(), normal, normalID, &user.PasswordChange{
 			CurrentPassword: "nope", Password: "new-password", ConfirmPassword: "new-password",
 		})
 		assert.ErrorIs(t, err, user.ErrWrongPassword)
@@ -145,11 +146,11 @@ func TestChangePassword(t *testing.T) {
 
 	t.Run("OAuth-only users set their first password", func(t *testing.T) {
 		repo, svc := newSvc(t)
-		repo.EXPECT().GetUser(normalID).Return(stored(normalID, user.NoAuthority, nil), nil)
-		repo.EXPECT().SetUserPassword(normalID, mock.MatchedBy(func(h string) bool {
+		repo.EXPECT().GetUser(mock.Anything, normalID).Return(stored(normalID, user.NoAuthority, nil), nil)
+		repo.EXPECT().SetUserPassword(mock.Anything, normalID, mock.MatchedBy(func(h string) bool {
 			return bcrypt.CompareHashAndPassword([]byte(h), []byte("new-password")) == nil
 		})).Return(withPassword, nil)
-		_, err := svc.ChangePassword(normal, normalID, &user.PasswordChange{
+		_, err := svc.ChangePassword(t.Context(), normal, normalID, &user.PasswordChange{
 			Password: "new-password", ConfirmPassword: "new-password",
 		})
 		assert.NoError(t, err)
@@ -157,8 +158,8 @@ func TestChangePassword(t *testing.T) {
 
 	t.Run("validates the new password", func(t *testing.T) {
 		repo, svc := newSvc(t)
-		repo.EXPECT().GetUser(normalID).Return(withPassword, nil)
-		_, err := svc.ChangePassword(normal, normalID, &user.PasswordChange{
+		repo.EXPECT().GetUser(mock.Anything, normalID).Return(withPassword, nil)
+		_, err := svc.ChangePassword(t.Context(), normal, normalID, &user.PasswordChange{
 			CurrentPassword: "old-password", Password: "short", ConfirmPassword: "other",
 		})
 		require.Error(t, err)

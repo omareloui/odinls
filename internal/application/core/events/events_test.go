@@ -18,13 +18,13 @@ func TestBusFansOutAndSurvivesPanics(t *testing.T) {
 	bus.Subscribe(func(context.Context, events.Event) { panic("boom") })
 	bus.Subscribe(func(_ context.Context, e events.Event) { got = append(got, e.EventName()) })
 
-	assert.NotPanics(t, func() { bus.Publish(context.Background(), ping{}) })
+	assert.NotPanics(t, func() { bus.Publish(t.Context(), ping{}) })
 	assert.Equal(t, []string{"ping"}, got)
 }
 
 func TestOrNop(t *testing.T) {
 	assert.IsType(t, events.Nop{}, events.OrNop(nil))
 	r := &events.Recorder{}
-	events.OrNop(r).Publish(context.Background(), ping{})
+	events.OrNop(r).Publish(t.Context(), ping{})
 	assert.Len(t, r.Events(), 1)
 }

@@ -1,6 +1,8 @@
 package material
 
 import (
+	"context"
+
 	jwtadapter "github.com/omareloui/odinls/internal/adapters/jwt"
 	"github.com/omareloui/odinls/internal/errs"
 	"github.com/omareloui/odinls/internal/interfaces"
@@ -20,23 +22,23 @@ func NewMaterialService(repo MaterialRepository, validator interfaces.Validator,
 	}
 }
 
-func (s *materialService) GetMaterials(claims *jwtadapter.AccessClaims, options ...RetrieveOptsFunc) ([]Material, error) {
+func (s *materialService) GetMaterials(ctx context.Context, claims *jwtadapter.AccessClaims, options ...RetrieveOptsFunc) ([]Material, error) {
 	if claims == nil || !claims.IsStaff() {
 		return nil, errs.ErrForbidden
 	}
 
-	return s.repo.GetMaterials(options...)
+	return s.repo.GetMaterials(ctx, options...)
 }
 
-func (s *materialService) GetMaterialByID(claims *jwtadapter.AccessClaims, id string, options ...RetrieveOptsFunc) (*Material, error) {
+func (s *materialService) GetMaterialByID(ctx context.Context, claims *jwtadapter.AccessClaims, id string, options ...RetrieveOptsFunc) (*Material, error) {
 	if claims == nil || !claims.IsStaff() {
 		return nil, errs.ErrForbidden
 	}
 
-	return s.repo.GetMaterialByID(id, options...)
+	return s.repo.GetMaterialByID(ctx, id, options...)
 }
 
-func (s *materialService) CreateMaterial(claims *jwtadapter.AccessClaims, mat *Material, options ...RetrieveOptsFunc) (*Material, error) {
+func (s *materialService) CreateMaterial(ctx context.Context, claims *jwtadapter.AccessClaims, mat *Material, options ...RetrieveOptsFunc) (*Material, error) {
 	if claims == nil || !claims.Role.IsAdmin() {
 		return nil, errs.ErrForbidden
 	}
@@ -50,10 +52,10 @@ func (s *materialService) CreateMaterial(claims *jwtadapter.AccessClaims, mat *M
 		return nil, err
 	}
 
-	return s.repo.CreateMaterial(mat, options...)
+	return s.repo.CreateMaterial(ctx, mat, options...)
 }
 
-func (s *materialService) UpdateMaterialByID(claims *jwtadapter.AccessClaims, id string, umat *Material, options ...RetrieveOptsFunc) (*Material, error) {
+func (s *materialService) UpdateMaterialByID(ctx context.Context, claims *jwtadapter.AccessClaims, id string, umat *Material, options ...RetrieveOptsFunc) (*Material, error) {
 	if claims == nil || !claims.Role.IsAdmin() {
 		return nil, errs.ErrForbidden
 	}
@@ -67,5 +69,5 @@ func (s *materialService) UpdateMaterialByID(claims *jwtadapter.AccessClaims, id
 		return nil, err
 	}
 
-	return s.repo.UpdateMaterialByID(id, umat, options...)
+	return s.repo.UpdateMaterialByID(ctx, id, umat, options...)
 }

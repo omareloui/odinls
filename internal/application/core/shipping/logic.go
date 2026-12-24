@@ -22,7 +22,7 @@ var (
 // StoreSettingsReader reads the store settings (pickup availability).
 // settings.SettingsService implements it.
 type StoreSettingsReader interface {
-	GetStoreSettings(claims *jwtadapter.AccessClaims) (*settings.StoreSettings, error)
+	GetStoreSettings(ctx context.Context, claims *jwtadapter.AccessClaims) (*settings.StoreSettings, error)
 }
 
 type shippingService struct {
@@ -36,15 +36,15 @@ func NewShippingService(repo ShippingRepository, st StoreSettingsReader, validat
 	return &shippingService{repo: repo, settings: st, validator: validator, sanitizer: sanitizer}
 }
 
-func (s *shippingService) GetZones(claims *jwtadapter.AccessClaims) ([]Zone, error) {
+func (s *shippingService) GetZones(ctx context.Context, claims *jwtadapter.AccessClaims) ([]Zone, error) {
 	if claims == nil || !claims.IsStaff() {
 		return nil, errs.ErrForbidden
 	}
-	return s.allZones()
+	return s.allZones(ctx)
 }
 
-func (s *shippingService) allZones() ([]Zone, error) {
-	saved, err := s.repo.GetShippingZones()
+func (s *shippingService) allZones(ctx context.Context) ([]Zone, error) {
+	saved, err := s.repo.GetShippingZones(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -64,7 +64,7 @@ func (s *shippingService) allZones() ([]Zone, error) {
 	return out, nil
 }
 
-func (s *shippingService) UpdateZone(claims *jwtadapter.AccessClaims, z *Zone) (*Zone, error) {
+func (s *shippingService) UpdateZone(ctx context.Context, claims *jwtadapter.AccessClaims, z *Zone) (*Zone, error) {
 	if claims == nil || !claims.Role.IsAdmin() {
 		return nil, errs.ErrForbidden
 	}
@@ -78,11 +78,11 @@ func (s *shippingService) UpdateZone(claims *jwtadapter.AccessClaims, z *Zone) (
 		return nil, err
 	}
 	z.UpdatedAt = time.Now()
-	return s.repo.UpsertShippingZone(z)
+	return s.repo.UpsertShippingZone(ctx, z)
 }
 
-func (s *shippingService) GetDeliveryZones() ([]Zone, error) {
-	all, err := s.allZones()
+func (s *shippingService) GetDeliveryZones(ctx context.Context) ([]Zone, error) {
+	all, err := s.allZones(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -95,19 +95,19 @@ func (s *shippingService) GetDeliveryZones() ([]Zone, error) {
 	return out, nil
 }
 
-func (s *shippingService) PickupAvailable() bool {
-	st, err := s.settings.GetStoreSettings(nil)
+func (s *shippingService) PickupAvailable(ctx context.Context) bool {
+	st, err := s.settings.GetStoreSettings(ctx, nil)
 	if err != nil {
-		logger.FromCtx(context.Background()).Error("loading the store settings", zap.Error(err))
+		logger.FromCtx(ctx).Error("loading the store settings", zap.Error(err))
 		return false
 	}
 	return st.PickupAvailable()
 }
 
-func (s *shippingService) Quote(method Method, gov Governorate) (*Quote, error) {
+func (s *shippingService) Quote(ctx context.Context, method Method, gov Governorate) (*Quote, error) {
 	switch method {
 	case Pickup:
-		if !s.PickupAvailable() {
+		if !s.PickupAvailable(ctx) {
 			return nil, ErrPickupUnavailable
 		}
 		return &Quote{Method: Pickup}, nil
@@ -115,7 +115,7 @@ func (s *shippingService) Quote(method Method, gov Governorate) (*Quote, error) 
 		if !gov.IsValid() {
 			return nil, ErrNotDeliverable
 		}
-		z, err := s.repo.GetShippingZone(gov)
+		z, err := s.repo.GetShippingZone(ctx, gov)
 		if errors.Is(err, errs.ErrDocumentNotFound) {
 			return nil, ErrNotDeliverable
 		}

@@ -18,7 +18,7 @@ import (
 
 func (h *handler) GetAccountOrders(w http.ResponseWriter, r *http.Request) (templ.Component, error) {
 	claims := getClaims(r.Context())
-	ords, err := h.app.OrderService.GetMyOrders(claims)
+	ords, err := h.app.OrderService.GetMyOrders(r.Context(), claims)
 	if err != nil {
 		return responder.Error(err)
 	}
@@ -27,7 +27,7 @@ func (h *handler) GetAccountOrders(w http.ResponseWriter, r *http.Request) (temp
 
 func (h *handler) GetAccountOrder(w http.ResponseWriter, r *http.Request) (templ.Component, error) {
 	claims := getClaims(r.Context())
-	ord, err := h.app.OrderService.GetMyOrderByRef(claims, r.PathValue("ref"))
+	ord, err := h.app.OrderService.GetMyOrderByRef(r.Context(), claims, r.PathValue("ref"))
 	if err != nil {
 		return responder.Error(err)
 	}
@@ -35,7 +35,7 @@ func (h *handler) GetAccountOrder(w http.ResponseWriter, r *http.Request) (templ
 	return responder.OK(responder.WithComponent(views.AccountOrderPage(claims, ord, views.AccountOrderView{
 		JustPlaced:    q.Get("placed") != "",
 		PaymentNotice: q.Get("payment"),
-		Pay:           h.onlinePay(),
+		Pay:           h.onlinePay(r.Context()),
 	})))
 }
 
@@ -44,12 +44,12 @@ func (h *handler) AddAccountOrderProof(w http.ResponseWriter, r *http.Request) (
 	claims := getClaims(ctx)
 	ref := r.PathValue("ref")
 
-	ord, err := h.app.OrderService.GetMyOrderByRef(claims, ref)
+	ord, err := h.app.OrderService.GetMyOrderByRef(ctx, claims, ref)
 	if err != nil {
 		return responder.Error(err)
 	}
 	proofErr := func(msg string) (templ.Component, error) {
-		return responder.UnprocessableEntity(responder.WithComponent(views.OrderPaymentPanel(ord, h.onlinePay(), msg)))
+		return responder.UnprocessableEntity(responder.WithComponent(views.OrderPaymentPanel(ord, h.onlinePay(ctx), msg)))
 	}
 
 	max := h.cfg.UploadMaxBytes
@@ -76,7 +76,7 @@ func (h *handler) AddAccountOrderProof(w http.ResponseWriter, r *http.Request) (
 	}
 	defer f.Close()
 
-	updated, err := h.app.OrderService.AddPaymentProof(claims, ref, f, firstOrEmpty(r.MultipartForm.Value["note"]))
+	updated, err := h.app.OrderService.AddPaymentProof(ctx, claims, ref, f, firstOrEmpty(r.MultipartForm.Value["note"]))
 	if err != nil {
 		switch {
 		case errors.Is(err, order.ErrInvalidProof), errors.Is(err, order.ErrTooManyProofs), errors.Is(err, order.ErrDepositClosed):
@@ -85,20 +85,20 @@ func (h *handler) AddAccountOrderProof(w http.ResponseWriter, r *http.Request) (
 		logger.FromCtx(ctx).Error("adding a payment proof", zap.String("order", ord.ID), zap.Error(err))
 		return responder.Error(err)
 	}
-	return responder.OK(responder.WithComponent(views.OrderPaymentPanel(updated, h.onlinePay(), "")))
+	return responder.OK(responder.WithComponent(views.OrderPaymentPanel(updated, h.onlinePay(ctx), "")))
 }
 
 // GetAccountOrderProof serves a payment proof of the customer's own order.
 func (h *handler) GetAccountOrderProof(w http.ResponseWriter, r *http.Request) {
 	claims := getClaims(r.Context())
-	f, p, err := h.app.OrderService.OpenMyPaymentProof(claims, r.PathValue("ref"), r.PathValue("proofID"))
+	f, p, err := h.app.OrderService.OpenMyPaymentProof(r.Context(), claims, r.PathValue("ref"), r.PathValue("proofID"))
 	serveProof(w, r, f, p, err)
 }
 
 // GetOrderProof serves any order's payment proof to staff.
 func (h *handler) GetOrderProof(w http.ResponseWriter, r *http.Request) {
 	claims := getClaims(r.Context())
-	f, p, err := h.app.OrderService.OpenPaymentProof(claims, r.PathValue("id"), r.PathValue("proofID"))
+	f, p, err := h.app.OrderService.OpenPaymentProof(r.Context(), claims, r.PathValue("id"), r.PathValue("proofID"))
 	serveProof(w, r, f, p, err)
 }
 

@@ -54,7 +54,7 @@ func (h *handler) Register(w http.ResponseWriter, r *http.Request) (templ.Compon
 	next := safeNext(r.FormValue("next"))
 
 	usrCp := *usr
-	usr, err = h.app.UserService.CreateUser(usr)
+	usr, err = h.app.UserService.CreateUser(r.Context(), usr)
 	if err != nil {
 		vfd := new(views.RegisterFormData)
 		h.fm.MapToForm(&usrCp, err, vfd)
@@ -78,7 +78,7 @@ func (h *handler) Register(w http.ResponseWriter, r *http.Request) (templ.Compon
 
 	// The client is also ensured lazily (account pages, checkout), so a
 	// failure here mustn't fail the sign-up.
-	if _, err := h.app.ClientService.EnsureClientForUser(usr); err != nil {
+	if _, err := h.app.ClientService.EnsureClientForUser(r.Context(), usr); err != nil {
 		l.Error("creating the client for the new user", zap.String("user_id", usr.ID), zap.Error(err))
 	}
 
@@ -102,7 +102,7 @@ func (h *handler) RefreshTokens(w http.ResponseWriter, r *http.Request) (templ.C
 		return responder.Unauthorized(responder.WithMessage("Invalid refresh token"))
 	}
 
-	usr, err := h.app.UserService.GetUserByID(claims.ID)
+	usr, err := h.app.UserService.GetUserByID(r.Context(), claims.ID)
 	if err != nil {
 		return responder.Error(err)
 	}
@@ -127,7 +127,7 @@ func (h *handler) Login(w http.ResponseWriter, r *http.Request) (templ.Component
 	next := safeNext(r.FormValue("next"))
 	inpUser := &user.User{Email: emailOrUsername, Password: password}
 
-	usr, err := h.app.UserService.GetUserByEmailOrUsername(emailOrUsername)
+	usr, err := h.app.UserService.GetUserByEmailOrUsername(r.Context(), emailOrUsername)
 	if err != nil {
 		fd := new(views.LoginFormData)
 		h.fm.MapToForm(inpUser, nil, fd)

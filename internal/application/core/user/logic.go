@@ -32,40 +32,40 @@ func NewUserService(userRepository UserRepository, validator interfaces.Validato
 	}
 }
 
-func (s *userService) GetUsers(actor Actor) ([]User, error) {
+func (s *userService) GetUsers(ctx context.Context, actor Actor) ([]User, error) {
 	if actor == nil || !actor.ActorRole().IsAdmin() {
 		return nil, errs.ErrForbidden
 	}
-	return s.repo.GetUsers()
+	return s.repo.GetUsers(ctx)
 }
 
-func (s *userService) GetUser(actor Actor, id string) (*User, error) {
+func (s *userService) GetUser(ctx context.Context, actor Actor, id string) (*User, error) {
 	if actor == nil {
 		return nil, errs.ErrForbidden
 	}
 	if actor.ActorID() != id && !actor.ActorRole().IsAdmin() {
 		return nil, errs.ErrForbidden
 	}
-	return s.repo.GetUser(id)
+	return s.repo.GetUser(ctx, id)
 }
 
-func (s *userService) GetUserByEmailOrUsername(emailOrUsername string) (*User, error) {
-	return s.repo.GetUserByEmailOrUsername(s.sanitizer.Lower(s.sanitizer.Trim(emailOrUsername)))
+func (s *userService) GetUserByEmailOrUsername(ctx context.Context, emailOrUsername string) (*User, error) {
+	return s.repo.GetUserByEmailOrUsername(ctx, s.sanitizer.Lower(s.sanitizer.Trim(emailOrUsername)))
 }
 
-func (s *userService) GetUserByEmailOrUsernameFromUser(usr *User) (*User, error) {
+func (s *userService) GetUserByEmailOrUsernameFromUser(ctx context.Context, usr *User) (*User, error) {
 	err := s.sanitizer.SanitizeStruct(usr)
 	if err != nil {
 		return nil, errs.ErrSanitizer
 	}
-	return s.repo.GetUserByEmailOrUsernameFromUser(usr)
+	return s.repo.GetUserByEmailOrUsernameFromUser(ctx, usr)
 }
 
-func (s *userService) GetUserByID(id string) (*User, error) {
-	return s.repo.GetUser(id)
+func (s *userService) GetUserByID(ctx context.Context, id string) (*User, error) {
+	return s.repo.GetUser(ctx, id)
 }
 
-func (s *userService) CreateUser(usr *User) (*User, error) {
+func (s *userService) CreateUser(ctx context.Context, usr *User) (*User, error) {
 	// Sign-up input comes straight from a public form: it must never grant
 	// authority (e.g. a posted "craftsman.hourly_rate" would make a staff
 	// member) or claim a verified email or OAuth link.
@@ -93,20 +93,20 @@ func (s *userService) CreateUser(usr *User) (*User, error) {
 
 	usr.Password = string(hash)
 
-	created, err := s.repo.CreateUser(usr)
+	created, err := s.repo.CreateUser(ctx, usr)
 	if err != nil {
 		return nil, err
 	}
 	// The account works without it: a failed email mustn't fail sign-up,
 	// and the user can ask for another link.
-	if err := s.sendVerification(created); err != nil {
-		logger.FromCtx(context.Background()).Error("sending the email verification", zap.String("user_id", created.ID), zap.Error(err))
+	if err := s.sendVerification(ctx, created); err != nil {
+		logger.FromCtx(ctx).Error("sending the email verification", zap.String("user_id", created.ID), zap.Error(err))
 	}
 	return created, nil
 }
 
-func (s *userService) UpdateUserByID(actor Actor, id string, usr *User) (*User, error) {
-	curr, err := s.repo.GetUser(id)
+func (s *userService) UpdateUserByID(ctx context.Context, actor Actor, id string, usr *User) (*User, error) {
+	curr, err := s.repo.GetUser(ctx, id)
 	if err != nil {
 		return nil, err
 	}
@@ -140,7 +140,7 @@ func (s *userService) UpdateUserByID(actor Actor, id string, usr *User) (*User, 
 		}
 	}
 
-	sameEmailUsr, err := s.repo.GetUserByEmailOrUsername(usr.Email)
+	sameEmailUsr, err := s.repo.GetUserByEmailOrUsername(ctx, usr.Email)
 	if err != nil && !errors.Is(err, errs.ErrDocumentNotFound) {
 		return nil, err
 	}
@@ -148,7 +148,7 @@ func (s *userService) UpdateUserByID(actor Actor, id string, usr *User) (*User, 
 		return nil, errs.ErrDocumentAlreadyExists
 	}
 
-	sameUsernameUsr, err := s.repo.GetUserByEmailOrUsername(usr.Username)
+	sameUsernameUsr, err := s.repo.GetUserByEmailOrUsername(ctx, usr.Username)
 	if err != nil && !errors.Is(err, errs.ErrDocumentNotFound) {
 		return nil, err
 	}
@@ -156,16 +156,16 @@ func (s *userService) UpdateUserByID(actor Actor, id string, usr *User) (*User, 
 		return nil, errs.ErrDocumentAlreadyExists
 	}
 
-	return s.repo.UpdateUserByID(id, usr)
+	return s.repo.UpdateUserByID(ctx, id, usr)
 }
 
-func (s *userService) UnsetCraftsmanByID(actor Actor, id string) (*User, error) {
-	curr, err := s.repo.GetUser(id)
+func (s *userService) UnsetCraftsmanByID(ctx context.Context, actor Actor, id string) (*User, error) {
+	curr, err := s.repo.GetUser(ctx, id)
 	if err != nil {
 		return nil, err
 	}
 	if !canManageCraftsman(actor, curr) {
 		return nil, errs.ErrForbidden
 	}
-	return s.repo.UnsetCraftsmanByID(id)
+	return s.repo.UnsetCraftsmanByID(ctx, id)
 }

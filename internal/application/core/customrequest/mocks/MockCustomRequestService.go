@@ -5,6 +5,7 @@
 package customrequest_mock
 
 import (
+	"context"
 	"io"
 
 	"github.com/omareloui/odinls/internal/adapters/jwt"
@@ -50,8 +51,8 @@ func (_m *MockCustomRequestService) EXPECT() *MockCustomRequestService_Expecter 
 }
 
 // AcceptQuote provides a mock function for the type MockCustomRequestService
-func (_mock *MockCustomRequestService) AcceptQuote(claims *jwtadapter.AccessClaims, ref string, checkout *order.CheckoutInput) (*customrequest.CustomRequest, *order.Order, error) {
-	ret := _mock.Called(claims, ref, checkout)
+func (_mock *MockCustomRequestService) AcceptQuote(ctx context.Context, claims *jwtadapter.AccessClaims, ref string, checkout *order.CheckoutInput) (*customrequest.CustomRequest, *order.Order, error) {
+	ret := _mock.Called(ctx, claims, ref, checkout)
 
 	if len(ret) == 0 {
 		panic("no return value specified for AcceptQuote")
@@ -60,25 +61,25 @@ func (_mock *MockCustomRequestService) AcceptQuote(claims *jwtadapter.AccessClai
 	var r0 *customrequest.CustomRequest
 	var r1 *order.Order
 	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(*jwtadapter.AccessClaims, string, *order.CheckoutInput) (*customrequest.CustomRequest, *order.Order, error)); ok {
-		return returnFunc(claims, ref, checkout)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *jwtadapter.AccessClaims, string, *order.CheckoutInput) (*customrequest.CustomRequest, *order.Order, error)); ok {
+		return returnFunc(ctx, claims, ref, checkout)
 	}
-	if returnFunc, ok := ret.Get(0).(func(*jwtadapter.AccessClaims, string, *order.CheckoutInput) *customrequest.CustomRequest); ok {
-		r0 = returnFunc(claims, ref, checkout)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *jwtadapter.AccessClaims, string, *order.CheckoutInput) *customrequest.CustomRequest); ok {
+		r0 = returnFunc(ctx, claims, ref, checkout)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).(*customrequest.CustomRequest)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(*jwtadapter.AccessClaims, string, *order.CheckoutInput) *order.Order); ok {
-		r1 = returnFunc(claims, ref, checkout)
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *jwtadapter.AccessClaims, string, *order.CheckoutInput) *order.Order); ok {
+		r1 = returnFunc(ctx, claims, ref, checkout)
 	} else {
 		if ret.Get(1) != nil {
 			r1 = ret.Get(1).(*order.Order)
 		}
 	}
-	if returnFunc, ok := ret.Get(2).(func(*jwtadapter.AccessClaims, string, *order.CheckoutInput) error); ok {
-		r2 = returnFunc(claims, ref, checkout)
+	if returnFunc, ok := ret.Get(2).(func(context.Context, *jwtadapter.AccessClaims, string, *order.CheckoutInput) error); ok {
+		r2 = returnFunc(ctx, claims, ref, checkout)
 	} else {
 		r2 = ret.Error(2)
 	}
@@ -91,31 +92,37 @@ type MockCustomRequestService_AcceptQuote_Call struct {
 }
 
 // AcceptQuote is a helper method to define mock.On call
+//   - ctx context.Context
 //   - claims *jwtadapter.AccessClaims
 //   - ref string
 //   - checkout *order.CheckoutInput
-func (_e *MockCustomRequestService_Expecter) AcceptQuote(claims any, ref any, checkout any) *MockCustomRequestService_AcceptQuote_Call {
-	return &MockCustomRequestService_AcceptQuote_Call{Call: _e.mock.On("AcceptQuote", claims, ref, checkout)}
+func (_e *MockCustomRequestService_Expecter) AcceptQuote(ctx any, claims any, ref any, checkout any) *MockCustomRequestService_AcceptQuote_Call {
+	return &MockCustomRequestService_AcceptQuote_Call{Call: _e.mock.On("AcceptQuote", ctx, claims, ref, checkout)}
 }
 
-func (_c *MockCustomRequestService_AcceptQuote_Call) Run(run func(claims *jwtadapter.AccessClaims, ref string, checkout *order.CheckoutInput)) *MockCustomRequestService_AcceptQuote_Call {
+func (_c *MockCustomRequestService_AcceptQuote_Call) Run(run func(ctx context.Context, claims *jwtadapter.AccessClaims, ref string, checkout *order.CheckoutInput)) *MockCustomRequestService_AcceptQuote_Call {
 	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 *jwtadapter.AccessClaims
+		var arg0 context.Context
 		if args[0] != nil {
-			arg0 = args[0].(*jwtadapter.AccessClaims)
+			arg0 = args[0].(context.Context)
 		}
-		var arg1 string
+		var arg1 *jwtadapter.AccessClaims
 		if args[1] != nil {
-			arg1 = args[1].(string)
+			arg1 = args[1].(*jwtadapter.AccessClaims)
 		}
-		var arg2 *order.CheckoutInput
+		var arg2 string
 		if args[2] != nil {
-			arg2 = args[2].(*order.CheckoutInput)
+			arg2 = args[2].(string)
+		}
+		var arg3 *order.CheckoutInput
+		if args[3] != nil {
+			arg3 = args[3].(*order.CheckoutInput)
 		}
 		run(
 			arg0,
 			arg1,
 			arg2,
+			arg3,
 		)
 	})
 	return _c
@@ -126,14 +133,14 @@ func (_c *MockCustomRequestService_AcceptQuote_Call) Return(customRequest *custo
 	return _c
 }
 
-func (_c *MockCustomRequestService_AcceptQuote_Call) RunAndReturn(run func(claims *jwtadapter.AccessClaims, ref string, checkout *order.CheckoutInput) (*customrequest.CustomRequest, *order.Order, error)) *MockCustomRequestService_AcceptQuote_Call {
+func (_c *MockCustomRequestService_AcceptQuote_Call) RunAndReturn(run func(ctx context.Context, claims *jwtadapter.AccessClaims, ref string, checkout *order.CheckoutInput) (*customrequest.CustomRequest, *order.Order, error)) *MockCustomRequestService_AcceptQuote_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // DeclineRequest provides a mock function for the type MockCustomRequestService
-func (_mock *MockCustomRequestService) DeclineRequest(claims *jwtadapter.AccessClaims, id string, reason string) (*customrequest.CustomRequest, error) {
-	ret := _mock.Called(claims, id, reason)
+func (_mock *MockCustomRequestService) DeclineRequest(ctx context.Context, claims *jwtadapter.AccessClaims, id string, reason string) (*customrequest.CustomRequest, error) {
+	ret := _mock.Called(ctx, claims, id, reason)
 
 	if len(ret) == 0 {
 		panic("no return value specified for DeclineRequest")
@@ -141,18 +148,18 @@ func (_mock *MockCustomRequestService) DeclineRequest(claims *jwtadapter.AccessC
 
 	var r0 *customrequest.CustomRequest
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(*jwtadapter.AccessClaims, string, string) (*customrequest.CustomRequest, error)); ok {
-		return returnFunc(claims, id, reason)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *jwtadapter.AccessClaims, string, string) (*customrequest.CustomRequest, error)); ok {
+		return returnFunc(ctx, claims, id, reason)
 	}
-	if returnFunc, ok := ret.Get(0).(func(*jwtadapter.AccessClaims, string, string) *customrequest.CustomRequest); ok {
-		r0 = returnFunc(claims, id, reason)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *jwtadapter.AccessClaims, string, string) *customrequest.CustomRequest); ok {
+		r0 = returnFunc(ctx, claims, id, reason)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).(*customrequest.CustomRequest)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(*jwtadapter.AccessClaims, string, string) error); ok {
-		r1 = returnFunc(claims, id, reason)
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *jwtadapter.AccessClaims, string, string) error); ok {
+		r1 = returnFunc(ctx, claims, id, reason)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -165,31 +172,37 @@ type MockCustomRequestService_DeclineRequest_Call struct {
 }
 
 // DeclineRequest is a helper method to define mock.On call
+//   - ctx context.Context
 //   - claims *jwtadapter.AccessClaims
 //   - id string
 //   - reason string
-func (_e *MockCustomRequestService_Expecter) DeclineRequest(claims any, id any, reason any) *MockCustomRequestService_DeclineRequest_Call {
-	return &MockCustomRequestService_DeclineRequest_Call{Call: _e.mock.On("DeclineRequest", claims, id, reason)}
+func (_e *MockCustomRequestService_Expecter) DeclineRequest(ctx any, claims any, id any, reason any) *MockCustomRequestService_DeclineRequest_Call {
+	return &MockCustomRequestService_DeclineRequest_Call{Call: _e.mock.On("DeclineRequest", ctx, claims, id, reason)}
 }
 
-func (_c *MockCustomRequestService_DeclineRequest_Call) Run(run func(claims *jwtadapter.AccessClaims, id string, reason string)) *MockCustomRequestService_DeclineRequest_Call {
+func (_c *MockCustomRequestService_DeclineRequest_Call) Run(run func(ctx context.Context, claims *jwtadapter.AccessClaims, id string, reason string)) *MockCustomRequestService_DeclineRequest_Call {
 	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 *jwtadapter.AccessClaims
+		var arg0 context.Context
 		if args[0] != nil {
-			arg0 = args[0].(*jwtadapter.AccessClaims)
+			arg0 = args[0].(context.Context)
 		}
-		var arg1 string
+		var arg1 *jwtadapter.AccessClaims
 		if args[1] != nil {
-			arg1 = args[1].(string)
+			arg1 = args[1].(*jwtadapter.AccessClaims)
 		}
 		var arg2 string
 		if args[2] != nil {
 			arg2 = args[2].(string)
 		}
+		var arg3 string
+		if args[3] != nil {
+			arg3 = args[3].(string)
+		}
 		run(
 			arg0,
 			arg1,
 			arg2,
+			arg3,
 		)
 	})
 	return _c
@@ -200,14 +213,14 @@ func (_c *MockCustomRequestService_DeclineRequest_Call) Return(customRequest *cu
 	return _c
 }
 
-func (_c *MockCustomRequestService_DeclineRequest_Call) RunAndReturn(run func(claims *jwtadapter.AccessClaims, id string, reason string) (*customrequest.CustomRequest, error)) *MockCustomRequestService_DeclineRequest_Call {
+func (_c *MockCustomRequestService_DeclineRequest_Call) RunAndReturn(run func(ctx context.Context, claims *jwtadapter.AccessClaims, id string, reason string) (*customrequest.CustomRequest, error)) *MockCustomRequestService_DeclineRequest_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // GetMyRequestByRef provides a mock function for the type MockCustomRequestService
-func (_mock *MockCustomRequestService) GetMyRequestByRef(claims *jwtadapter.AccessClaims, ref string) (*customrequest.CustomRequest, error) {
-	ret := _mock.Called(claims, ref)
+func (_mock *MockCustomRequestService) GetMyRequestByRef(ctx context.Context, claims *jwtadapter.AccessClaims, ref string) (*customrequest.CustomRequest, error) {
+	ret := _mock.Called(ctx, claims, ref)
 
 	if len(ret) == 0 {
 		panic("no return value specified for GetMyRequestByRef")
@@ -215,18 +228,18 @@ func (_mock *MockCustomRequestService) GetMyRequestByRef(claims *jwtadapter.Acce
 
 	var r0 *customrequest.CustomRequest
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(*jwtadapter.AccessClaims, string) (*customrequest.CustomRequest, error)); ok {
-		return returnFunc(claims, ref)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *jwtadapter.AccessClaims, string) (*customrequest.CustomRequest, error)); ok {
+		return returnFunc(ctx, claims, ref)
 	}
-	if returnFunc, ok := ret.Get(0).(func(*jwtadapter.AccessClaims, string) *customrequest.CustomRequest); ok {
-		r0 = returnFunc(claims, ref)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *jwtadapter.AccessClaims, string) *customrequest.CustomRequest); ok {
+		r0 = returnFunc(ctx, claims, ref)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).(*customrequest.CustomRequest)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(*jwtadapter.AccessClaims, string) error); ok {
-		r1 = returnFunc(claims, ref)
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *jwtadapter.AccessClaims, string) error); ok {
+		r1 = returnFunc(ctx, claims, ref)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -239,25 +252,31 @@ type MockCustomRequestService_GetMyRequestByRef_Call struct {
 }
 
 // GetMyRequestByRef is a helper method to define mock.On call
+//   - ctx context.Context
 //   - claims *jwtadapter.AccessClaims
 //   - ref string
-func (_e *MockCustomRequestService_Expecter) GetMyRequestByRef(claims any, ref any) *MockCustomRequestService_GetMyRequestByRef_Call {
-	return &MockCustomRequestService_GetMyRequestByRef_Call{Call: _e.mock.On("GetMyRequestByRef", claims, ref)}
+func (_e *MockCustomRequestService_Expecter) GetMyRequestByRef(ctx any, claims any, ref any) *MockCustomRequestService_GetMyRequestByRef_Call {
+	return &MockCustomRequestService_GetMyRequestByRef_Call{Call: _e.mock.On("GetMyRequestByRef", ctx, claims, ref)}
 }
 
-func (_c *MockCustomRequestService_GetMyRequestByRef_Call) Run(run func(claims *jwtadapter.AccessClaims, ref string)) *MockCustomRequestService_GetMyRequestByRef_Call {
+func (_c *MockCustomRequestService_GetMyRequestByRef_Call) Run(run func(ctx context.Context, claims *jwtadapter.AccessClaims, ref string)) *MockCustomRequestService_GetMyRequestByRef_Call {
 	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 *jwtadapter.AccessClaims
+		var arg0 context.Context
 		if args[0] != nil {
-			arg0 = args[0].(*jwtadapter.AccessClaims)
+			arg0 = args[0].(context.Context)
 		}
-		var arg1 string
+		var arg1 *jwtadapter.AccessClaims
 		if args[1] != nil {
-			arg1 = args[1].(string)
+			arg1 = args[1].(*jwtadapter.AccessClaims)
+		}
+		var arg2 string
+		if args[2] != nil {
+			arg2 = args[2].(string)
 		}
 		run(
 			arg0,
 			arg1,
+			arg2,
 		)
 	})
 	return _c
@@ -268,14 +287,14 @@ func (_c *MockCustomRequestService_GetMyRequestByRef_Call) Return(customRequest 
 	return _c
 }
 
-func (_c *MockCustomRequestService_GetMyRequestByRef_Call) RunAndReturn(run func(claims *jwtadapter.AccessClaims, ref string) (*customrequest.CustomRequest, error)) *MockCustomRequestService_GetMyRequestByRef_Call {
+func (_c *MockCustomRequestService_GetMyRequestByRef_Call) RunAndReturn(run func(ctx context.Context, claims *jwtadapter.AccessClaims, ref string) (*customrequest.CustomRequest, error)) *MockCustomRequestService_GetMyRequestByRef_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // GetMyRequests provides a mock function for the type MockCustomRequestService
-func (_mock *MockCustomRequestService) GetMyRequests(claims *jwtadapter.AccessClaims) ([]customrequest.CustomRequest, error) {
-	ret := _mock.Called(claims)
+func (_mock *MockCustomRequestService) GetMyRequests(ctx context.Context, claims *jwtadapter.AccessClaims) ([]customrequest.CustomRequest, error) {
+	ret := _mock.Called(ctx, claims)
 
 	if len(ret) == 0 {
 		panic("no return value specified for GetMyRequests")
@@ -283,18 +302,18 @@ func (_mock *MockCustomRequestService) GetMyRequests(claims *jwtadapter.AccessCl
 
 	var r0 []customrequest.CustomRequest
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(*jwtadapter.AccessClaims) ([]customrequest.CustomRequest, error)); ok {
-		return returnFunc(claims)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *jwtadapter.AccessClaims) ([]customrequest.CustomRequest, error)); ok {
+		return returnFunc(ctx, claims)
 	}
-	if returnFunc, ok := ret.Get(0).(func(*jwtadapter.AccessClaims) []customrequest.CustomRequest); ok {
-		r0 = returnFunc(claims)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *jwtadapter.AccessClaims) []customrequest.CustomRequest); ok {
+		r0 = returnFunc(ctx, claims)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).([]customrequest.CustomRequest)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(*jwtadapter.AccessClaims) error); ok {
-		r1 = returnFunc(claims)
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *jwtadapter.AccessClaims) error); ok {
+		r1 = returnFunc(ctx, claims)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -307,19 +326,25 @@ type MockCustomRequestService_GetMyRequests_Call struct {
 }
 
 // GetMyRequests is a helper method to define mock.On call
+//   - ctx context.Context
 //   - claims *jwtadapter.AccessClaims
-func (_e *MockCustomRequestService_Expecter) GetMyRequests(claims any) *MockCustomRequestService_GetMyRequests_Call {
-	return &MockCustomRequestService_GetMyRequests_Call{Call: _e.mock.On("GetMyRequests", claims)}
+func (_e *MockCustomRequestService_Expecter) GetMyRequests(ctx any, claims any) *MockCustomRequestService_GetMyRequests_Call {
+	return &MockCustomRequestService_GetMyRequests_Call{Call: _e.mock.On("GetMyRequests", ctx, claims)}
 }
 
-func (_c *MockCustomRequestService_GetMyRequests_Call) Run(run func(claims *jwtadapter.AccessClaims)) *MockCustomRequestService_GetMyRequests_Call {
+func (_c *MockCustomRequestService_GetMyRequests_Call) Run(run func(ctx context.Context, claims *jwtadapter.AccessClaims)) *MockCustomRequestService_GetMyRequests_Call {
 	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 *jwtadapter.AccessClaims
+		var arg0 context.Context
 		if args[0] != nil {
-			arg0 = args[0].(*jwtadapter.AccessClaims)
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 *jwtadapter.AccessClaims
+		if args[1] != nil {
+			arg1 = args[1].(*jwtadapter.AccessClaims)
 		}
 		run(
 			arg0,
+			arg1,
 		)
 	})
 	return _c
@@ -330,14 +355,14 @@ func (_c *MockCustomRequestService_GetMyRequests_Call) Return(customRequests []c
 	return _c
 }
 
-func (_c *MockCustomRequestService_GetMyRequests_Call) RunAndReturn(run func(claims *jwtadapter.AccessClaims) ([]customrequest.CustomRequest, error)) *MockCustomRequestService_GetMyRequests_Call {
+func (_c *MockCustomRequestService_GetMyRequests_Call) RunAndReturn(run func(ctx context.Context, claims *jwtadapter.AccessClaims) ([]customrequest.CustomRequest, error)) *MockCustomRequestService_GetMyRequests_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // GetRequestByID provides a mock function for the type MockCustomRequestService
-func (_mock *MockCustomRequestService) GetRequestByID(claims *jwtadapter.AccessClaims, id string) (*customrequest.CustomRequest, error) {
-	ret := _mock.Called(claims, id)
+func (_mock *MockCustomRequestService) GetRequestByID(ctx context.Context, claims *jwtadapter.AccessClaims, id string) (*customrequest.CustomRequest, error) {
+	ret := _mock.Called(ctx, claims, id)
 
 	if len(ret) == 0 {
 		panic("no return value specified for GetRequestByID")
@@ -345,18 +370,18 @@ func (_mock *MockCustomRequestService) GetRequestByID(claims *jwtadapter.AccessC
 
 	var r0 *customrequest.CustomRequest
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(*jwtadapter.AccessClaims, string) (*customrequest.CustomRequest, error)); ok {
-		return returnFunc(claims, id)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *jwtadapter.AccessClaims, string) (*customrequest.CustomRequest, error)); ok {
+		return returnFunc(ctx, claims, id)
 	}
-	if returnFunc, ok := ret.Get(0).(func(*jwtadapter.AccessClaims, string) *customrequest.CustomRequest); ok {
-		r0 = returnFunc(claims, id)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *jwtadapter.AccessClaims, string) *customrequest.CustomRequest); ok {
+		r0 = returnFunc(ctx, claims, id)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).(*customrequest.CustomRequest)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(*jwtadapter.AccessClaims, string) error); ok {
-		r1 = returnFunc(claims, id)
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *jwtadapter.AccessClaims, string) error); ok {
+		r1 = returnFunc(ctx, claims, id)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -369,25 +394,31 @@ type MockCustomRequestService_GetRequestByID_Call struct {
 }
 
 // GetRequestByID is a helper method to define mock.On call
+//   - ctx context.Context
 //   - claims *jwtadapter.AccessClaims
 //   - id string
-func (_e *MockCustomRequestService_Expecter) GetRequestByID(claims any, id any) *MockCustomRequestService_GetRequestByID_Call {
-	return &MockCustomRequestService_GetRequestByID_Call{Call: _e.mock.On("GetRequestByID", claims, id)}
+func (_e *MockCustomRequestService_Expecter) GetRequestByID(ctx any, claims any, id any) *MockCustomRequestService_GetRequestByID_Call {
+	return &MockCustomRequestService_GetRequestByID_Call{Call: _e.mock.On("GetRequestByID", ctx, claims, id)}
 }
 
-func (_c *MockCustomRequestService_GetRequestByID_Call) Run(run func(claims *jwtadapter.AccessClaims, id string)) *MockCustomRequestService_GetRequestByID_Call {
+func (_c *MockCustomRequestService_GetRequestByID_Call) Run(run func(ctx context.Context, claims *jwtadapter.AccessClaims, id string)) *MockCustomRequestService_GetRequestByID_Call {
 	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 *jwtadapter.AccessClaims
+		var arg0 context.Context
 		if args[0] != nil {
-			arg0 = args[0].(*jwtadapter.AccessClaims)
+			arg0 = args[0].(context.Context)
 		}
-		var arg1 string
+		var arg1 *jwtadapter.AccessClaims
 		if args[1] != nil {
-			arg1 = args[1].(string)
+			arg1 = args[1].(*jwtadapter.AccessClaims)
+		}
+		var arg2 string
+		if args[2] != nil {
+			arg2 = args[2].(string)
 		}
 		run(
 			arg0,
 			arg1,
+			arg2,
 		)
 	})
 	return _c
@@ -398,14 +429,14 @@ func (_c *MockCustomRequestService_GetRequestByID_Call) Return(customRequest *cu
 	return _c
 }
 
-func (_c *MockCustomRequestService_GetRequestByID_Call) RunAndReturn(run func(claims *jwtadapter.AccessClaims, id string) (*customrequest.CustomRequest, error)) *MockCustomRequestService_GetRequestByID_Call {
+func (_c *MockCustomRequestService_GetRequestByID_Call) RunAndReturn(run func(ctx context.Context, claims *jwtadapter.AccessClaims, id string) (*customrequest.CustomRequest, error)) *MockCustomRequestService_GetRequestByID_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // GetRequests provides a mock function for the type MockCustomRequestService
-func (_mock *MockCustomRequestService) GetRequests(claims *jwtadapter.AccessClaims, status customrequest.StatusEnum) ([]customrequest.CustomRequest, error) {
-	ret := _mock.Called(claims, status)
+func (_mock *MockCustomRequestService) GetRequests(ctx context.Context, claims *jwtadapter.AccessClaims, status customrequest.StatusEnum) ([]customrequest.CustomRequest, error) {
+	ret := _mock.Called(ctx, claims, status)
 
 	if len(ret) == 0 {
 		panic("no return value specified for GetRequests")
@@ -413,18 +444,18 @@ func (_mock *MockCustomRequestService) GetRequests(claims *jwtadapter.AccessClai
 
 	var r0 []customrequest.CustomRequest
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(*jwtadapter.AccessClaims, customrequest.StatusEnum) ([]customrequest.CustomRequest, error)); ok {
-		return returnFunc(claims, status)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *jwtadapter.AccessClaims, customrequest.StatusEnum) ([]customrequest.CustomRequest, error)); ok {
+		return returnFunc(ctx, claims, status)
 	}
-	if returnFunc, ok := ret.Get(0).(func(*jwtadapter.AccessClaims, customrequest.StatusEnum) []customrequest.CustomRequest); ok {
-		r0 = returnFunc(claims, status)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *jwtadapter.AccessClaims, customrequest.StatusEnum) []customrequest.CustomRequest); ok {
+		r0 = returnFunc(ctx, claims, status)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).([]customrequest.CustomRequest)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(*jwtadapter.AccessClaims, customrequest.StatusEnum) error); ok {
-		r1 = returnFunc(claims, status)
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *jwtadapter.AccessClaims, customrequest.StatusEnum) error); ok {
+		r1 = returnFunc(ctx, claims, status)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -437,25 +468,31 @@ type MockCustomRequestService_GetRequests_Call struct {
 }
 
 // GetRequests is a helper method to define mock.On call
+//   - ctx context.Context
 //   - claims *jwtadapter.AccessClaims
 //   - status customrequest.StatusEnum
-func (_e *MockCustomRequestService_Expecter) GetRequests(claims any, status any) *MockCustomRequestService_GetRequests_Call {
-	return &MockCustomRequestService_GetRequests_Call{Call: _e.mock.On("GetRequests", claims, status)}
+func (_e *MockCustomRequestService_Expecter) GetRequests(ctx any, claims any, status any) *MockCustomRequestService_GetRequests_Call {
+	return &MockCustomRequestService_GetRequests_Call{Call: _e.mock.On("GetRequests", ctx, claims, status)}
 }
 
-func (_c *MockCustomRequestService_GetRequests_Call) Run(run func(claims *jwtadapter.AccessClaims, status customrequest.StatusEnum)) *MockCustomRequestService_GetRequests_Call {
+func (_c *MockCustomRequestService_GetRequests_Call) Run(run func(ctx context.Context, claims *jwtadapter.AccessClaims, status customrequest.StatusEnum)) *MockCustomRequestService_GetRequests_Call {
 	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 *jwtadapter.AccessClaims
+		var arg0 context.Context
 		if args[0] != nil {
-			arg0 = args[0].(*jwtadapter.AccessClaims)
+			arg0 = args[0].(context.Context)
 		}
-		var arg1 customrequest.StatusEnum
+		var arg1 *jwtadapter.AccessClaims
 		if args[1] != nil {
-			arg1 = args[1].(customrequest.StatusEnum)
+			arg1 = args[1].(*jwtadapter.AccessClaims)
+		}
+		var arg2 customrequest.StatusEnum
+		if args[2] != nil {
+			arg2 = args[2].(customrequest.StatusEnum)
 		}
 		run(
 			arg0,
 			arg1,
+			arg2,
 		)
 	})
 	return _c
@@ -466,22 +503,22 @@ func (_c *MockCustomRequestService_GetRequests_Call) Return(customRequests []cus
 	return _c
 }
 
-func (_c *MockCustomRequestService_GetRequests_Call) RunAndReturn(run func(claims *jwtadapter.AccessClaims, status customrequest.StatusEnum) ([]customrequest.CustomRequest, error)) *MockCustomRequestService_GetRequests_Call {
+func (_c *MockCustomRequestService_GetRequests_Call) RunAndReturn(run func(ctx context.Context, claims *jwtadapter.AccessClaims, status customrequest.StatusEnum) ([]customrequest.CustomRequest, error)) *MockCustomRequestService_GetRequests_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // MinDepositPercent provides a mock function for the type MockCustomRequestService
-func (_mock *MockCustomRequestService) MinDepositPercent() float64 {
-	ret := _mock.Called()
+func (_mock *MockCustomRequestService) MinDepositPercent(ctx context.Context) float64 {
+	ret := _mock.Called(ctx)
 
 	if len(ret) == 0 {
 		panic("no return value specified for MinDepositPercent")
 	}
 
 	var r0 float64
-	if returnFunc, ok := ret.Get(0).(func() float64); ok {
-		r0 = returnFunc()
+	if returnFunc, ok := ret.Get(0).(func(context.Context) float64); ok {
+		r0 = returnFunc(ctx)
 	} else {
 		r0 = ret.Get(0).(float64)
 	}
@@ -494,13 +531,20 @@ type MockCustomRequestService_MinDepositPercent_Call struct {
 }
 
 // MinDepositPercent is a helper method to define mock.On call
-func (_e *MockCustomRequestService_Expecter) MinDepositPercent() *MockCustomRequestService_MinDepositPercent_Call {
-	return &MockCustomRequestService_MinDepositPercent_Call{Call: _e.mock.On("MinDepositPercent")}
+//   - ctx context.Context
+func (_e *MockCustomRequestService_Expecter) MinDepositPercent(ctx any) *MockCustomRequestService_MinDepositPercent_Call {
+	return &MockCustomRequestService_MinDepositPercent_Call{Call: _e.mock.On("MinDepositPercent", ctx)}
 }
 
-func (_c *MockCustomRequestService_MinDepositPercent_Call) Run(run func()) *MockCustomRequestService_MinDepositPercent_Call {
+func (_c *MockCustomRequestService_MinDepositPercent_Call) Run(run func(ctx context.Context)) *MockCustomRequestService_MinDepositPercent_Call {
 	_c.Call.Run(func(args mock.Arguments) {
-		run()
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		run(
+			arg0,
+		)
 	})
 	return _c
 }
@@ -510,14 +554,14 @@ func (_c *MockCustomRequestService_MinDepositPercent_Call) Return(f float64) *Mo
 	return _c
 }
 
-func (_c *MockCustomRequestService_MinDepositPercent_Call) RunAndReturn(run func() float64) *MockCustomRequestService_MinDepositPercent_Call {
+func (_c *MockCustomRequestService_MinDepositPercent_Call) RunAndReturn(run func(ctx context.Context) float64) *MockCustomRequestService_MinDepositPercent_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // OpenImage provides a mock function for the type MockCustomRequestService
-func (_mock *MockCustomRequestService) OpenImage(claims *jwtadapter.AccessClaims, id string, imageID string) (io.ReadCloser, *customrequest.Attachment, error) {
-	ret := _mock.Called(claims, id, imageID)
+func (_mock *MockCustomRequestService) OpenImage(ctx context.Context, claims *jwtadapter.AccessClaims, id string, imageID string) (io.ReadCloser, *customrequest.Attachment, error) {
+	ret := _mock.Called(ctx, claims, id, imageID)
 
 	if len(ret) == 0 {
 		panic("no return value specified for OpenImage")
@@ -526,25 +570,25 @@ func (_mock *MockCustomRequestService) OpenImage(claims *jwtadapter.AccessClaims
 	var r0 io.ReadCloser
 	var r1 *customrequest.Attachment
 	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(*jwtadapter.AccessClaims, string, string) (io.ReadCloser, *customrequest.Attachment, error)); ok {
-		return returnFunc(claims, id, imageID)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *jwtadapter.AccessClaims, string, string) (io.ReadCloser, *customrequest.Attachment, error)); ok {
+		return returnFunc(ctx, claims, id, imageID)
 	}
-	if returnFunc, ok := ret.Get(0).(func(*jwtadapter.AccessClaims, string, string) io.ReadCloser); ok {
-		r0 = returnFunc(claims, id, imageID)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *jwtadapter.AccessClaims, string, string) io.ReadCloser); ok {
+		r0 = returnFunc(ctx, claims, id, imageID)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).(io.ReadCloser)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(*jwtadapter.AccessClaims, string, string) *customrequest.Attachment); ok {
-		r1 = returnFunc(claims, id, imageID)
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *jwtadapter.AccessClaims, string, string) *customrequest.Attachment); ok {
+		r1 = returnFunc(ctx, claims, id, imageID)
 	} else {
 		if ret.Get(1) != nil {
 			r1 = ret.Get(1).(*customrequest.Attachment)
 		}
 	}
-	if returnFunc, ok := ret.Get(2).(func(*jwtadapter.AccessClaims, string, string) error); ok {
-		r2 = returnFunc(claims, id, imageID)
+	if returnFunc, ok := ret.Get(2).(func(context.Context, *jwtadapter.AccessClaims, string, string) error); ok {
+		r2 = returnFunc(ctx, claims, id, imageID)
 	} else {
 		r2 = ret.Error(2)
 	}
@@ -557,31 +601,37 @@ type MockCustomRequestService_OpenImage_Call struct {
 }
 
 // OpenImage is a helper method to define mock.On call
+//   - ctx context.Context
 //   - claims *jwtadapter.AccessClaims
 //   - id string
 //   - imageID string
-func (_e *MockCustomRequestService_Expecter) OpenImage(claims any, id any, imageID any) *MockCustomRequestService_OpenImage_Call {
-	return &MockCustomRequestService_OpenImage_Call{Call: _e.mock.On("OpenImage", claims, id, imageID)}
+func (_e *MockCustomRequestService_Expecter) OpenImage(ctx any, claims any, id any, imageID any) *MockCustomRequestService_OpenImage_Call {
+	return &MockCustomRequestService_OpenImage_Call{Call: _e.mock.On("OpenImage", ctx, claims, id, imageID)}
 }
 
-func (_c *MockCustomRequestService_OpenImage_Call) Run(run func(claims *jwtadapter.AccessClaims, id string, imageID string)) *MockCustomRequestService_OpenImage_Call {
+func (_c *MockCustomRequestService_OpenImage_Call) Run(run func(ctx context.Context, claims *jwtadapter.AccessClaims, id string, imageID string)) *MockCustomRequestService_OpenImage_Call {
 	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 *jwtadapter.AccessClaims
+		var arg0 context.Context
 		if args[0] != nil {
-			arg0 = args[0].(*jwtadapter.AccessClaims)
+			arg0 = args[0].(context.Context)
 		}
-		var arg1 string
+		var arg1 *jwtadapter.AccessClaims
 		if args[1] != nil {
-			arg1 = args[1].(string)
+			arg1 = args[1].(*jwtadapter.AccessClaims)
 		}
 		var arg2 string
 		if args[2] != nil {
 			arg2 = args[2].(string)
 		}
+		var arg3 string
+		if args[3] != nil {
+			arg3 = args[3].(string)
+		}
 		run(
 			arg0,
 			arg1,
 			arg2,
+			arg3,
 		)
 	})
 	return _c
@@ -592,14 +642,14 @@ func (_c *MockCustomRequestService_OpenImage_Call) Return(readCloser io.ReadClos
 	return _c
 }
 
-func (_c *MockCustomRequestService_OpenImage_Call) RunAndReturn(run func(claims *jwtadapter.AccessClaims, id string, imageID string) (io.ReadCloser, *customrequest.Attachment, error)) *MockCustomRequestService_OpenImage_Call {
+func (_c *MockCustomRequestService_OpenImage_Call) RunAndReturn(run func(ctx context.Context, claims *jwtadapter.AccessClaims, id string, imageID string) (io.ReadCloser, *customrequest.Attachment, error)) *MockCustomRequestService_OpenImage_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // OpenMyImage provides a mock function for the type MockCustomRequestService
-func (_mock *MockCustomRequestService) OpenMyImage(claims *jwtadapter.AccessClaims, ref string, imageID string) (io.ReadCloser, *customrequest.Attachment, error) {
-	ret := _mock.Called(claims, ref, imageID)
+func (_mock *MockCustomRequestService) OpenMyImage(ctx context.Context, claims *jwtadapter.AccessClaims, ref string, imageID string) (io.ReadCloser, *customrequest.Attachment, error) {
+	ret := _mock.Called(ctx, claims, ref, imageID)
 
 	if len(ret) == 0 {
 		panic("no return value specified for OpenMyImage")
@@ -608,25 +658,25 @@ func (_mock *MockCustomRequestService) OpenMyImage(claims *jwtadapter.AccessClai
 	var r0 io.ReadCloser
 	var r1 *customrequest.Attachment
 	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(*jwtadapter.AccessClaims, string, string) (io.ReadCloser, *customrequest.Attachment, error)); ok {
-		return returnFunc(claims, ref, imageID)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *jwtadapter.AccessClaims, string, string) (io.ReadCloser, *customrequest.Attachment, error)); ok {
+		return returnFunc(ctx, claims, ref, imageID)
 	}
-	if returnFunc, ok := ret.Get(0).(func(*jwtadapter.AccessClaims, string, string) io.ReadCloser); ok {
-		r0 = returnFunc(claims, ref, imageID)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *jwtadapter.AccessClaims, string, string) io.ReadCloser); ok {
+		r0 = returnFunc(ctx, claims, ref, imageID)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).(io.ReadCloser)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(*jwtadapter.AccessClaims, string, string) *customrequest.Attachment); ok {
-		r1 = returnFunc(claims, ref, imageID)
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *jwtadapter.AccessClaims, string, string) *customrequest.Attachment); ok {
+		r1 = returnFunc(ctx, claims, ref, imageID)
 	} else {
 		if ret.Get(1) != nil {
 			r1 = ret.Get(1).(*customrequest.Attachment)
 		}
 	}
-	if returnFunc, ok := ret.Get(2).(func(*jwtadapter.AccessClaims, string, string) error); ok {
-		r2 = returnFunc(claims, ref, imageID)
+	if returnFunc, ok := ret.Get(2).(func(context.Context, *jwtadapter.AccessClaims, string, string) error); ok {
+		r2 = returnFunc(ctx, claims, ref, imageID)
 	} else {
 		r2 = ret.Error(2)
 	}
@@ -639,31 +689,37 @@ type MockCustomRequestService_OpenMyImage_Call struct {
 }
 
 // OpenMyImage is a helper method to define mock.On call
+//   - ctx context.Context
 //   - claims *jwtadapter.AccessClaims
 //   - ref string
 //   - imageID string
-func (_e *MockCustomRequestService_Expecter) OpenMyImage(claims any, ref any, imageID any) *MockCustomRequestService_OpenMyImage_Call {
-	return &MockCustomRequestService_OpenMyImage_Call{Call: _e.mock.On("OpenMyImage", claims, ref, imageID)}
+func (_e *MockCustomRequestService_Expecter) OpenMyImage(ctx any, claims any, ref any, imageID any) *MockCustomRequestService_OpenMyImage_Call {
+	return &MockCustomRequestService_OpenMyImage_Call{Call: _e.mock.On("OpenMyImage", ctx, claims, ref, imageID)}
 }
 
-func (_c *MockCustomRequestService_OpenMyImage_Call) Run(run func(claims *jwtadapter.AccessClaims, ref string, imageID string)) *MockCustomRequestService_OpenMyImage_Call {
+func (_c *MockCustomRequestService_OpenMyImage_Call) Run(run func(ctx context.Context, claims *jwtadapter.AccessClaims, ref string, imageID string)) *MockCustomRequestService_OpenMyImage_Call {
 	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 *jwtadapter.AccessClaims
+		var arg0 context.Context
 		if args[0] != nil {
-			arg0 = args[0].(*jwtadapter.AccessClaims)
+			arg0 = args[0].(context.Context)
 		}
-		var arg1 string
+		var arg1 *jwtadapter.AccessClaims
 		if args[1] != nil {
-			arg1 = args[1].(string)
+			arg1 = args[1].(*jwtadapter.AccessClaims)
 		}
 		var arg2 string
 		if args[2] != nil {
 			arg2 = args[2].(string)
 		}
+		var arg3 string
+		if args[3] != nil {
+			arg3 = args[3].(string)
+		}
 		run(
 			arg0,
 			arg1,
 			arg2,
+			arg3,
 		)
 	})
 	return _c
@@ -674,14 +730,14 @@ func (_c *MockCustomRequestService_OpenMyImage_Call) Return(readCloser io.ReadCl
 	return _c
 }
 
-func (_c *MockCustomRequestService_OpenMyImage_Call) RunAndReturn(run func(claims *jwtadapter.AccessClaims, ref string, imageID string) (io.ReadCloser, *customrequest.Attachment, error)) *MockCustomRequestService_OpenMyImage_Call {
+func (_c *MockCustomRequestService_OpenMyImage_Call) RunAndReturn(run func(ctx context.Context, claims *jwtadapter.AccessClaims, ref string, imageID string) (io.ReadCloser, *customrequest.Attachment, error)) *MockCustomRequestService_OpenMyImage_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // PostMyMessage provides a mock function for the type MockCustomRequestService
-func (_mock *MockCustomRequestService) PostMyMessage(claims *jwtadapter.AccessClaims, ref string, body string) (*customrequest.CustomRequest, error) {
-	ret := _mock.Called(claims, ref, body)
+func (_mock *MockCustomRequestService) PostMyMessage(ctx context.Context, claims *jwtadapter.AccessClaims, ref string, body string) (*customrequest.CustomRequest, error) {
+	ret := _mock.Called(ctx, claims, ref, body)
 
 	if len(ret) == 0 {
 		panic("no return value specified for PostMyMessage")
@@ -689,18 +745,18 @@ func (_mock *MockCustomRequestService) PostMyMessage(claims *jwtadapter.AccessCl
 
 	var r0 *customrequest.CustomRequest
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(*jwtadapter.AccessClaims, string, string) (*customrequest.CustomRequest, error)); ok {
-		return returnFunc(claims, ref, body)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *jwtadapter.AccessClaims, string, string) (*customrequest.CustomRequest, error)); ok {
+		return returnFunc(ctx, claims, ref, body)
 	}
-	if returnFunc, ok := ret.Get(0).(func(*jwtadapter.AccessClaims, string, string) *customrequest.CustomRequest); ok {
-		r0 = returnFunc(claims, ref, body)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *jwtadapter.AccessClaims, string, string) *customrequest.CustomRequest); ok {
+		r0 = returnFunc(ctx, claims, ref, body)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).(*customrequest.CustomRequest)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(*jwtadapter.AccessClaims, string, string) error); ok {
-		r1 = returnFunc(claims, ref, body)
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *jwtadapter.AccessClaims, string, string) error); ok {
+		r1 = returnFunc(ctx, claims, ref, body)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -713,31 +769,37 @@ type MockCustomRequestService_PostMyMessage_Call struct {
 }
 
 // PostMyMessage is a helper method to define mock.On call
+//   - ctx context.Context
 //   - claims *jwtadapter.AccessClaims
 //   - ref string
 //   - body string
-func (_e *MockCustomRequestService_Expecter) PostMyMessage(claims any, ref any, body any) *MockCustomRequestService_PostMyMessage_Call {
-	return &MockCustomRequestService_PostMyMessage_Call{Call: _e.mock.On("PostMyMessage", claims, ref, body)}
+func (_e *MockCustomRequestService_Expecter) PostMyMessage(ctx any, claims any, ref any, body any) *MockCustomRequestService_PostMyMessage_Call {
+	return &MockCustomRequestService_PostMyMessage_Call{Call: _e.mock.On("PostMyMessage", ctx, claims, ref, body)}
 }
 
-func (_c *MockCustomRequestService_PostMyMessage_Call) Run(run func(claims *jwtadapter.AccessClaims, ref string, body string)) *MockCustomRequestService_PostMyMessage_Call {
+func (_c *MockCustomRequestService_PostMyMessage_Call) Run(run func(ctx context.Context, claims *jwtadapter.AccessClaims, ref string, body string)) *MockCustomRequestService_PostMyMessage_Call {
 	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 *jwtadapter.AccessClaims
+		var arg0 context.Context
 		if args[0] != nil {
-			arg0 = args[0].(*jwtadapter.AccessClaims)
+			arg0 = args[0].(context.Context)
 		}
-		var arg1 string
+		var arg1 *jwtadapter.AccessClaims
 		if args[1] != nil {
-			arg1 = args[1].(string)
+			arg1 = args[1].(*jwtadapter.AccessClaims)
 		}
 		var arg2 string
 		if args[2] != nil {
 			arg2 = args[2].(string)
 		}
+		var arg3 string
+		if args[3] != nil {
+			arg3 = args[3].(string)
+		}
 		run(
 			arg0,
 			arg1,
 			arg2,
+			arg3,
 		)
 	})
 	return _c
@@ -748,14 +810,14 @@ func (_c *MockCustomRequestService_PostMyMessage_Call) Return(customRequest *cus
 	return _c
 }
 
-func (_c *MockCustomRequestService_PostMyMessage_Call) RunAndReturn(run func(claims *jwtadapter.AccessClaims, ref string, body string) (*customrequest.CustomRequest, error)) *MockCustomRequestService_PostMyMessage_Call {
+func (_c *MockCustomRequestService_PostMyMessage_Call) RunAndReturn(run func(ctx context.Context, claims *jwtadapter.AccessClaims, ref string, body string) (*customrequest.CustomRequest, error)) *MockCustomRequestService_PostMyMessage_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // PostStaffMessage provides a mock function for the type MockCustomRequestService
-func (_mock *MockCustomRequestService) PostStaffMessage(claims *jwtadapter.AccessClaims, id string, body string) (*customrequest.CustomRequest, error) {
-	ret := _mock.Called(claims, id, body)
+func (_mock *MockCustomRequestService) PostStaffMessage(ctx context.Context, claims *jwtadapter.AccessClaims, id string, body string) (*customrequest.CustomRequest, error) {
+	ret := _mock.Called(ctx, claims, id, body)
 
 	if len(ret) == 0 {
 		panic("no return value specified for PostStaffMessage")
@@ -763,18 +825,18 @@ func (_mock *MockCustomRequestService) PostStaffMessage(claims *jwtadapter.Acces
 
 	var r0 *customrequest.CustomRequest
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(*jwtadapter.AccessClaims, string, string) (*customrequest.CustomRequest, error)); ok {
-		return returnFunc(claims, id, body)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *jwtadapter.AccessClaims, string, string) (*customrequest.CustomRequest, error)); ok {
+		return returnFunc(ctx, claims, id, body)
 	}
-	if returnFunc, ok := ret.Get(0).(func(*jwtadapter.AccessClaims, string, string) *customrequest.CustomRequest); ok {
-		r0 = returnFunc(claims, id, body)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *jwtadapter.AccessClaims, string, string) *customrequest.CustomRequest); ok {
+		r0 = returnFunc(ctx, claims, id, body)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).(*customrequest.CustomRequest)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(*jwtadapter.AccessClaims, string, string) error); ok {
-		r1 = returnFunc(claims, id, body)
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *jwtadapter.AccessClaims, string, string) error); ok {
+		r1 = returnFunc(ctx, claims, id, body)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -787,31 +849,37 @@ type MockCustomRequestService_PostStaffMessage_Call struct {
 }
 
 // PostStaffMessage is a helper method to define mock.On call
+//   - ctx context.Context
 //   - claims *jwtadapter.AccessClaims
 //   - id string
 //   - body string
-func (_e *MockCustomRequestService_Expecter) PostStaffMessage(claims any, id any, body any) *MockCustomRequestService_PostStaffMessage_Call {
-	return &MockCustomRequestService_PostStaffMessage_Call{Call: _e.mock.On("PostStaffMessage", claims, id, body)}
+func (_e *MockCustomRequestService_Expecter) PostStaffMessage(ctx any, claims any, id any, body any) *MockCustomRequestService_PostStaffMessage_Call {
+	return &MockCustomRequestService_PostStaffMessage_Call{Call: _e.mock.On("PostStaffMessage", ctx, claims, id, body)}
 }
 
-func (_c *MockCustomRequestService_PostStaffMessage_Call) Run(run func(claims *jwtadapter.AccessClaims, id string, body string)) *MockCustomRequestService_PostStaffMessage_Call {
+func (_c *MockCustomRequestService_PostStaffMessage_Call) Run(run func(ctx context.Context, claims *jwtadapter.AccessClaims, id string, body string)) *MockCustomRequestService_PostStaffMessage_Call {
 	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 *jwtadapter.AccessClaims
+		var arg0 context.Context
 		if args[0] != nil {
-			arg0 = args[0].(*jwtadapter.AccessClaims)
+			arg0 = args[0].(context.Context)
 		}
-		var arg1 string
+		var arg1 *jwtadapter.AccessClaims
 		if args[1] != nil {
-			arg1 = args[1].(string)
+			arg1 = args[1].(*jwtadapter.AccessClaims)
 		}
 		var arg2 string
 		if args[2] != nil {
 			arg2 = args[2].(string)
 		}
+		var arg3 string
+		if args[3] != nil {
+			arg3 = args[3].(string)
+		}
 		run(
 			arg0,
 			arg1,
 			arg2,
+			arg3,
 		)
 	})
 	return _c
@@ -822,14 +890,14 @@ func (_c *MockCustomRequestService_PostStaffMessage_Call) Return(customRequest *
 	return _c
 }
 
-func (_c *MockCustomRequestService_PostStaffMessage_Call) RunAndReturn(run func(claims *jwtadapter.AccessClaims, id string, body string) (*customrequest.CustomRequest, error)) *MockCustomRequestService_PostStaffMessage_Call {
+func (_c *MockCustomRequestService_PostStaffMessage_Call) RunAndReturn(run func(ctx context.Context, claims *jwtadapter.AccessClaims, id string, body string) (*customrequest.CustomRequest, error)) *MockCustomRequestService_PostStaffMessage_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // SendQuote provides a mock function for the type MockCustomRequestService
-func (_mock *MockCustomRequestService) SendQuote(claims *jwtadapter.AccessClaims, id string, in *customrequest.QuoteInput) (*customrequest.CustomRequest, error) {
-	ret := _mock.Called(claims, id, in)
+func (_mock *MockCustomRequestService) SendQuote(ctx context.Context, claims *jwtadapter.AccessClaims, id string, in *customrequest.QuoteInput) (*customrequest.CustomRequest, error) {
+	ret := _mock.Called(ctx, claims, id, in)
 
 	if len(ret) == 0 {
 		panic("no return value specified for SendQuote")
@@ -837,18 +905,18 @@ func (_mock *MockCustomRequestService) SendQuote(claims *jwtadapter.AccessClaims
 
 	var r0 *customrequest.CustomRequest
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(*jwtadapter.AccessClaims, string, *customrequest.QuoteInput) (*customrequest.CustomRequest, error)); ok {
-		return returnFunc(claims, id, in)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *jwtadapter.AccessClaims, string, *customrequest.QuoteInput) (*customrequest.CustomRequest, error)); ok {
+		return returnFunc(ctx, claims, id, in)
 	}
-	if returnFunc, ok := ret.Get(0).(func(*jwtadapter.AccessClaims, string, *customrequest.QuoteInput) *customrequest.CustomRequest); ok {
-		r0 = returnFunc(claims, id, in)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *jwtadapter.AccessClaims, string, *customrequest.QuoteInput) *customrequest.CustomRequest); ok {
+		r0 = returnFunc(ctx, claims, id, in)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).(*customrequest.CustomRequest)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(*jwtadapter.AccessClaims, string, *customrequest.QuoteInput) error); ok {
-		r1 = returnFunc(claims, id, in)
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *jwtadapter.AccessClaims, string, *customrequest.QuoteInput) error); ok {
+		r1 = returnFunc(ctx, claims, id, in)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -861,31 +929,37 @@ type MockCustomRequestService_SendQuote_Call struct {
 }
 
 // SendQuote is a helper method to define mock.On call
+//   - ctx context.Context
 //   - claims *jwtadapter.AccessClaims
 //   - id string
 //   - in *customrequest.QuoteInput
-func (_e *MockCustomRequestService_Expecter) SendQuote(claims any, id any, in any) *MockCustomRequestService_SendQuote_Call {
-	return &MockCustomRequestService_SendQuote_Call{Call: _e.mock.On("SendQuote", claims, id, in)}
+func (_e *MockCustomRequestService_Expecter) SendQuote(ctx any, claims any, id any, in any) *MockCustomRequestService_SendQuote_Call {
+	return &MockCustomRequestService_SendQuote_Call{Call: _e.mock.On("SendQuote", ctx, claims, id, in)}
 }
 
-func (_c *MockCustomRequestService_SendQuote_Call) Run(run func(claims *jwtadapter.AccessClaims, id string, in *customrequest.QuoteInput)) *MockCustomRequestService_SendQuote_Call {
+func (_c *MockCustomRequestService_SendQuote_Call) Run(run func(ctx context.Context, claims *jwtadapter.AccessClaims, id string, in *customrequest.QuoteInput)) *MockCustomRequestService_SendQuote_Call {
 	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 *jwtadapter.AccessClaims
+		var arg0 context.Context
 		if args[0] != nil {
-			arg0 = args[0].(*jwtadapter.AccessClaims)
+			arg0 = args[0].(context.Context)
 		}
-		var arg1 string
+		var arg1 *jwtadapter.AccessClaims
 		if args[1] != nil {
-			arg1 = args[1].(string)
+			arg1 = args[1].(*jwtadapter.AccessClaims)
 		}
-		var arg2 *customrequest.QuoteInput
+		var arg2 string
 		if args[2] != nil {
-			arg2 = args[2].(*customrequest.QuoteInput)
+			arg2 = args[2].(string)
+		}
+		var arg3 *customrequest.QuoteInput
+		if args[3] != nil {
+			arg3 = args[3].(*customrequest.QuoteInput)
 		}
 		run(
 			arg0,
 			arg1,
 			arg2,
+			arg3,
 		)
 	})
 	return _c
@@ -896,14 +970,14 @@ func (_c *MockCustomRequestService_SendQuote_Call) Return(customRequest *customr
 	return _c
 }
 
-func (_c *MockCustomRequestService_SendQuote_Call) RunAndReturn(run func(claims *jwtadapter.AccessClaims, id string, in *customrequest.QuoteInput) (*customrequest.CustomRequest, error)) *MockCustomRequestService_SendQuote_Call {
+func (_c *MockCustomRequestService_SendQuote_Call) RunAndReturn(run func(ctx context.Context, claims *jwtadapter.AccessClaims, id string, in *customrequest.QuoteInput) (*customrequest.CustomRequest, error)) *MockCustomRequestService_SendQuote_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // SubmitRequest provides a mock function for the type MockCustomRequestService
-func (_mock *MockCustomRequestService) SubmitRequest(claims *jwtadapter.AccessClaims, in *customrequest.RequestInput, images []io.Reader) (*customrequest.CustomRequest, error) {
-	ret := _mock.Called(claims, in, images)
+func (_mock *MockCustomRequestService) SubmitRequest(ctx context.Context, claims *jwtadapter.AccessClaims, in *customrequest.RequestInput, images []io.Reader) (*customrequest.CustomRequest, error) {
+	ret := _mock.Called(ctx, claims, in, images)
 
 	if len(ret) == 0 {
 		panic("no return value specified for SubmitRequest")
@@ -911,18 +985,18 @@ func (_mock *MockCustomRequestService) SubmitRequest(claims *jwtadapter.AccessCl
 
 	var r0 *customrequest.CustomRequest
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(*jwtadapter.AccessClaims, *customrequest.RequestInput, []io.Reader) (*customrequest.CustomRequest, error)); ok {
-		return returnFunc(claims, in, images)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *jwtadapter.AccessClaims, *customrequest.RequestInput, []io.Reader) (*customrequest.CustomRequest, error)); ok {
+		return returnFunc(ctx, claims, in, images)
 	}
-	if returnFunc, ok := ret.Get(0).(func(*jwtadapter.AccessClaims, *customrequest.RequestInput, []io.Reader) *customrequest.CustomRequest); ok {
-		r0 = returnFunc(claims, in, images)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *jwtadapter.AccessClaims, *customrequest.RequestInput, []io.Reader) *customrequest.CustomRequest); ok {
+		r0 = returnFunc(ctx, claims, in, images)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).(*customrequest.CustomRequest)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(*jwtadapter.AccessClaims, *customrequest.RequestInput, []io.Reader) error); ok {
-		r1 = returnFunc(claims, in, images)
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *jwtadapter.AccessClaims, *customrequest.RequestInput, []io.Reader) error); ok {
+		r1 = returnFunc(ctx, claims, in, images)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -935,31 +1009,37 @@ type MockCustomRequestService_SubmitRequest_Call struct {
 }
 
 // SubmitRequest is a helper method to define mock.On call
+//   - ctx context.Context
 //   - claims *jwtadapter.AccessClaims
 //   - in *customrequest.RequestInput
 //   - images []io.Reader
-func (_e *MockCustomRequestService_Expecter) SubmitRequest(claims any, in any, images any) *MockCustomRequestService_SubmitRequest_Call {
-	return &MockCustomRequestService_SubmitRequest_Call{Call: _e.mock.On("SubmitRequest", claims, in, images)}
+func (_e *MockCustomRequestService_Expecter) SubmitRequest(ctx any, claims any, in any, images any) *MockCustomRequestService_SubmitRequest_Call {
+	return &MockCustomRequestService_SubmitRequest_Call{Call: _e.mock.On("SubmitRequest", ctx, claims, in, images)}
 }
 
-func (_c *MockCustomRequestService_SubmitRequest_Call) Run(run func(claims *jwtadapter.AccessClaims, in *customrequest.RequestInput, images []io.Reader)) *MockCustomRequestService_SubmitRequest_Call {
+func (_c *MockCustomRequestService_SubmitRequest_Call) Run(run func(ctx context.Context, claims *jwtadapter.AccessClaims, in *customrequest.RequestInput, images []io.Reader)) *MockCustomRequestService_SubmitRequest_Call {
 	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 *jwtadapter.AccessClaims
+		var arg0 context.Context
 		if args[0] != nil {
-			arg0 = args[0].(*jwtadapter.AccessClaims)
+			arg0 = args[0].(context.Context)
 		}
-		var arg1 *customrequest.RequestInput
+		var arg1 *jwtadapter.AccessClaims
 		if args[1] != nil {
-			arg1 = args[1].(*customrequest.RequestInput)
+			arg1 = args[1].(*jwtadapter.AccessClaims)
 		}
-		var arg2 []io.Reader
+		var arg2 *customrequest.RequestInput
 		if args[2] != nil {
-			arg2 = args[2].([]io.Reader)
+			arg2 = args[2].(*customrequest.RequestInput)
+		}
+		var arg3 []io.Reader
+		if args[3] != nil {
+			arg3 = args[3].([]io.Reader)
 		}
 		run(
 			arg0,
 			arg1,
 			arg2,
+			arg3,
 		)
 	})
 	return _c
@@ -970,14 +1050,14 @@ func (_c *MockCustomRequestService_SubmitRequest_Call) Return(customRequest *cus
 	return _c
 }
 
-func (_c *MockCustomRequestService_SubmitRequest_Call) RunAndReturn(run func(claims *jwtadapter.AccessClaims, in *customrequest.RequestInput, images []io.Reader) (*customrequest.CustomRequest, error)) *MockCustomRequestService_SubmitRequest_Call {
+func (_c *MockCustomRequestService_SubmitRequest_Call) RunAndReturn(run func(ctx context.Context, claims *jwtadapter.AccessClaims, in *customrequest.RequestInput, images []io.Reader) (*customrequest.CustomRequest, error)) *MockCustomRequestService_SubmitRequest_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // WithdrawMyRequest provides a mock function for the type MockCustomRequestService
-func (_mock *MockCustomRequestService) WithdrawMyRequest(claims *jwtadapter.AccessClaims, ref string, reason string) (*customrequest.CustomRequest, error) {
-	ret := _mock.Called(claims, ref, reason)
+func (_mock *MockCustomRequestService) WithdrawMyRequest(ctx context.Context, claims *jwtadapter.AccessClaims, ref string, reason string) (*customrequest.CustomRequest, error) {
+	ret := _mock.Called(ctx, claims, ref, reason)
 
 	if len(ret) == 0 {
 		panic("no return value specified for WithdrawMyRequest")
@@ -985,18 +1065,18 @@ func (_mock *MockCustomRequestService) WithdrawMyRequest(claims *jwtadapter.Acce
 
 	var r0 *customrequest.CustomRequest
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(*jwtadapter.AccessClaims, string, string) (*customrequest.CustomRequest, error)); ok {
-		return returnFunc(claims, ref, reason)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *jwtadapter.AccessClaims, string, string) (*customrequest.CustomRequest, error)); ok {
+		return returnFunc(ctx, claims, ref, reason)
 	}
-	if returnFunc, ok := ret.Get(0).(func(*jwtadapter.AccessClaims, string, string) *customrequest.CustomRequest); ok {
-		r0 = returnFunc(claims, ref, reason)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *jwtadapter.AccessClaims, string, string) *customrequest.CustomRequest); ok {
+		r0 = returnFunc(ctx, claims, ref, reason)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).(*customrequest.CustomRequest)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(*jwtadapter.AccessClaims, string, string) error); ok {
-		r1 = returnFunc(claims, ref, reason)
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *jwtadapter.AccessClaims, string, string) error); ok {
+		r1 = returnFunc(ctx, claims, ref, reason)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -1009,31 +1089,37 @@ type MockCustomRequestService_WithdrawMyRequest_Call struct {
 }
 
 // WithdrawMyRequest is a helper method to define mock.On call
+//   - ctx context.Context
 //   - claims *jwtadapter.AccessClaims
 //   - ref string
 //   - reason string
-func (_e *MockCustomRequestService_Expecter) WithdrawMyRequest(claims any, ref any, reason any) *MockCustomRequestService_WithdrawMyRequest_Call {
-	return &MockCustomRequestService_WithdrawMyRequest_Call{Call: _e.mock.On("WithdrawMyRequest", claims, ref, reason)}
+func (_e *MockCustomRequestService_Expecter) WithdrawMyRequest(ctx any, claims any, ref any, reason any) *MockCustomRequestService_WithdrawMyRequest_Call {
+	return &MockCustomRequestService_WithdrawMyRequest_Call{Call: _e.mock.On("WithdrawMyRequest", ctx, claims, ref, reason)}
 }
 
-func (_c *MockCustomRequestService_WithdrawMyRequest_Call) Run(run func(claims *jwtadapter.AccessClaims, ref string, reason string)) *MockCustomRequestService_WithdrawMyRequest_Call {
+func (_c *MockCustomRequestService_WithdrawMyRequest_Call) Run(run func(ctx context.Context, claims *jwtadapter.AccessClaims, ref string, reason string)) *MockCustomRequestService_WithdrawMyRequest_Call {
 	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 *jwtadapter.AccessClaims
+		var arg0 context.Context
 		if args[0] != nil {
-			arg0 = args[0].(*jwtadapter.AccessClaims)
+			arg0 = args[0].(context.Context)
 		}
-		var arg1 string
+		var arg1 *jwtadapter.AccessClaims
 		if args[1] != nil {
-			arg1 = args[1].(string)
+			arg1 = args[1].(*jwtadapter.AccessClaims)
 		}
 		var arg2 string
 		if args[2] != nil {
 			arg2 = args[2].(string)
 		}
+		var arg3 string
+		if args[3] != nil {
+			arg3 = args[3].(string)
+		}
 		run(
 			arg0,
 			arg1,
 			arg2,
+			arg3,
 		)
 	})
 	return _c
@@ -1044,7 +1130,7 @@ func (_c *MockCustomRequestService_WithdrawMyRequest_Call) Return(customRequest 
 	return _c
 }
 
-func (_c *MockCustomRequestService_WithdrawMyRequest_Call) RunAndReturn(run func(claims *jwtadapter.AccessClaims, ref string, reason string) (*customrequest.CustomRequest, error)) *MockCustomRequestService_WithdrawMyRequest_Call {
+func (_c *MockCustomRequestService_WithdrawMyRequest_Call) RunAndReturn(run func(ctx context.Context, claims *jwtadapter.AccessClaims, ref string, reason string) (*customrequest.CustomRequest, error)) *MockCustomRequestService_WithdrawMyRequest_Call {
 	_c.Call.Return(run)
 	return _c
 }

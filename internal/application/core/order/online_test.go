@@ -59,10 +59,10 @@ func onlineDeposit() *order.OnlinePayment {
 func TestRecordOnlinePayment(t *testing.T) {
 	t.Run("a deposit confirms the deposit and the order", func(t *testing.T) {
 		d := newDeps(t)
-		d.repo.EXPECT().GetOrderByID(orderID).Return(storefrontOrder(), nil)
-		d.repo.EXPECT().UpdateOrderByID(orderID, mock.Anything, mock.Anything).RunAndReturn(savedArg)
+		d.repo.EXPECT().GetOrderByID(mock.Anything, orderID).Return(storefrontOrder(), nil)
+		d.repo.EXPECT().UpdateOrderByID(mock.Anything, orderID, mock.Anything, mock.Anything).RunAndReturn(savedArg)
 
-		got, err := d.svc.RecordOnlinePayment(onlineDeposit())
+		got, err := d.svc.RecordOnlinePayment(t.Context(), onlineDeposit())
 		require.NoError(t, err)
 		assert.Equal(t, order.DepositConfirmed, got.Deposit.Status)
 		assert.Equal(t, order.StatusConfirmed, got.Status)
@@ -78,12 +78,12 @@ func TestRecordOnlinePayment(t *testing.T) {
 
 	t.Run("a full payment leaves nothing to pay on delivery", func(t *testing.T) {
 		d := newDeps(t)
-		d.repo.EXPECT().GetOrderByID(orderID).Return(storefrontOrder(), nil)
-		d.repo.EXPECT().UpdateOrderByID(orderID, mock.Anything, mock.Anything).RunAndReturn(savedArg)
+		d.repo.EXPECT().GetOrderByID(mock.Anything, orderID).Return(storefrontOrder(), nil)
+		d.repo.EXPECT().UpdateOrderByID(mock.Anything, orderID, mock.Anything, mock.Anything).RunAndReturn(savedArg)
 
 		in := onlineDeposit()
 		in.Purpose, in.Amount = order.PurposeFull, 600
-		got, err := d.svc.RecordOnlinePayment(in)
+		got, err := d.svc.RecordOnlinePayment(t.Context(), in)
 		require.NoError(t, err)
 		assert.Equal(t, order.PaymentOnline, got.PaymentMethod)
 		assert.Equal(t, order.DepositConfirmed, got.Deposit.Status)
@@ -95,9 +95,9 @@ func TestRecordOnlinePayment(t *testing.T) {
 		ord := storefrontOrder()
 		ord.Deposit.Status = order.DepositConfirmed
 		ord.ReceivedAmounts = []order.ReceivedAmount{{Amount: 300, Date: time.Now(), PaymentID: paymentID}}
-		d.repo.EXPECT().GetOrderByID(orderID).Return(ord, nil)
+		d.repo.EXPECT().GetOrderByID(mock.Anything, orderID).Return(ord, nil)
 
-		got, err := d.svc.RecordOnlinePayment(onlineDeposit())
+		got, err := d.svc.RecordOnlinePayment(t.Context(), onlineDeposit())
 		require.NoError(t, err)
 		assert.Same(t, ord, got)
 		assert.Empty(t, d.events.Events())
@@ -107,14 +107,14 @@ func TestRecordOnlinePayment(t *testing.T) {
 		d := newDeps(t)
 		canceled := storefrontOrder()
 		canceled.Status = order.StatusCanceled
-		d.repo.EXPECT().GetOrderByID(orderID).Return(canceled, nil).Once()
-		_, err := d.svc.RecordOnlinePayment(onlineDeposit())
+		d.repo.EXPECT().GetOrderByID(mock.Anything, orderID).Return(canceled, nil).Once()
+		_, err := d.svc.RecordOnlinePayment(t.Context(), onlineDeposit())
 		assert.ErrorIs(t, err, order.ErrPaymentNotApplicable)
 
-		d.repo.EXPECT().GetOrderByID(orderID).Return(storefrontOrder(), nil).Once()
+		d.repo.EXPECT().GetOrderByID(mock.Anything, orderID).Return(storefrontOrder(), nil).Once()
 		short := onlineDeposit()
 		short.Amount = 200
-		_, err = d.svc.RecordOnlinePayment(short)
+		_, err = d.svc.RecordOnlinePayment(t.Context(), short)
 		assert.ErrorIs(t, err, order.ErrPaymentNotApplicable)
 	})
 }
@@ -169,10 +169,10 @@ func TestRecordOnlineRefund(t *testing.T) {
 
 	t.Run("settles the refund-pending deposit", func(t *testing.T) {
 		d := newDeps(t)
-		d.repo.EXPECT().GetOrderByID(orderID).Return(canceledOnlineDeposit(), nil)
-		d.repo.EXPECT().UpdateOrderByID(orderID, mock.Anything, mock.Anything).RunAndReturn(savedArg)
+		d.repo.EXPECT().GetOrderByID(mock.Anything, orderID).Return(canceledOnlineDeposit(), nil)
+		d.repo.EXPECT().UpdateOrderByID(mock.Anything, orderID, mock.Anything, mock.Anything).RunAndReturn(savedArg)
 
-		got, err := d.svc.RecordOnlineRefund(orderID, refund())
+		got, err := d.svc.RecordOnlineRefund(t.Context(), orderID, refund())
 		require.NoError(t, err)
 		assert.Equal(t, order.DepositRefunded, got.Deposit.Status)
 		require.Len(t, got.Refunds, 1)
@@ -185,9 +185,9 @@ func TestRecordOnlineRefund(t *testing.T) {
 		d := newDeps(t)
 		ord := canceledOnlineDeposit()
 		ord.Refunds = []order.Refund{{Amount: 300, Method: order.RefundOnline, ProviderRef: "rf_1"}}
-		d.repo.EXPECT().GetOrderByID(orderID).Return(ord, nil)
+		d.repo.EXPECT().GetOrderByID(mock.Anything, orderID).Return(ord, nil)
 
-		got, err := d.svc.RecordOnlineRefund(orderID, refund())
+		got, err := d.svc.RecordOnlineRefund(t.Context(), orderID, refund())
 		require.NoError(t, err)
 		assert.Len(t, got.Refunds, 1)
 		assert.Empty(t, d.events.Events())
@@ -195,8 +195,8 @@ func TestRecordOnlineRefund(t *testing.T) {
 
 	t.Run("staff can't record a manual refund of money paid online", func(t *testing.T) {
 		d := newDeps(t)
-		d.repo.EXPECT().GetOrderByID(orderID).Return(canceledOnlineDeposit(), nil)
-		_, err := d.svc.RecordRefund(adminClaims, orderID, &order.Refund{Amount: 300, Method: order.RefundCash})
+		d.repo.EXPECT().GetOrderByID(mock.Anything, orderID).Return(canceledOnlineDeposit(), nil)
+		_, err := d.svc.RecordRefund(t.Context(), adminClaims, orderID, &order.Refund{Amount: 300, Method: order.RefundCash})
 		assert.ErrorIs(t, err, order.ErrDepositClosed)
 	})
 }
@@ -205,14 +205,14 @@ func TestStaffEditKeepsOnlinePayments(t *testing.T) {
 	d := newDeps(t)
 	curr := storefrontOrder()
 	curr.ReceivedAmounts = []order.ReceivedAmount{{Amount: 300, Date: time.Now(), PaymentID: paymentID, Provider: "STRIPE"}}
-	d.repo.EXPECT().GetOrderByID(orderID).Return(curr, nil)
-	d.repo.EXPECT().UpdateOrderByID(orderID, mock.Anything).RunAndReturn(savedArg)
+	d.repo.EXPECT().GetOrderByID(mock.Anything, orderID).Return(curr, nil)
+	d.repo.EXPECT().UpdateOrderByID(mock.Anything, orderID, mock.Anything).RunAndReturn(savedArg)
 
 	in := newInput()
 	in.Items = []order.Item{{ID: itemID, Quantity: 2, Snapshot: order.ItemSnapshot{VariantID: variantA}}}
 	// The form only carries the amounts staff recorded by hand.
 	in.ReceivedAmounts = []order.ReceivedAmount{{Amount: 100, Date: time.Now()}}
-	got, err := d.svc.UpdateOrderByID(adminClaims, orderID, in)
+	got, err := d.svc.UpdateOrderByID(t.Context(), adminClaims, orderID, in)
 	require.NoError(t, err)
 	require.Len(t, got.ReceivedAmounts, 2)
 	assert.Equal(t, paymentID, got.ReceivedAmounts[0].PaymentID)

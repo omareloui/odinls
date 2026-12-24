@@ -5,6 +5,8 @@
 package supplier_mock
 
 import (
+	"context"
+
 	"github.com/omareloui/odinls/internal/adapters/jwt"
 	"github.com/omareloui/odinls/internal/application/core/supplier"
 	mock "github.com/stretchr/testify/mock"
@@ -47,8 +49,8 @@ func (_m *MockSupplierService) EXPECT() *MockSupplierService_Expecter {
 }
 
 // CreateSupplier provides a mock function for the type MockSupplierService
-func (_mock *MockSupplierService) CreateSupplier(claims *jwtadapter.AccessClaims, supplier1 *supplier.Supplier) (*supplier.Supplier, error) {
-	ret := _mock.Called(claims, supplier1)
+func (_mock *MockSupplierService) CreateSupplier(ctx context.Context, claims *jwtadapter.AccessClaims, supplier1 *supplier.Supplier) (*supplier.Supplier, error) {
+	ret := _mock.Called(ctx, claims, supplier1)
 
 	if len(ret) == 0 {
 		panic("no return value specified for CreateSupplier")
@@ -56,18 +58,18 @@ func (_mock *MockSupplierService) CreateSupplier(claims *jwtadapter.AccessClaims
 
 	var r0 *supplier.Supplier
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(*jwtadapter.AccessClaims, *supplier.Supplier) (*supplier.Supplier, error)); ok {
-		return returnFunc(claims, supplier1)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *jwtadapter.AccessClaims, *supplier.Supplier) (*supplier.Supplier, error)); ok {
+		return returnFunc(ctx, claims, supplier1)
 	}
-	if returnFunc, ok := ret.Get(0).(func(*jwtadapter.AccessClaims, *supplier.Supplier) *supplier.Supplier); ok {
-		r0 = returnFunc(claims, supplier1)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *jwtadapter.AccessClaims, *supplier.Supplier) *supplier.Supplier); ok {
+		r0 = returnFunc(ctx, claims, supplier1)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).(*supplier.Supplier)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(*jwtadapter.AccessClaims, *supplier.Supplier) error); ok {
-		r1 = returnFunc(claims, supplier1)
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *jwtadapter.AccessClaims, *supplier.Supplier) error); ok {
+		r1 = returnFunc(ctx, claims, supplier1)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -80,220 +82,22 @@ type MockSupplierService_CreateSupplier_Call struct {
 }
 
 // CreateSupplier is a helper method to define mock.On call
+//   - ctx context.Context
 //   - claims *jwtadapter.AccessClaims
 //   - supplier1 *supplier.Supplier
-func (_e *MockSupplierService_Expecter) CreateSupplier(claims any, supplier1 any) *MockSupplierService_CreateSupplier_Call {
-	return &MockSupplierService_CreateSupplier_Call{Call: _e.mock.On("CreateSupplier", claims, supplier1)}
+func (_e *MockSupplierService_Expecter) CreateSupplier(ctx any, claims any, supplier1 any) *MockSupplierService_CreateSupplier_Call {
+	return &MockSupplierService_CreateSupplier_Call{Call: _e.mock.On("CreateSupplier", ctx, claims, supplier1)}
 }
 
-func (_c *MockSupplierService_CreateSupplier_Call) Run(run func(claims *jwtadapter.AccessClaims, supplier1 *supplier.Supplier)) *MockSupplierService_CreateSupplier_Call {
+func (_c *MockSupplierService_CreateSupplier_Call) Run(run func(ctx context.Context, claims *jwtadapter.AccessClaims, supplier1 *supplier.Supplier)) *MockSupplierService_CreateSupplier_Call {
 	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 *jwtadapter.AccessClaims
+		var arg0 context.Context
 		if args[0] != nil {
-			arg0 = args[0].(*jwtadapter.AccessClaims)
+			arg0 = args[0].(context.Context)
 		}
-		var arg1 *supplier.Supplier
+		var arg1 *jwtadapter.AccessClaims
 		if args[1] != nil {
-			arg1 = args[1].(*supplier.Supplier)
-		}
-		run(
-			arg0,
-			arg1,
-		)
-	})
-	return _c
-}
-
-func (_c *MockSupplierService_CreateSupplier_Call) Return(supplier11 *supplier.Supplier, err error) *MockSupplierService_CreateSupplier_Call {
-	_c.Call.Return(supplier11, err)
-	return _c
-}
-
-func (_c *MockSupplierService_CreateSupplier_Call) RunAndReturn(run func(claims *jwtadapter.AccessClaims, supplier1 *supplier.Supplier) (*supplier.Supplier, error)) *MockSupplierService_CreateSupplier_Call {
-	_c.Call.Return(run)
-	return _c
-}
-
-// GetSupplierByID provides a mock function for the type MockSupplierService
-func (_mock *MockSupplierService) GetSupplierByID(claims *jwtadapter.AccessClaims, id string) (*supplier.Supplier, error) {
-	ret := _mock.Called(claims, id)
-
-	if len(ret) == 0 {
-		panic("no return value specified for GetSupplierByID")
-	}
-
-	var r0 *supplier.Supplier
-	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(*jwtadapter.AccessClaims, string) (*supplier.Supplier, error)); ok {
-		return returnFunc(claims, id)
-	}
-	if returnFunc, ok := ret.Get(0).(func(*jwtadapter.AccessClaims, string) *supplier.Supplier); ok {
-		r0 = returnFunc(claims, id)
-	} else {
-		if ret.Get(0) != nil {
-			r0 = ret.Get(0).(*supplier.Supplier)
-		}
-	}
-	if returnFunc, ok := ret.Get(1).(func(*jwtadapter.AccessClaims, string) error); ok {
-		r1 = returnFunc(claims, id)
-	} else {
-		r1 = ret.Error(1)
-	}
-	return r0, r1
-}
-
-// MockSupplierService_GetSupplierByID_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GetSupplierByID'
-type MockSupplierService_GetSupplierByID_Call struct {
-	*mock.Call
-}
-
-// GetSupplierByID is a helper method to define mock.On call
-//   - claims *jwtadapter.AccessClaims
-//   - id string
-func (_e *MockSupplierService_Expecter) GetSupplierByID(claims any, id any) *MockSupplierService_GetSupplierByID_Call {
-	return &MockSupplierService_GetSupplierByID_Call{Call: _e.mock.On("GetSupplierByID", claims, id)}
-}
-
-func (_c *MockSupplierService_GetSupplierByID_Call) Run(run func(claims *jwtadapter.AccessClaims, id string)) *MockSupplierService_GetSupplierByID_Call {
-	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 *jwtadapter.AccessClaims
-		if args[0] != nil {
-			arg0 = args[0].(*jwtadapter.AccessClaims)
-		}
-		var arg1 string
-		if args[1] != nil {
-			arg1 = args[1].(string)
-		}
-		run(
-			arg0,
-			arg1,
-		)
-	})
-	return _c
-}
-
-func (_c *MockSupplierService_GetSupplierByID_Call) Return(supplier1 *supplier.Supplier, err error) *MockSupplierService_GetSupplierByID_Call {
-	_c.Call.Return(supplier1, err)
-	return _c
-}
-
-func (_c *MockSupplierService_GetSupplierByID_Call) RunAndReturn(run func(claims *jwtadapter.AccessClaims, id string) (*supplier.Supplier, error)) *MockSupplierService_GetSupplierByID_Call {
-	_c.Call.Return(run)
-	return _c
-}
-
-// GetSuppliers provides a mock function for the type MockSupplierService
-func (_mock *MockSupplierService) GetSuppliers(claims *jwtadapter.AccessClaims) ([]supplier.Supplier, error) {
-	ret := _mock.Called(claims)
-
-	if len(ret) == 0 {
-		panic("no return value specified for GetSuppliers")
-	}
-
-	var r0 []supplier.Supplier
-	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(*jwtadapter.AccessClaims) ([]supplier.Supplier, error)); ok {
-		return returnFunc(claims)
-	}
-	if returnFunc, ok := ret.Get(0).(func(*jwtadapter.AccessClaims) []supplier.Supplier); ok {
-		r0 = returnFunc(claims)
-	} else {
-		if ret.Get(0) != nil {
-			r0 = ret.Get(0).([]supplier.Supplier)
-		}
-	}
-	if returnFunc, ok := ret.Get(1).(func(*jwtadapter.AccessClaims) error); ok {
-		r1 = returnFunc(claims)
-	} else {
-		r1 = ret.Error(1)
-	}
-	return r0, r1
-}
-
-// MockSupplierService_GetSuppliers_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GetSuppliers'
-type MockSupplierService_GetSuppliers_Call struct {
-	*mock.Call
-}
-
-// GetSuppliers is a helper method to define mock.On call
-//   - claims *jwtadapter.AccessClaims
-func (_e *MockSupplierService_Expecter) GetSuppliers(claims any) *MockSupplierService_GetSuppliers_Call {
-	return &MockSupplierService_GetSuppliers_Call{Call: _e.mock.On("GetSuppliers", claims)}
-}
-
-func (_c *MockSupplierService_GetSuppliers_Call) Run(run func(claims *jwtadapter.AccessClaims)) *MockSupplierService_GetSuppliers_Call {
-	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 *jwtadapter.AccessClaims
-		if args[0] != nil {
-			arg0 = args[0].(*jwtadapter.AccessClaims)
-		}
-		run(
-			arg0,
-		)
-	})
-	return _c
-}
-
-func (_c *MockSupplierService_GetSuppliers_Call) Return(suppliers []supplier.Supplier, err error) *MockSupplierService_GetSuppliers_Call {
-	_c.Call.Return(suppliers, err)
-	return _c
-}
-
-func (_c *MockSupplierService_GetSuppliers_Call) RunAndReturn(run func(claims *jwtadapter.AccessClaims) ([]supplier.Supplier, error)) *MockSupplierService_GetSuppliers_Call {
-	_c.Call.Return(run)
-	return _c
-}
-
-// UpdateSupplierByID provides a mock function for the type MockSupplierService
-func (_mock *MockSupplierService) UpdateSupplierByID(claims *jwtadapter.AccessClaims, id string, supplier1 *supplier.Supplier) (*supplier.Supplier, error) {
-	ret := _mock.Called(claims, id, supplier1)
-
-	if len(ret) == 0 {
-		panic("no return value specified for UpdateSupplierByID")
-	}
-
-	var r0 *supplier.Supplier
-	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(*jwtadapter.AccessClaims, string, *supplier.Supplier) (*supplier.Supplier, error)); ok {
-		return returnFunc(claims, id, supplier1)
-	}
-	if returnFunc, ok := ret.Get(0).(func(*jwtadapter.AccessClaims, string, *supplier.Supplier) *supplier.Supplier); ok {
-		r0 = returnFunc(claims, id, supplier1)
-	} else {
-		if ret.Get(0) != nil {
-			r0 = ret.Get(0).(*supplier.Supplier)
-		}
-	}
-	if returnFunc, ok := ret.Get(1).(func(*jwtadapter.AccessClaims, string, *supplier.Supplier) error); ok {
-		r1 = returnFunc(claims, id, supplier1)
-	} else {
-		r1 = ret.Error(1)
-	}
-	return r0, r1
-}
-
-// MockSupplierService_UpdateSupplierByID_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'UpdateSupplierByID'
-type MockSupplierService_UpdateSupplierByID_Call struct {
-	*mock.Call
-}
-
-// UpdateSupplierByID is a helper method to define mock.On call
-//   - claims *jwtadapter.AccessClaims
-//   - id string
-//   - supplier1 *supplier.Supplier
-func (_e *MockSupplierService_Expecter) UpdateSupplierByID(claims any, id any, supplier1 any) *MockSupplierService_UpdateSupplierByID_Call {
-	return &MockSupplierService_UpdateSupplierByID_Call{Call: _e.mock.On("UpdateSupplierByID", claims, id, supplier1)}
-}
-
-func (_c *MockSupplierService_UpdateSupplierByID_Call) Run(run func(claims *jwtadapter.AccessClaims, id string, supplier1 *supplier.Supplier)) *MockSupplierService_UpdateSupplierByID_Call {
-	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 *jwtadapter.AccessClaims
-		if args[0] != nil {
-			arg0 = args[0].(*jwtadapter.AccessClaims)
-		}
-		var arg1 string
-		if args[1] != nil {
-			arg1 = args[1].(string)
+			arg1 = args[1].(*jwtadapter.AccessClaims)
 		}
 		var arg2 *supplier.Supplier
 		if args[2] != nil {
@@ -308,12 +112,234 @@ func (_c *MockSupplierService_UpdateSupplierByID_Call) Run(run func(claims *jwta
 	return _c
 }
 
+func (_c *MockSupplierService_CreateSupplier_Call) Return(supplier11 *supplier.Supplier, err error) *MockSupplierService_CreateSupplier_Call {
+	_c.Call.Return(supplier11, err)
+	return _c
+}
+
+func (_c *MockSupplierService_CreateSupplier_Call) RunAndReturn(run func(ctx context.Context, claims *jwtadapter.AccessClaims, supplier1 *supplier.Supplier) (*supplier.Supplier, error)) *MockSupplierService_CreateSupplier_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// GetSupplierByID provides a mock function for the type MockSupplierService
+func (_mock *MockSupplierService) GetSupplierByID(ctx context.Context, claims *jwtadapter.AccessClaims, id string) (*supplier.Supplier, error) {
+	ret := _mock.Called(ctx, claims, id)
+
+	if len(ret) == 0 {
+		panic("no return value specified for GetSupplierByID")
+	}
+
+	var r0 *supplier.Supplier
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *jwtadapter.AccessClaims, string) (*supplier.Supplier, error)); ok {
+		return returnFunc(ctx, claims, id)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *jwtadapter.AccessClaims, string) *supplier.Supplier); ok {
+		r0 = returnFunc(ctx, claims, id)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*supplier.Supplier)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *jwtadapter.AccessClaims, string) error); ok {
+		r1 = returnFunc(ctx, claims, id)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockSupplierService_GetSupplierByID_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GetSupplierByID'
+type MockSupplierService_GetSupplierByID_Call struct {
+	*mock.Call
+}
+
+// GetSupplierByID is a helper method to define mock.On call
+//   - ctx context.Context
+//   - claims *jwtadapter.AccessClaims
+//   - id string
+func (_e *MockSupplierService_Expecter) GetSupplierByID(ctx any, claims any, id any) *MockSupplierService_GetSupplierByID_Call {
+	return &MockSupplierService_GetSupplierByID_Call{Call: _e.mock.On("GetSupplierByID", ctx, claims, id)}
+}
+
+func (_c *MockSupplierService_GetSupplierByID_Call) Run(run func(ctx context.Context, claims *jwtadapter.AccessClaims, id string)) *MockSupplierService_GetSupplierByID_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 *jwtadapter.AccessClaims
+		if args[1] != nil {
+			arg1 = args[1].(*jwtadapter.AccessClaims)
+		}
+		var arg2 string
+		if args[2] != nil {
+			arg2 = args[2].(string)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *MockSupplierService_GetSupplierByID_Call) Return(supplier1 *supplier.Supplier, err error) *MockSupplierService_GetSupplierByID_Call {
+	_c.Call.Return(supplier1, err)
+	return _c
+}
+
+func (_c *MockSupplierService_GetSupplierByID_Call) RunAndReturn(run func(ctx context.Context, claims *jwtadapter.AccessClaims, id string) (*supplier.Supplier, error)) *MockSupplierService_GetSupplierByID_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// GetSuppliers provides a mock function for the type MockSupplierService
+func (_mock *MockSupplierService) GetSuppliers(ctx context.Context, claims *jwtadapter.AccessClaims) ([]supplier.Supplier, error) {
+	ret := _mock.Called(ctx, claims)
+
+	if len(ret) == 0 {
+		panic("no return value specified for GetSuppliers")
+	}
+
+	var r0 []supplier.Supplier
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *jwtadapter.AccessClaims) ([]supplier.Supplier, error)); ok {
+		return returnFunc(ctx, claims)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *jwtadapter.AccessClaims) []supplier.Supplier); ok {
+		r0 = returnFunc(ctx, claims)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).([]supplier.Supplier)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *jwtadapter.AccessClaims) error); ok {
+		r1 = returnFunc(ctx, claims)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockSupplierService_GetSuppliers_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GetSuppliers'
+type MockSupplierService_GetSuppliers_Call struct {
+	*mock.Call
+}
+
+// GetSuppliers is a helper method to define mock.On call
+//   - ctx context.Context
+//   - claims *jwtadapter.AccessClaims
+func (_e *MockSupplierService_Expecter) GetSuppliers(ctx any, claims any) *MockSupplierService_GetSuppliers_Call {
+	return &MockSupplierService_GetSuppliers_Call{Call: _e.mock.On("GetSuppliers", ctx, claims)}
+}
+
+func (_c *MockSupplierService_GetSuppliers_Call) Run(run func(ctx context.Context, claims *jwtadapter.AccessClaims)) *MockSupplierService_GetSuppliers_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 *jwtadapter.AccessClaims
+		if args[1] != nil {
+			arg1 = args[1].(*jwtadapter.AccessClaims)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockSupplierService_GetSuppliers_Call) Return(suppliers []supplier.Supplier, err error) *MockSupplierService_GetSuppliers_Call {
+	_c.Call.Return(suppliers, err)
+	return _c
+}
+
+func (_c *MockSupplierService_GetSuppliers_Call) RunAndReturn(run func(ctx context.Context, claims *jwtadapter.AccessClaims) ([]supplier.Supplier, error)) *MockSupplierService_GetSuppliers_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// UpdateSupplierByID provides a mock function for the type MockSupplierService
+func (_mock *MockSupplierService) UpdateSupplierByID(ctx context.Context, claims *jwtadapter.AccessClaims, id string, supplier1 *supplier.Supplier) (*supplier.Supplier, error) {
+	ret := _mock.Called(ctx, claims, id, supplier1)
+
+	if len(ret) == 0 {
+		panic("no return value specified for UpdateSupplierByID")
+	}
+
+	var r0 *supplier.Supplier
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *jwtadapter.AccessClaims, string, *supplier.Supplier) (*supplier.Supplier, error)); ok {
+		return returnFunc(ctx, claims, id, supplier1)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *jwtadapter.AccessClaims, string, *supplier.Supplier) *supplier.Supplier); ok {
+		r0 = returnFunc(ctx, claims, id, supplier1)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*supplier.Supplier)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *jwtadapter.AccessClaims, string, *supplier.Supplier) error); ok {
+		r1 = returnFunc(ctx, claims, id, supplier1)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockSupplierService_UpdateSupplierByID_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'UpdateSupplierByID'
+type MockSupplierService_UpdateSupplierByID_Call struct {
+	*mock.Call
+}
+
+// UpdateSupplierByID is a helper method to define mock.On call
+//   - ctx context.Context
+//   - claims *jwtadapter.AccessClaims
+//   - id string
+//   - supplier1 *supplier.Supplier
+func (_e *MockSupplierService_Expecter) UpdateSupplierByID(ctx any, claims any, id any, supplier1 any) *MockSupplierService_UpdateSupplierByID_Call {
+	return &MockSupplierService_UpdateSupplierByID_Call{Call: _e.mock.On("UpdateSupplierByID", ctx, claims, id, supplier1)}
+}
+
+func (_c *MockSupplierService_UpdateSupplierByID_Call) Run(run func(ctx context.Context, claims *jwtadapter.AccessClaims, id string, supplier1 *supplier.Supplier)) *MockSupplierService_UpdateSupplierByID_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 *jwtadapter.AccessClaims
+		if args[1] != nil {
+			arg1 = args[1].(*jwtadapter.AccessClaims)
+		}
+		var arg2 string
+		if args[2] != nil {
+			arg2 = args[2].(string)
+		}
+		var arg3 *supplier.Supplier
+		if args[3] != nil {
+			arg3 = args[3].(*supplier.Supplier)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+			arg3,
+		)
+	})
+	return _c
+}
+
 func (_c *MockSupplierService_UpdateSupplierByID_Call) Return(supplier11 *supplier.Supplier, err error) *MockSupplierService_UpdateSupplierByID_Call {
 	_c.Call.Return(supplier11, err)
 	return _c
 }
 
-func (_c *MockSupplierService_UpdateSupplierByID_Call) RunAndReturn(run func(claims *jwtadapter.AccessClaims, id string, supplier1 *supplier.Supplier) (*supplier.Supplier, error)) *MockSupplierService_UpdateSupplierByID_Call {
+func (_c *MockSupplierService_UpdateSupplierByID_Call) RunAndReturn(run func(ctx context.Context, claims *jwtadapter.AccessClaims, id string, supplier1 *supplier.Supplier) (*supplier.Supplier, error)) *MockSupplierService_UpdateSupplierByID_Call {
 	_c.Call.Return(run)
 	return _c
 }

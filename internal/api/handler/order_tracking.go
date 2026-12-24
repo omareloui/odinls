@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"context"
 	"errors"
 	"net/http"
 	"strings"
@@ -46,9 +47,9 @@ func (h *handler) CancelAccountOrder(w http.ResponseWriter, r *http.Request) (te
 		return responder.BadRequest()
 	}
 
-	ord, err := h.app.OrderService.CancelMyOrder(claims, ref, r.PostForm.Get("reason"))
+	ord, err := h.app.OrderService.CancelMyOrder(r.Context(), claims, ref, r.PostForm.Get("reason"))
 	if errors.Is(err, order.ErrCannotCancel) {
-		curr, gerr := h.app.OrderService.GetMyOrderByRef(claims, ref)
+		curr, gerr := h.app.OrderService.GetMyOrderByRef(r.Context(), claims, ref)
 		if gerr != nil {
 			return responder.Error(gerr)
 		}
@@ -65,7 +66,7 @@ func (h *handler) CancelOrderByStaff(w http.ResponseWriter, r *http.Request) (te
 	if err := r.ParseForm(); err != nil {
 		return responder.BadRequest()
 	}
-	ord, err := h.app.OrderService.CancelOrder(getClaims(r.Context()), r.PathValue("id"), r.PostForm.Get("reason"))
+	ord, err := h.app.OrderService.CancelOrder(r.Context(), getClaims(r.Context()), r.PathValue("id"), r.PostForm.Get("reason"))
 	return h.depositResponse(r, ord, err)
 }
 
@@ -82,7 +83,7 @@ func (h *handler) RecordOrderRefund(w http.ResponseWriter, r *http.Request) (tem
 	if err != nil {
 		return responder.BadRequest()
 	}
-	ord, err := h.app.OrderService.RecordRefund(getClaims(r.Context()), r.PathValue("id"), &order.Refund{
+	ord, err := h.app.OrderService.RecordRefund(r.Context(), getClaims(r.Context()), r.PathValue("id"), &order.Refund{
 		Amount: amount,
 		Method: order.RefundMethodEnum(f.Get("method")),
 		Note:   f.Get("note"),
@@ -96,18 +97,18 @@ func (h *handler) EditOrderMaterials(w http.ResponseWriter, r *http.Request) (te
 		return responder.BadRequest()
 	}
 	committed := r.PostForm.Get("committed") == "true"
-	ord, err := h.app.OrderService.SetMaterialsCommitted(getClaims(r.Context()), r.PathValue("id"), committed)
+	ord, err := h.app.OrderService.SetMaterialsCommitted(r.Context(), getClaims(r.Context()), r.PathValue("id"), committed)
 	return h.depositResponse(r, ord, err)
 }
 
 // GetOrderItemsEditor is the order card's pieces editor.
 func (h *handler) GetOrderItemsEditor(w http.ResponseWriter, r *http.Request) (templ.Component, error) {
 	claims := getClaims(r.Context())
-	ord, err := h.app.OrderService.GetOrderByID(claims, r.PathValue("id"))
+	ord, err := h.app.OrderService.GetOrderByID(r.Context(), claims, r.PathValue("id"))
 	if err != nil {
 		return responder.Error(err)
 	}
-	return h.itemsEditor(claims, ord, "")
+	return h.itemsEditor(r.Context(), claims, ord, "")
 }
 
 func (h *handler) EditOrderItemProgress(w http.ResponseWriter, r *http.Request) (templ.Component, error) {
@@ -119,13 +120,13 @@ func (h *handler) EditOrderItemProgress(w http.ResponseWriter, r *http.Request) 
 	progress := order.ItemProgressEnum(strings.TrimSpace(r.PostForm.Get("progress")))
 	fromWork := r.PostForm.Get("view") == "work"
 
-	ord, err := h.app.OrderService.UpdateItemProgress(claims, id, itemID, progress)
+	ord, err := h.app.OrderService.UpdateItemProgress(r.Context(), claims, id, itemID, progress)
 	msg := ""
 	if err != nil {
 		if msg = orderActionMsg(err); msg == "" {
 			return responder.Error(err)
 		}
-		if ord, err = h.app.OrderService.GetOrderByID(claims, id); err != nil {
+		if ord, err = h.app.OrderService.GetOrderByID(r.Context(), claims, id); err != nil {
 			return responder.Error(err)
 		}
 	}
@@ -137,7 +138,7 @@ func (h *handler) EditOrderItemProgress(w http.ResponseWriter, r *http.Request) 
 		}
 		return responder.OK(responder.WithComponent(comp))
 	}
-	return h.itemsEditor(claims, ord, msg)
+	return h.itemsEditor(r.Context(), claims, ord, msg)
 }
 
 func (h *handler) EditOrderItemCraftsman(w http.ResponseWriter, r *http.Request) (templ.Component, error) {
@@ -147,25 +148,25 @@ func (h *handler) EditOrderItemCraftsman(w http.ResponseWriter, r *http.Request)
 	}
 	id := r.PathValue("id")
 
-	ord, err := h.app.OrderService.AssignItemCraftsman(claims, id, r.PathValue("itemID"), r.PostForm.Get("craftsman_id"))
+	ord, err := h.app.OrderService.AssignItemCraftsman(r.Context(), claims, id, r.PathValue("itemID"), r.PostForm.Get("craftsman_id"))
 	msg := ""
 	if err != nil {
 		if msg = orderActionMsg(err); msg == "" {
 			return responder.Error(err)
 		}
-		if ord, err = h.app.OrderService.GetOrderByID(claims, id); err != nil {
+		if ord, err = h.app.OrderService.GetOrderByID(r.Context(), claims, id); err != nil {
 			return responder.Error(err)
 		}
 	}
-	return h.itemsEditor(claims, ord, msg)
+	return h.itemsEditor(r.Context(), claims, ord, msg)
 }
 
 // itemsEditor renders the pieces editor; admins get the craftsmen to
 // assign.
-func (h *handler) itemsEditor(claims *jwtadapter.AccessClaims, ord *order.Order, msg string) (templ.Component, error) {
+func (h *handler) itemsEditor(ctx context.Context, claims *jwtadapter.AccessClaims, ord *order.Order, msg string) (templ.Component, error) {
 	var craftsmen []user.User
 	if claims.Role.IsAdmin() {
-		users, err := h.app.UserService.GetUsers(actorFromClaims(claims))
+		users, err := h.app.UserService.GetUsers(ctx, actorFromClaims(claims))
 		if err != nil {
 			return responder.Error(err)
 		}
@@ -184,7 +185,7 @@ func (h *handler) itemsEditor(claims *jwtadapter.AccessClaims, ord *order.Order,
 
 func (h *handler) GetMyWork(w http.ResponseWriter, r *http.Request) (templ.Component, error) {
 	claims := getClaims(r.Context())
-	ords, err := h.app.OrderService.GetMyWork(claims)
+	ords, err := h.app.OrderService.GetMyWork(r.Context(), claims)
 	if err != nil {
 		return responder.Error(err)
 	}

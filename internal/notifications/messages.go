@@ -37,7 +37,7 @@ func (e env) link(path string) string {
 }
 
 func (d *Dispatcher) env(ctx context.Context) env {
-	s, err := d.settings.GetStoreSettings(nil)
+	s, err := d.settings.GetStoreSettings(ctx, nil)
 	if err != nil || s == nil {
 		logger.FromCtx(ctx).Warn("emails without the store settings", zap.Error(err))
 		s = &settings.StoreSettings{}

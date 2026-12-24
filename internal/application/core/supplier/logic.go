@@ -1,6 +1,8 @@
 package supplier
 
 import (
+	"context"
+
 	jwtadapter "github.com/omareloui/odinls/internal/adapters/jwt"
 	"github.com/omareloui/odinls/internal/errs"
 	"github.com/omareloui/odinls/internal/interfaces"
@@ -20,24 +22,24 @@ func NewSupplierService(supplierRepository SupplierRepository, validator interfa
 	}
 }
 
-func (s *supplierService) GetSuppliers(claims *jwtadapter.AccessClaims) ([]Supplier, error) {
+func (s *supplierService) GetSuppliers(ctx context.Context, claims *jwtadapter.AccessClaims) ([]Supplier, error) {
 	if claims == nil || !claims.IsStaff() {
 		return nil, errs.ErrForbidden
 	}
 
-	sup, err := s.repo.GetSuppliers()
+	sup, err := s.repo.GetSuppliers(ctx)
 	return sup, err
 }
 
-func (s *supplierService) GetSupplierByID(claims *jwtadapter.AccessClaims, id string) (*Supplier, error) {
+func (s *supplierService) GetSupplierByID(ctx context.Context, claims *jwtadapter.AccessClaims, id string) (*Supplier, error) {
 	if claims == nil || !claims.IsStaff() {
 		return nil, errs.ErrForbidden
 	}
 
-	return s.repo.GetSupplierByID(id)
+	return s.repo.GetSupplierByID(ctx, id)
 }
 
-func (s *supplierService) CreateSupplier(claims *jwtadapter.AccessClaims, sup *Supplier) (*Supplier, error) {
+func (s *supplierService) CreateSupplier(ctx context.Context, claims *jwtadapter.AccessClaims, sup *Supplier) (*Supplier, error) {
 	if claims == nil || !claims.Role.IsAdmin() {
 		return nil, errs.ErrForbidden
 	}
@@ -50,10 +52,10 @@ func (s *supplierService) CreateSupplier(claims *jwtadapter.AccessClaims, sup *S
 		return nil, err
 	}
 
-	return s.repo.CreateSupplier(sup)
+	return s.repo.CreateSupplier(ctx, sup)
 }
 
-func (s *supplierService) UpdateSupplierByID(claims *jwtadapter.AccessClaims, id string, sup *Supplier) (*Supplier, error) {
+func (s *supplierService) UpdateSupplierByID(ctx context.Context, claims *jwtadapter.AccessClaims, id string, sup *Supplier) (*Supplier, error) {
 	if claims == nil || !claims.Role.IsAdmin() {
 		return nil, errs.ErrForbidden
 	}
@@ -66,5 +68,5 @@ func (s *supplierService) UpdateSupplierByID(claims *jwtadapter.AccessClaims, id
 		return nil, err
 	}
 
-	return s.repo.UpdateSupplierByID(id, sup)
+	return s.repo.UpdateSupplierByID(ctx, id, sup)
 }

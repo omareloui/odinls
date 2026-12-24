@@ -5,6 +5,7 @@
 package product_mock
 
 import (
+	"context"
 	"io"
 
 	"github.com/omareloui/odinls/internal/adapters/jwt"
@@ -49,8 +50,8 @@ func (_m *MockProductService) EXPECT() *MockProductService_Expecter {
 }
 
 // AddProductImage provides a mock function for the type MockProductService
-func (_mock *MockProductService) AddProductImage(claims *jwtadapter.AccessClaims, id string, r io.Reader, alt string) (*product.Product, error) {
-	ret := _mock.Called(claims, id, r, alt)
+func (_mock *MockProductService) AddProductImage(ctx context.Context, claims *jwtadapter.AccessClaims, id string, r io.Reader, alt string) (*product.Product, error) {
+	ret := _mock.Called(ctx, claims, id, r, alt)
 
 	if len(ret) == 0 {
 		panic("no return value specified for AddProductImage")
@@ -58,18 +59,18 @@ func (_mock *MockProductService) AddProductImage(claims *jwtadapter.AccessClaims
 
 	var r0 *product.Product
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(*jwtadapter.AccessClaims, string, io.Reader, string) (*product.Product, error)); ok {
-		return returnFunc(claims, id, r, alt)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *jwtadapter.AccessClaims, string, io.Reader, string) (*product.Product, error)); ok {
+		return returnFunc(ctx, claims, id, r, alt)
 	}
-	if returnFunc, ok := ret.Get(0).(func(*jwtadapter.AccessClaims, string, io.Reader, string) *product.Product); ok {
-		r0 = returnFunc(claims, id, r, alt)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *jwtadapter.AccessClaims, string, io.Reader, string) *product.Product); ok {
+		r0 = returnFunc(ctx, claims, id, r, alt)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).(*product.Product)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(*jwtadapter.AccessClaims, string, io.Reader, string) error); ok {
-		r1 = returnFunc(claims, id, r, alt)
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *jwtadapter.AccessClaims, string, io.Reader, string) error); ok {
+		r1 = returnFunc(ctx, claims, id, r, alt)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -82,37 +83,43 @@ type MockProductService_AddProductImage_Call struct {
 }
 
 // AddProductImage is a helper method to define mock.On call
+//   - ctx context.Context
 //   - claims *jwtadapter.AccessClaims
 //   - id string
 //   - r io.Reader
 //   - alt string
-func (_e *MockProductService_Expecter) AddProductImage(claims any, id any, r any, alt any) *MockProductService_AddProductImage_Call {
-	return &MockProductService_AddProductImage_Call{Call: _e.mock.On("AddProductImage", claims, id, r, alt)}
+func (_e *MockProductService_Expecter) AddProductImage(ctx any, claims any, id any, r any, alt any) *MockProductService_AddProductImage_Call {
+	return &MockProductService_AddProductImage_Call{Call: _e.mock.On("AddProductImage", ctx, claims, id, r, alt)}
 }
 
-func (_c *MockProductService_AddProductImage_Call) Run(run func(claims *jwtadapter.AccessClaims, id string, r io.Reader, alt string)) *MockProductService_AddProductImage_Call {
+func (_c *MockProductService_AddProductImage_Call) Run(run func(ctx context.Context, claims *jwtadapter.AccessClaims, id string, r io.Reader, alt string)) *MockProductService_AddProductImage_Call {
 	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 *jwtadapter.AccessClaims
+		var arg0 context.Context
 		if args[0] != nil {
-			arg0 = args[0].(*jwtadapter.AccessClaims)
+			arg0 = args[0].(context.Context)
 		}
-		var arg1 string
+		var arg1 *jwtadapter.AccessClaims
 		if args[1] != nil {
-			arg1 = args[1].(string)
+			arg1 = args[1].(*jwtadapter.AccessClaims)
 		}
-		var arg2 io.Reader
+		var arg2 string
 		if args[2] != nil {
-			arg2 = args[2].(io.Reader)
+			arg2 = args[2].(string)
 		}
-		var arg3 string
+		var arg3 io.Reader
 		if args[3] != nil {
-			arg3 = args[3].(string)
+			arg3 = args[3].(io.Reader)
+		}
+		var arg4 string
+		if args[4] != nil {
+			arg4 = args[4].(string)
 		}
 		run(
 			arg0,
 			arg1,
 			arg2,
 			arg3,
+			arg4,
 		)
 	})
 	return _c
@@ -123,20 +130,20 @@ func (_c *MockProductService_AddProductImage_Call) Return(product1 *product.Prod
 	return _c
 }
 
-func (_c *MockProductService_AddProductImage_Call) RunAndReturn(run func(claims *jwtadapter.AccessClaims, id string, r io.Reader, alt string) (*product.Product, error)) *MockProductService_AddProductImage_Call {
+func (_c *MockProductService_AddProductImage_Call) RunAndReturn(run func(ctx context.Context, claims *jwtadapter.AccessClaims, id string, r io.Reader, alt string) (*product.Product, error)) *MockProductService_AddProductImage_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // CreateProduct provides a mock function for the type MockProductService
-func (_mock *MockProductService) CreateProduct(claims *jwtadapter.AccessClaims, prod *product.Product, opts ...product.RetrieveOptsFunc) (*product.Product, error) {
+func (_mock *MockProductService) CreateProduct(ctx context.Context, claims *jwtadapter.AccessClaims, prod *product.Product, opts ...product.RetrieveOptsFunc) (*product.Product, error) {
 	// product.RetrieveOptsFunc
 	_va := make([]any, len(opts))
 	for _i := range opts {
 		_va[_i] = opts[_i]
 	}
 	var _ca []any
-	_ca = append(_ca, claims, prod)
+	_ca = append(_ca, ctx, claims, prod)
 	_ca = append(_ca, _va...)
 	ret := _mock.Called(_ca...)
 
@@ -146,18 +153,18 @@ func (_mock *MockProductService) CreateProduct(claims *jwtadapter.AccessClaims, 
 
 	var r0 *product.Product
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(*jwtadapter.AccessClaims, *product.Product, ...product.RetrieveOptsFunc) (*product.Product, error)); ok {
-		return returnFunc(claims, prod, opts...)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *jwtadapter.AccessClaims, *product.Product, ...product.RetrieveOptsFunc) (*product.Product, error)); ok {
+		return returnFunc(ctx, claims, prod, opts...)
 	}
-	if returnFunc, ok := ret.Get(0).(func(*jwtadapter.AccessClaims, *product.Product, ...product.RetrieveOptsFunc) *product.Product); ok {
-		r0 = returnFunc(claims, prod, opts...)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *jwtadapter.AccessClaims, *product.Product, ...product.RetrieveOptsFunc) *product.Product); ok {
+		r0 = returnFunc(ctx, claims, prod, opts...)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).(*product.Product)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(*jwtadapter.AccessClaims, *product.Product, ...product.RetrieveOptsFunc) error); ok {
-		r1 = returnFunc(claims, prod, opts...)
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *jwtadapter.AccessClaims, *product.Product, ...product.RetrieveOptsFunc) error); ok {
+		r1 = returnFunc(ctx, claims, prod, opts...)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -170,957 +177,24 @@ type MockProductService_CreateProduct_Call struct {
 }
 
 // CreateProduct is a helper method to define mock.On call
+//   - ctx context.Context
 //   - claims *jwtadapter.AccessClaims
 //   - prod *product.Product
 //   - opts ...product.RetrieveOptsFunc
-func (_e *MockProductService_Expecter) CreateProduct(claims any, prod any, opts ...any) *MockProductService_CreateProduct_Call {
+func (_e *MockProductService_Expecter) CreateProduct(ctx any, claims any, prod any, opts ...any) *MockProductService_CreateProduct_Call {
 	return &MockProductService_CreateProduct_Call{Call: _e.mock.On("CreateProduct",
-		append([]any{claims, prod}, opts...)...)}
+		append([]any{ctx, claims, prod}, opts...)...)}
 }
 
-func (_c *MockProductService_CreateProduct_Call) Run(run func(claims *jwtadapter.AccessClaims, prod *product.Product, opts ...product.RetrieveOptsFunc)) *MockProductService_CreateProduct_Call {
+func (_c *MockProductService_CreateProduct_Call) Run(run func(ctx context.Context, claims *jwtadapter.AccessClaims, prod *product.Product, opts ...product.RetrieveOptsFunc)) *MockProductService_CreateProduct_Call {
 	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 *jwtadapter.AccessClaims
+		var arg0 context.Context
 		if args[0] != nil {
-			arg0 = args[0].(*jwtadapter.AccessClaims)
+			arg0 = args[0].(context.Context)
 		}
-		var arg1 *product.Product
+		var arg1 *jwtadapter.AccessClaims
 		if args[1] != nil {
-			arg1 = args[1].(*product.Product)
-		}
-		var arg2 []product.RetrieveOptsFunc
-		variadicArgs := make([]product.RetrieveOptsFunc, len(args)-2)
-		for i, a := range args[2:] {
-			if a != nil {
-				variadicArgs[i] = a.(product.RetrieveOptsFunc)
-			}
-		}
-		arg2 = variadicArgs
-		run(
-			arg0,
-			arg1,
-			arg2...,
-		)
-	})
-	return _c
-}
-
-func (_c *MockProductService_CreateProduct_Call) Return(product1 *product.Product, err error) *MockProductService_CreateProduct_Call {
-	_c.Call.Return(product1, err)
-	return _c
-}
-
-func (_c *MockProductService_CreateProduct_Call) RunAndReturn(run func(claims *jwtadapter.AccessClaims, prod *product.Product, opts ...product.RetrieveOptsFunc) (*product.Product, error)) *MockProductService_CreateProduct_Call {
-	_c.Call.Return(run)
-	return _c
-}
-
-// DeleteProductImage provides a mock function for the type MockProductService
-func (_mock *MockProductService) DeleteProductImage(claims *jwtadapter.AccessClaims, id string, imageID string) (*product.Product, error) {
-	ret := _mock.Called(claims, id, imageID)
-
-	if len(ret) == 0 {
-		panic("no return value specified for DeleteProductImage")
-	}
-
-	var r0 *product.Product
-	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(*jwtadapter.AccessClaims, string, string) (*product.Product, error)); ok {
-		return returnFunc(claims, id, imageID)
-	}
-	if returnFunc, ok := ret.Get(0).(func(*jwtadapter.AccessClaims, string, string) *product.Product); ok {
-		r0 = returnFunc(claims, id, imageID)
-	} else {
-		if ret.Get(0) != nil {
-			r0 = ret.Get(0).(*product.Product)
-		}
-	}
-	if returnFunc, ok := ret.Get(1).(func(*jwtadapter.AccessClaims, string, string) error); ok {
-		r1 = returnFunc(claims, id, imageID)
-	} else {
-		r1 = ret.Error(1)
-	}
-	return r0, r1
-}
-
-// MockProductService_DeleteProductImage_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'DeleteProductImage'
-type MockProductService_DeleteProductImage_Call struct {
-	*mock.Call
-}
-
-// DeleteProductImage is a helper method to define mock.On call
-//   - claims *jwtadapter.AccessClaims
-//   - id string
-//   - imageID string
-func (_e *MockProductService_Expecter) DeleteProductImage(claims any, id any, imageID any) *MockProductService_DeleteProductImage_Call {
-	return &MockProductService_DeleteProductImage_Call{Call: _e.mock.On("DeleteProductImage", claims, id, imageID)}
-}
-
-func (_c *MockProductService_DeleteProductImage_Call) Run(run func(claims *jwtadapter.AccessClaims, id string, imageID string)) *MockProductService_DeleteProductImage_Call {
-	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 *jwtadapter.AccessClaims
-		if args[0] != nil {
-			arg0 = args[0].(*jwtadapter.AccessClaims)
-		}
-		var arg1 string
-		if args[1] != nil {
-			arg1 = args[1].(string)
-		}
-		var arg2 string
-		if args[2] != nil {
-			arg2 = args[2].(string)
-		}
-		run(
-			arg0,
-			arg1,
-			arg2,
-		)
-	})
-	return _c
-}
-
-func (_c *MockProductService_DeleteProductImage_Call) Return(product1 *product.Product, err error) *MockProductService_DeleteProductImage_Call {
-	_c.Call.Return(product1, err)
-	return _c
-}
-
-func (_c *MockProductService_DeleteProductImage_Call) RunAndReturn(run func(claims *jwtadapter.AccessClaims, id string, imageID string) (*product.Product, error)) *MockProductService_DeleteProductImage_Call {
-	_c.Call.Return(run)
-	return _c
-}
-
-// GetFeaturedProducts provides a mock function for the type MockProductService
-func (_mock *MockProductService) GetFeaturedProducts(claims *jwtadapter.AccessClaims, limit int) ([]product.PublicProduct, error) {
-	ret := _mock.Called(claims, limit)
-
-	if len(ret) == 0 {
-		panic("no return value specified for GetFeaturedProducts")
-	}
-
-	var r0 []product.PublicProduct
-	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(*jwtadapter.AccessClaims, int) ([]product.PublicProduct, error)); ok {
-		return returnFunc(claims, limit)
-	}
-	if returnFunc, ok := ret.Get(0).(func(*jwtadapter.AccessClaims, int) []product.PublicProduct); ok {
-		r0 = returnFunc(claims, limit)
-	} else {
-		if ret.Get(0) != nil {
-			r0 = ret.Get(0).([]product.PublicProduct)
-		}
-	}
-	if returnFunc, ok := ret.Get(1).(func(*jwtadapter.AccessClaims, int) error); ok {
-		r1 = returnFunc(claims, limit)
-	} else {
-		r1 = ret.Error(1)
-	}
-	return r0, r1
-}
-
-// MockProductService_GetFeaturedProducts_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GetFeaturedProducts'
-type MockProductService_GetFeaturedProducts_Call struct {
-	*mock.Call
-}
-
-// GetFeaturedProducts is a helper method to define mock.On call
-//   - claims *jwtadapter.AccessClaims
-//   - limit int
-func (_e *MockProductService_Expecter) GetFeaturedProducts(claims any, limit any) *MockProductService_GetFeaturedProducts_Call {
-	return &MockProductService_GetFeaturedProducts_Call{Call: _e.mock.On("GetFeaturedProducts", claims, limit)}
-}
-
-func (_c *MockProductService_GetFeaturedProducts_Call) Run(run func(claims *jwtadapter.AccessClaims, limit int)) *MockProductService_GetFeaturedProducts_Call {
-	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 *jwtadapter.AccessClaims
-		if args[0] != nil {
-			arg0 = args[0].(*jwtadapter.AccessClaims)
-		}
-		var arg1 int
-		if args[1] != nil {
-			arg1 = args[1].(int)
-		}
-		run(
-			arg0,
-			arg1,
-		)
-	})
-	return _c
-}
-
-func (_c *MockProductService_GetFeaturedProducts_Call) Return(publicProducts []product.PublicProduct, err error) *MockProductService_GetFeaturedProducts_Call {
-	_c.Call.Return(publicProducts, err)
-	return _c
-}
-
-func (_c *MockProductService_GetFeaturedProducts_Call) RunAndReturn(run func(claims *jwtadapter.AccessClaims, limit int) ([]product.PublicProduct, error)) *MockProductService_GetFeaturedProducts_Call {
-	_c.Call.Return(run)
-	return _c
-}
-
-// GetProductByID provides a mock function for the type MockProductService
-func (_mock *MockProductService) GetProductByID(claims *jwtadapter.AccessClaims, id string, opts ...product.RetrieveOptsFunc) (*product.Product, error) {
-	// product.RetrieveOptsFunc
-	_va := make([]any, len(opts))
-	for _i := range opts {
-		_va[_i] = opts[_i]
-	}
-	var _ca []any
-	_ca = append(_ca, claims, id)
-	_ca = append(_ca, _va...)
-	ret := _mock.Called(_ca...)
-
-	if len(ret) == 0 {
-		panic("no return value specified for GetProductByID")
-	}
-
-	var r0 *product.Product
-	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(*jwtadapter.AccessClaims, string, ...product.RetrieveOptsFunc) (*product.Product, error)); ok {
-		return returnFunc(claims, id, opts...)
-	}
-	if returnFunc, ok := ret.Get(0).(func(*jwtadapter.AccessClaims, string, ...product.RetrieveOptsFunc) *product.Product); ok {
-		r0 = returnFunc(claims, id, opts...)
-	} else {
-		if ret.Get(0) != nil {
-			r0 = ret.Get(0).(*product.Product)
-		}
-	}
-	if returnFunc, ok := ret.Get(1).(func(*jwtadapter.AccessClaims, string, ...product.RetrieveOptsFunc) error); ok {
-		r1 = returnFunc(claims, id, opts...)
-	} else {
-		r1 = ret.Error(1)
-	}
-	return r0, r1
-}
-
-// MockProductService_GetProductByID_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GetProductByID'
-type MockProductService_GetProductByID_Call struct {
-	*mock.Call
-}
-
-// GetProductByID is a helper method to define mock.On call
-//   - claims *jwtadapter.AccessClaims
-//   - id string
-//   - opts ...product.RetrieveOptsFunc
-func (_e *MockProductService_Expecter) GetProductByID(claims any, id any, opts ...any) *MockProductService_GetProductByID_Call {
-	return &MockProductService_GetProductByID_Call{Call: _e.mock.On("GetProductByID",
-		append([]any{claims, id}, opts...)...)}
-}
-
-func (_c *MockProductService_GetProductByID_Call) Run(run func(claims *jwtadapter.AccessClaims, id string, opts ...product.RetrieveOptsFunc)) *MockProductService_GetProductByID_Call {
-	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 *jwtadapter.AccessClaims
-		if args[0] != nil {
-			arg0 = args[0].(*jwtadapter.AccessClaims)
-		}
-		var arg1 string
-		if args[1] != nil {
-			arg1 = args[1].(string)
-		}
-		var arg2 []product.RetrieveOptsFunc
-		variadicArgs := make([]product.RetrieveOptsFunc, len(args)-2)
-		for i, a := range args[2:] {
-			if a != nil {
-				variadicArgs[i] = a.(product.RetrieveOptsFunc)
-			}
-		}
-		arg2 = variadicArgs
-		run(
-			arg0,
-			arg1,
-			arg2...,
-		)
-	})
-	return _c
-}
-
-func (_c *MockProductService_GetProductByID_Call) Return(product1 *product.Product, err error) *MockProductService_GetProductByID_Call {
-	_c.Call.Return(product1, err)
-	return _c
-}
-
-func (_c *MockProductService_GetProductByID_Call) RunAndReturn(run func(claims *jwtadapter.AccessClaims, id string, opts ...product.RetrieveOptsFunc) (*product.Product, error)) *MockProductService_GetProductByID_Call {
-	_c.Call.Return(run)
-	return _c
-}
-
-// GetProductByVariantID provides a mock function for the type MockProductService
-func (_mock *MockProductService) GetProductByVariantID(claims *jwtadapter.AccessClaims, id string, opts ...product.RetrieveOptsFunc) (*product.Product, error) {
-	// product.RetrieveOptsFunc
-	_va := make([]any, len(opts))
-	for _i := range opts {
-		_va[_i] = opts[_i]
-	}
-	var _ca []any
-	_ca = append(_ca, claims, id)
-	_ca = append(_ca, _va...)
-	ret := _mock.Called(_ca...)
-
-	if len(ret) == 0 {
-		panic("no return value specified for GetProductByVariantID")
-	}
-
-	var r0 *product.Product
-	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(*jwtadapter.AccessClaims, string, ...product.RetrieveOptsFunc) (*product.Product, error)); ok {
-		return returnFunc(claims, id, opts...)
-	}
-	if returnFunc, ok := ret.Get(0).(func(*jwtadapter.AccessClaims, string, ...product.RetrieveOptsFunc) *product.Product); ok {
-		r0 = returnFunc(claims, id, opts...)
-	} else {
-		if ret.Get(0) != nil {
-			r0 = ret.Get(0).(*product.Product)
-		}
-	}
-	if returnFunc, ok := ret.Get(1).(func(*jwtadapter.AccessClaims, string, ...product.RetrieveOptsFunc) error); ok {
-		r1 = returnFunc(claims, id, opts...)
-	} else {
-		r1 = ret.Error(1)
-	}
-	return r0, r1
-}
-
-// MockProductService_GetProductByVariantID_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GetProductByVariantID'
-type MockProductService_GetProductByVariantID_Call struct {
-	*mock.Call
-}
-
-// GetProductByVariantID is a helper method to define mock.On call
-//   - claims *jwtadapter.AccessClaims
-//   - id string
-//   - opts ...product.RetrieveOptsFunc
-func (_e *MockProductService_Expecter) GetProductByVariantID(claims any, id any, opts ...any) *MockProductService_GetProductByVariantID_Call {
-	return &MockProductService_GetProductByVariantID_Call{Call: _e.mock.On("GetProductByVariantID",
-		append([]any{claims, id}, opts...)...)}
-}
-
-func (_c *MockProductService_GetProductByVariantID_Call) Run(run func(claims *jwtadapter.AccessClaims, id string, opts ...product.RetrieveOptsFunc)) *MockProductService_GetProductByVariantID_Call {
-	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 *jwtadapter.AccessClaims
-		if args[0] != nil {
-			arg0 = args[0].(*jwtadapter.AccessClaims)
-		}
-		var arg1 string
-		if args[1] != nil {
-			arg1 = args[1].(string)
-		}
-		var arg2 []product.RetrieveOptsFunc
-		variadicArgs := make([]product.RetrieveOptsFunc, len(args)-2)
-		for i, a := range args[2:] {
-			if a != nil {
-				variadicArgs[i] = a.(product.RetrieveOptsFunc)
-			}
-		}
-		arg2 = variadicArgs
-		run(
-			arg0,
-			arg1,
-			arg2...,
-		)
-	})
-	return _c
-}
-
-func (_c *MockProductService_GetProductByVariantID_Call) Return(product1 *product.Product, err error) *MockProductService_GetProductByVariantID_Call {
-	_c.Call.Return(product1, err)
-	return _c
-}
-
-func (_c *MockProductService_GetProductByVariantID_Call) RunAndReturn(run func(claims *jwtadapter.AccessClaims, id string, opts ...product.RetrieveOptsFunc) (*product.Product, error)) *MockProductService_GetProductByVariantID_Call {
-	_c.Call.Return(run)
-	return _c
-}
-
-// GetProducts provides a mock function for the type MockProductService
-func (_mock *MockProductService) GetProducts(claims *jwtadapter.AccessClaims, opts ...product.RetrieveOptsFunc) ([]product.Product, error) {
-	// product.RetrieveOptsFunc
-	_va := make([]any, len(opts))
-	for _i := range opts {
-		_va[_i] = opts[_i]
-	}
-	var _ca []any
-	_ca = append(_ca, claims)
-	_ca = append(_ca, _va...)
-	ret := _mock.Called(_ca...)
-
-	if len(ret) == 0 {
-		panic("no return value specified for GetProducts")
-	}
-
-	var r0 []product.Product
-	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(*jwtadapter.AccessClaims, ...product.RetrieveOptsFunc) ([]product.Product, error)); ok {
-		return returnFunc(claims, opts...)
-	}
-	if returnFunc, ok := ret.Get(0).(func(*jwtadapter.AccessClaims, ...product.RetrieveOptsFunc) []product.Product); ok {
-		r0 = returnFunc(claims, opts...)
-	} else {
-		if ret.Get(0) != nil {
-			r0 = ret.Get(0).([]product.Product)
-		}
-	}
-	if returnFunc, ok := ret.Get(1).(func(*jwtadapter.AccessClaims, ...product.RetrieveOptsFunc) error); ok {
-		r1 = returnFunc(claims, opts...)
-	} else {
-		r1 = ret.Error(1)
-	}
-	return r0, r1
-}
-
-// MockProductService_GetProducts_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GetProducts'
-type MockProductService_GetProducts_Call struct {
-	*mock.Call
-}
-
-// GetProducts is a helper method to define mock.On call
-//   - claims *jwtadapter.AccessClaims
-//   - opts ...product.RetrieveOptsFunc
-func (_e *MockProductService_Expecter) GetProducts(claims any, opts ...any) *MockProductService_GetProducts_Call {
-	return &MockProductService_GetProducts_Call{Call: _e.mock.On("GetProducts",
-		append([]any{claims}, opts...)...)}
-}
-
-func (_c *MockProductService_GetProducts_Call) Run(run func(claims *jwtadapter.AccessClaims, opts ...product.RetrieveOptsFunc)) *MockProductService_GetProducts_Call {
-	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 *jwtadapter.AccessClaims
-		if args[0] != nil {
-			arg0 = args[0].(*jwtadapter.AccessClaims)
-		}
-		var arg1 []product.RetrieveOptsFunc
-		variadicArgs := make([]product.RetrieveOptsFunc, len(args)-1)
-		for i, a := range args[1:] {
-			if a != nil {
-				variadicArgs[i] = a.(product.RetrieveOptsFunc)
-			}
-		}
-		arg1 = variadicArgs
-		run(
-			arg0,
-			arg1...,
-		)
-	})
-	return _c
-}
-
-func (_c *MockProductService_GetProducts_Call) Return(products []product.Product, err error) *MockProductService_GetProducts_Call {
-	_c.Call.Return(products, err)
-	return _c
-}
-
-func (_c *MockProductService_GetProducts_Call) RunAndReturn(run func(claims *jwtadapter.AccessClaims, opts ...product.RetrieveOptsFunc) ([]product.Product, error)) *MockProductService_GetProducts_Call {
-	_c.Call.Return(run)
-	return _c
-}
-
-// GetPublishedCategories provides a mock function for the type MockProductService
-func (_mock *MockProductService) GetPublishedCategories(claims *jwtadapter.AccessClaims) ([]product.CategorySummary, error) {
-	ret := _mock.Called(claims)
-
-	if len(ret) == 0 {
-		panic("no return value specified for GetPublishedCategories")
-	}
-
-	var r0 []product.CategorySummary
-	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(*jwtadapter.AccessClaims) ([]product.CategorySummary, error)); ok {
-		return returnFunc(claims)
-	}
-	if returnFunc, ok := ret.Get(0).(func(*jwtadapter.AccessClaims) []product.CategorySummary); ok {
-		r0 = returnFunc(claims)
-	} else {
-		if ret.Get(0) != nil {
-			r0 = ret.Get(0).([]product.CategorySummary)
-		}
-	}
-	if returnFunc, ok := ret.Get(1).(func(*jwtadapter.AccessClaims) error); ok {
-		r1 = returnFunc(claims)
-	} else {
-		r1 = ret.Error(1)
-	}
-	return r0, r1
-}
-
-// MockProductService_GetPublishedCategories_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GetPublishedCategories'
-type MockProductService_GetPublishedCategories_Call struct {
-	*mock.Call
-}
-
-// GetPublishedCategories is a helper method to define mock.On call
-//   - claims *jwtadapter.AccessClaims
-func (_e *MockProductService_Expecter) GetPublishedCategories(claims any) *MockProductService_GetPublishedCategories_Call {
-	return &MockProductService_GetPublishedCategories_Call{Call: _e.mock.On("GetPublishedCategories", claims)}
-}
-
-func (_c *MockProductService_GetPublishedCategories_Call) Run(run func(claims *jwtadapter.AccessClaims)) *MockProductService_GetPublishedCategories_Call {
-	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 *jwtadapter.AccessClaims
-		if args[0] != nil {
-			arg0 = args[0].(*jwtadapter.AccessClaims)
-		}
-		run(
-			arg0,
-		)
-	})
-	return _c
-}
-
-func (_c *MockProductService_GetPublishedCategories_Call) Return(categorySummarys []product.CategorySummary, err error) *MockProductService_GetPublishedCategories_Call {
-	_c.Call.Return(categorySummarys, err)
-	return _c
-}
-
-func (_c *MockProductService_GetPublishedCategories_Call) RunAndReturn(run func(claims *jwtadapter.AccessClaims) ([]product.CategorySummary, error)) *MockProductService_GetPublishedCategories_Call {
-	_c.Call.Return(run)
-	return _c
-}
-
-// GetPublishedProductBySlug provides a mock function for the type MockProductService
-func (_mock *MockProductService) GetPublishedProductBySlug(claims *jwtadapter.AccessClaims, slug string) (*product.PublicProduct, string, error) {
-	ret := _mock.Called(claims, slug)
-
-	if len(ret) == 0 {
-		panic("no return value specified for GetPublishedProductBySlug")
-	}
-
-	var r0 *product.PublicProduct
-	var r1 string
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(*jwtadapter.AccessClaims, string) (*product.PublicProduct, string, error)); ok {
-		return returnFunc(claims, slug)
-	}
-	if returnFunc, ok := ret.Get(0).(func(*jwtadapter.AccessClaims, string) *product.PublicProduct); ok {
-		r0 = returnFunc(claims, slug)
-	} else {
-		if ret.Get(0) != nil {
-			r0 = ret.Get(0).(*product.PublicProduct)
-		}
-	}
-	if returnFunc, ok := ret.Get(1).(func(*jwtadapter.AccessClaims, string) string); ok {
-		r1 = returnFunc(claims, slug)
-	} else {
-		r1 = ret.Get(1).(string)
-	}
-	if returnFunc, ok := ret.Get(2).(func(*jwtadapter.AccessClaims, string) error); ok {
-		r2 = returnFunc(claims, slug)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
-}
-
-// MockProductService_GetPublishedProductBySlug_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GetPublishedProductBySlug'
-type MockProductService_GetPublishedProductBySlug_Call struct {
-	*mock.Call
-}
-
-// GetPublishedProductBySlug is a helper method to define mock.On call
-//   - claims *jwtadapter.AccessClaims
-//   - slug string
-func (_e *MockProductService_Expecter) GetPublishedProductBySlug(claims any, slug any) *MockProductService_GetPublishedProductBySlug_Call {
-	return &MockProductService_GetPublishedProductBySlug_Call{Call: _e.mock.On("GetPublishedProductBySlug", claims, slug)}
-}
-
-func (_c *MockProductService_GetPublishedProductBySlug_Call) Run(run func(claims *jwtadapter.AccessClaims, slug string)) *MockProductService_GetPublishedProductBySlug_Call {
-	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 *jwtadapter.AccessClaims
-		if args[0] != nil {
-			arg0 = args[0].(*jwtadapter.AccessClaims)
-		}
-		var arg1 string
-		if args[1] != nil {
-			arg1 = args[1].(string)
-		}
-		run(
-			arg0,
-			arg1,
-		)
-	})
-	return _c
-}
-
-func (_c *MockProductService_GetPublishedProductBySlug_Call) Return(prod *product.PublicProduct, redirectSlug string, err error) *MockProductService_GetPublishedProductBySlug_Call {
-	_c.Call.Return(prod, redirectSlug, err)
-	return _c
-}
-
-func (_c *MockProductService_GetPublishedProductBySlug_Call) RunAndReturn(run func(claims *jwtadapter.AccessClaims, slug string) (*product.PublicProduct, string, error)) *MockProductService_GetPublishedProductBySlug_Call {
-	_c.Call.Return(run)
-	return _c
-}
-
-// GetPublishedProducts provides a mock function for the type MockProductService
-func (_mock *MockProductService) GetPublishedProducts(claims *jwtadapter.AccessClaims, filter product.CatalogFilter, page product.Page) ([]product.PublicProduct, int, error) {
-	ret := _mock.Called(claims, filter, page)
-
-	if len(ret) == 0 {
-		panic("no return value specified for GetPublishedProducts")
-	}
-
-	var r0 []product.PublicProduct
-	var r1 int
-	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(*jwtadapter.AccessClaims, product.CatalogFilter, product.Page) ([]product.PublicProduct, int, error)); ok {
-		return returnFunc(claims, filter, page)
-	}
-	if returnFunc, ok := ret.Get(0).(func(*jwtadapter.AccessClaims, product.CatalogFilter, product.Page) []product.PublicProduct); ok {
-		r0 = returnFunc(claims, filter, page)
-	} else {
-		if ret.Get(0) != nil {
-			r0 = ret.Get(0).([]product.PublicProduct)
-		}
-	}
-	if returnFunc, ok := ret.Get(1).(func(*jwtadapter.AccessClaims, product.CatalogFilter, product.Page) int); ok {
-		r1 = returnFunc(claims, filter, page)
-	} else {
-		r1 = ret.Get(1).(int)
-	}
-	if returnFunc, ok := ret.Get(2).(func(*jwtadapter.AccessClaims, product.CatalogFilter, product.Page) error); ok {
-		r2 = returnFunc(claims, filter, page)
-	} else {
-		r2 = ret.Error(2)
-	}
-	return r0, r1, r2
-}
-
-// MockProductService_GetPublishedProducts_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GetPublishedProducts'
-type MockProductService_GetPublishedProducts_Call struct {
-	*mock.Call
-}
-
-// GetPublishedProducts is a helper method to define mock.On call
-//   - claims *jwtadapter.AccessClaims
-//   - filter product.CatalogFilter
-//   - page product.Page
-func (_e *MockProductService_Expecter) GetPublishedProducts(claims any, filter any, page any) *MockProductService_GetPublishedProducts_Call {
-	return &MockProductService_GetPublishedProducts_Call{Call: _e.mock.On("GetPublishedProducts", claims, filter, page)}
-}
-
-func (_c *MockProductService_GetPublishedProducts_Call) Run(run func(claims *jwtadapter.AccessClaims, filter product.CatalogFilter, page product.Page)) *MockProductService_GetPublishedProducts_Call {
-	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 *jwtadapter.AccessClaims
-		if args[0] != nil {
-			arg0 = args[0].(*jwtadapter.AccessClaims)
-		}
-		var arg1 product.CatalogFilter
-		if args[1] != nil {
-			arg1 = args[1].(product.CatalogFilter)
-		}
-		var arg2 product.Page
-		if args[2] != nil {
-			arg2 = args[2].(product.Page)
-		}
-		run(
-			arg0,
-			arg1,
-			arg2,
-		)
-	})
-	return _c
-}
-
-func (_c *MockProductService_GetPublishedProducts_Call) Return(publicProducts []product.PublicProduct, n int, err error) *MockProductService_GetPublishedProducts_Call {
-	_c.Call.Return(publicProducts, n, err)
-	return _c
-}
-
-func (_c *MockProductService_GetPublishedProducts_Call) RunAndReturn(run func(claims *jwtadapter.AccessClaims, filter product.CatalogFilter, page product.Page) ([]product.PublicProduct, int, error)) *MockProductService_GetPublishedProducts_Call {
-	_c.Call.Return(run)
-	return _c
-}
-
-// ReleaseStock provides a mock function for the type MockProductService
-func (_mock *MockProductService) ReleaseStock(lines []product.CheckoutLine) {
-	_mock.Called(lines)
-	return
-}
-
-// MockProductService_ReleaseStock_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'ReleaseStock'
-type MockProductService_ReleaseStock_Call struct {
-	*mock.Call
-}
-
-// ReleaseStock is a helper method to define mock.On call
-//   - lines []product.CheckoutLine
-func (_e *MockProductService_Expecter) ReleaseStock(lines any) *MockProductService_ReleaseStock_Call {
-	return &MockProductService_ReleaseStock_Call{Call: _e.mock.On("ReleaseStock", lines)}
-}
-
-func (_c *MockProductService_ReleaseStock_Call) Run(run func(lines []product.CheckoutLine)) *MockProductService_ReleaseStock_Call {
-	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 []product.CheckoutLine
-		if args[0] != nil {
-			arg0 = args[0].([]product.CheckoutLine)
-		}
-		run(
-			arg0,
-		)
-	})
-	return _c
-}
-
-func (_c *MockProductService_ReleaseStock_Call) Return() *MockProductService_ReleaseStock_Call {
-	_c.Call.Return()
-	return _c
-}
-
-func (_c *MockProductService_ReleaseStock_Call) RunAndReturn(run func(lines []product.CheckoutLine)) *MockProductService_ReleaseStock_Call {
-	_c.Run(run)
-	return _c
-}
-
-// ReorderProductImages provides a mock function for the type MockProductService
-func (_mock *MockProductService) ReorderProductImages(claims *jwtadapter.AccessClaims, id string, imageIDs []string) (*product.Product, error) {
-	ret := _mock.Called(claims, id, imageIDs)
-
-	if len(ret) == 0 {
-		panic("no return value specified for ReorderProductImages")
-	}
-
-	var r0 *product.Product
-	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(*jwtadapter.AccessClaims, string, []string) (*product.Product, error)); ok {
-		return returnFunc(claims, id, imageIDs)
-	}
-	if returnFunc, ok := ret.Get(0).(func(*jwtadapter.AccessClaims, string, []string) *product.Product); ok {
-		r0 = returnFunc(claims, id, imageIDs)
-	} else {
-		if ret.Get(0) != nil {
-			r0 = ret.Get(0).(*product.Product)
-		}
-	}
-	if returnFunc, ok := ret.Get(1).(func(*jwtadapter.AccessClaims, string, []string) error); ok {
-		r1 = returnFunc(claims, id, imageIDs)
-	} else {
-		r1 = ret.Error(1)
-	}
-	return r0, r1
-}
-
-// MockProductService_ReorderProductImages_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'ReorderProductImages'
-type MockProductService_ReorderProductImages_Call struct {
-	*mock.Call
-}
-
-// ReorderProductImages is a helper method to define mock.On call
-//   - claims *jwtadapter.AccessClaims
-//   - id string
-//   - imageIDs []string
-func (_e *MockProductService_Expecter) ReorderProductImages(claims any, id any, imageIDs any) *MockProductService_ReorderProductImages_Call {
-	return &MockProductService_ReorderProductImages_Call{Call: _e.mock.On("ReorderProductImages", claims, id, imageIDs)}
-}
-
-func (_c *MockProductService_ReorderProductImages_Call) Run(run func(claims *jwtadapter.AccessClaims, id string, imageIDs []string)) *MockProductService_ReorderProductImages_Call {
-	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 *jwtadapter.AccessClaims
-		if args[0] != nil {
-			arg0 = args[0].(*jwtadapter.AccessClaims)
-		}
-		var arg1 string
-		if args[1] != nil {
-			arg1 = args[1].(string)
-		}
-		var arg2 []string
-		if args[2] != nil {
-			arg2 = args[2].([]string)
-		}
-		run(
-			arg0,
-			arg1,
-			arg2,
-		)
-	})
-	return _c
-}
-
-func (_c *MockProductService_ReorderProductImages_Call) Return(product1 *product.Product, err error) *MockProductService_ReorderProductImages_Call {
-	_c.Call.Return(product1, err)
-	return _c
-}
-
-func (_c *MockProductService_ReorderProductImages_Call) RunAndReturn(run func(claims *jwtadapter.AccessClaims, id string, imageIDs []string) (*product.Product, error)) *MockProductService_ReorderProductImages_Call {
-	_c.Call.Return(run)
-	return _c
-}
-
-// ReserveStock provides a mock function for the type MockProductService
-func (_mock *MockProductService) ReserveStock(lines []product.CheckoutLine) error {
-	ret := _mock.Called(lines)
-
-	if len(ret) == 0 {
-		panic("no return value specified for ReserveStock")
-	}
-
-	var r0 error
-	if returnFunc, ok := ret.Get(0).(func([]product.CheckoutLine) error); ok {
-		r0 = returnFunc(lines)
-	} else {
-		r0 = ret.Error(0)
-	}
-	return r0
-}
-
-// MockProductService_ReserveStock_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'ReserveStock'
-type MockProductService_ReserveStock_Call struct {
-	*mock.Call
-}
-
-// ReserveStock is a helper method to define mock.On call
-//   - lines []product.CheckoutLine
-func (_e *MockProductService_Expecter) ReserveStock(lines any) *MockProductService_ReserveStock_Call {
-	return &MockProductService_ReserveStock_Call{Call: _e.mock.On("ReserveStock", lines)}
-}
-
-func (_c *MockProductService_ReserveStock_Call) Run(run func(lines []product.CheckoutLine)) *MockProductService_ReserveStock_Call {
-	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 []product.CheckoutLine
-		if args[0] != nil {
-			arg0 = args[0].([]product.CheckoutLine)
-		}
-		run(
-			arg0,
-		)
-	})
-	return _c
-}
-
-func (_c *MockProductService_ReserveStock_Call) Return(err error) *MockProductService_ReserveStock_Call {
-	_c.Call.Return(err)
-	return _c
-}
-
-func (_c *MockProductService_ReserveStock_Call) RunAndReturn(run func(lines []product.CheckoutLine) error) *MockProductService_ReserveStock_Call {
-	_c.Call.Return(run)
-	return _c
-}
-
-// ResolveLines provides a mock function for the type MockProductService
-func (_mock *MockProductService) ResolveLines(claims *jwtadapter.AccessClaims, reqs []product.LineRequest) ([]product.CheckoutLine, error) {
-	ret := _mock.Called(claims, reqs)
-
-	if len(ret) == 0 {
-		panic("no return value specified for ResolveLines")
-	}
-
-	var r0 []product.CheckoutLine
-	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(*jwtadapter.AccessClaims, []product.LineRequest) ([]product.CheckoutLine, error)); ok {
-		return returnFunc(claims, reqs)
-	}
-	if returnFunc, ok := ret.Get(0).(func(*jwtadapter.AccessClaims, []product.LineRequest) []product.CheckoutLine); ok {
-		r0 = returnFunc(claims, reqs)
-	} else {
-		if ret.Get(0) != nil {
-			r0 = ret.Get(0).([]product.CheckoutLine)
-		}
-	}
-	if returnFunc, ok := ret.Get(1).(func(*jwtadapter.AccessClaims, []product.LineRequest) error); ok {
-		r1 = returnFunc(claims, reqs)
-	} else {
-		r1 = ret.Error(1)
-	}
-	return r0, r1
-}
-
-// MockProductService_ResolveLines_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'ResolveLines'
-type MockProductService_ResolveLines_Call struct {
-	*mock.Call
-}
-
-// ResolveLines is a helper method to define mock.On call
-//   - claims *jwtadapter.AccessClaims
-//   - reqs []product.LineRequest
-func (_e *MockProductService_Expecter) ResolveLines(claims any, reqs any) *MockProductService_ResolveLines_Call {
-	return &MockProductService_ResolveLines_Call{Call: _e.mock.On("ResolveLines", claims, reqs)}
-}
-
-func (_c *MockProductService_ResolveLines_Call) Run(run func(claims *jwtadapter.AccessClaims, reqs []product.LineRequest)) *MockProductService_ResolveLines_Call {
-	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 *jwtadapter.AccessClaims
-		if args[0] != nil {
-			arg0 = args[0].(*jwtadapter.AccessClaims)
-		}
-		var arg1 []product.LineRequest
-		if args[1] != nil {
-			arg1 = args[1].([]product.LineRequest)
-		}
-		run(
-			arg0,
-			arg1,
-		)
-	})
-	return _c
-}
-
-func (_c *MockProductService_ResolveLines_Call) Return(checkoutLines []product.CheckoutLine, err error) *MockProductService_ResolveLines_Call {
-	_c.Call.Return(checkoutLines, err)
-	return _c
-}
-
-func (_c *MockProductService_ResolveLines_Call) RunAndReturn(run func(claims *jwtadapter.AccessClaims, reqs []product.LineRequest) ([]product.CheckoutLine, error)) *MockProductService_ResolveLines_Call {
-	_c.Call.Return(run)
-	return _c
-}
-
-// UpdateProductByID provides a mock function for the type MockProductService
-func (_mock *MockProductService) UpdateProductByID(claims *jwtadapter.AccessClaims, id string, prod *product.Product, opts ...product.RetrieveOptsFunc) (*product.Product, error) {
-	// product.RetrieveOptsFunc
-	_va := make([]any, len(opts))
-	for _i := range opts {
-		_va[_i] = opts[_i]
-	}
-	var _ca []any
-	_ca = append(_ca, claims, id, prod)
-	_ca = append(_ca, _va...)
-	ret := _mock.Called(_ca...)
-
-	if len(ret) == 0 {
-		panic("no return value specified for UpdateProductByID")
-	}
-
-	var r0 *product.Product
-	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(*jwtadapter.AccessClaims, string, *product.Product, ...product.RetrieveOptsFunc) (*product.Product, error)); ok {
-		return returnFunc(claims, id, prod, opts...)
-	}
-	if returnFunc, ok := ret.Get(0).(func(*jwtadapter.AccessClaims, string, *product.Product, ...product.RetrieveOptsFunc) *product.Product); ok {
-		r0 = returnFunc(claims, id, prod, opts...)
-	} else {
-		if ret.Get(0) != nil {
-			r0 = ret.Get(0).(*product.Product)
-		}
-	}
-	if returnFunc, ok := ret.Get(1).(func(*jwtadapter.AccessClaims, string, *product.Product, ...product.RetrieveOptsFunc) error); ok {
-		r1 = returnFunc(claims, id, prod, opts...)
-	} else {
-		r1 = ret.Error(1)
-	}
-	return r0, r1
-}
-
-// MockProductService_UpdateProductByID_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'UpdateProductByID'
-type MockProductService_UpdateProductByID_Call struct {
-	*mock.Call
-}
-
-// UpdateProductByID is a helper method to define mock.On call
-//   - claims *jwtadapter.AccessClaims
-//   - id string
-//   - prod *product.Product
-//   - opts ...product.RetrieveOptsFunc
-func (_e *MockProductService_Expecter) UpdateProductByID(claims any, id any, prod any, opts ...any) *MockProductService_UpdateProductByID_Call {
-	return &MockProductService_UpdateProductByID_Call{Call: _e.mock.On("UpdateProductByID",
-		append([]any{claims, id, prod}, opts...)...)}
-}
-
-func (_c *MockProductService_UpdateProductByID_Call) Run(run func(claims *jwtadapter.AccessClaims, id string, prod *product.Product, opts ...product.RetrieveOptsFunc)) *MockProductService_UpdateProductByID_Call {
-	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 *jwtadapter.AccessClaims
-		if args[0] != nil {
-			arg0 = args[0].(*jwtadapter.AccessClaims)
-		}
-		var arg1 string
-		if args[1] != nil {
-			arg1 = args[1].(string)
+			arg1 = args[1].(*jwtadapter.AccessClaims)
 		}
 		var arg2 *product.Product
 		if args[2] != nil {
@@ -1144,19 +218,1036 @@ func (_c *MockProductService_UpdateProductByID_Call) Run(run func(claims *jwtada
 	return _c
 }
 
+func (_c *MockProductService_CreateProduct_Call) Return(product1 *product.Product, err error) *MockProductService_CreateProduct_Call {
+	_c.Call.Return(product1, err)
+	return _c
+}
+
+func (_c *MockProductService_CreateProduct_Call) RunAndReturn(run func(ctx context.Context, claims *jwtadapter.AccessClaims, prod *product.Product, opts ...product.RetrieveOptsFunc) (*product.Product, error)) *MockProductService_CreateProduct_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// DeleteProductImage provides a mock function for the type MockProductService
+func (_mock *MockProductService) DeleteProductImage(ctx context.Context, claims *jwtadapter.AccessClaims, id string, imageID string) (*product.Product, error) {
+	ret := _mock.Called(ctx, claims, id, imageID)
+
+	if len(ret) == 0 {
+		panic("no return value specified for DeleteProductImage")
+	}
+
+	var r0 *product.Product
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *jwtadapter.AccessClaims, string, string) (*product.Product, error)); ok {
+		return returnFunc(ctx, claims, id, imageID)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *jwtadapter.AccessClaims, string, string) *product.Product); ok {
+		r0 = returnFunc(ctx, claims, id, imageID)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*product.Product)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *jwtadapter.AccessClaims, string, string) error); ok {
+		r1 = returnFunc(ctx, claims, id, imageID)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockProductService_DeleteProductImage_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'DeleteProductImage'
+type MockProductService_DeleteProductImage_Call struct {
+	*mock.Call
+}
+
+// DeleteProductImage is a helper method to define mock.On call
+//   - ctx context.Context
+//   - claims *jwtadapter.AccessClaims
+//   - id string
+//   - imageID string
+func (_e *MockProductService_Expecter) DeleteProductImage(ctx any, claims any, id any, imageID any) *MockProductService_DeleteProductImage_Call {
+	return &MockProductService_DeleteProductImage_Call{Call: _e.mock.On("DeleteProductImage", ctx, claims, id, imageID)}
+}
+
+func (_c *MockProductService_DeleteProductImage_Call) Run(run func(ctx context.Context, claims *jwtadapter.AccessClaims, id string, imageID string)) *MockProductService_DeleteProductImage_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 *jwtadapter.AccessClaims
+		if args[1] != nil {
+			arg1 = args[1].(*jwtadapter.AccessClaims)
+		}
+		var arg2 string
+		if args[2] != nil {
+			arg2 = args[2].(string)
+		}
+		var arg3 string
+		if args[3] != nil {
+			arg3 = args[3].(string)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+			arg3,
+		)
+	})
+	return _c
+}
+
+func (_c *MockProductService_DeleteProductImage_Call) Return(product1 *product.Product, err error) *MockProductService_DeleteProductImage_Call {
+	_c.Call.Return(product1, err)
+	return _c
+}
+
+func (_c *MockProductService_DeleteProductImage_Call) RunAndReturn(run func(ctx context.Context, claims *jwtadapter.AccessClaims, id string, imageID string) (*product.Product, error)) *MockProductService_DeleteProductImage_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// GetFeaturedProducts provides a mock function for the type MockProductService
+func (_mock *MockProductService) GetFeaturedProducts(ctx context.Context, claims *jwtadapter.AccessClaims, limit int) ([]product.PublicProduct, error) {
+	ret := _mock.Called(ctx, claims, limit)
+
+	if len(ret) == 0 {
+		panic("no return value specified for GetFeaturedProducts")
+	}
+
+	var r0 []product.PublicProduct
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *jwtadapter.AccessClaims, int) ([]product.PublicProduct, error)); ok {
+		return returnFunc(ctx, claims, limit)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *jwtadapter.AccessClaims, int) []product.PublicProduct); ok {
+		r0 = returnFunc(ctx, claims, limit)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).([]product.PublicProduct)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *jwtadapter.AccessClaims, int) error); ok {
+		r1 = returnFunc(ctx, claims, limit)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockProductService_GetFeaturedProducts_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GetFeaturedProducts'
+type MockProductService_GetFeaturedProducts_Call struct {
+	*mock.Call
+}
+
+// GetFeaturedProducts is a helper method to define mock.On call
+//   - ctx context.Context
+//   - claims *jwtadapter.AccessClaims
+//   - limit int
+func (_e *MockProductService_Expecter) GetFeaturedProducts(ctx any, claims any, limit any) *MockProductService_GetFeaturedProducts_Call {
+	return &MockProductService_GetFeaturedProducts_Call{Call: _e.mock.On("GetFeaturedProducts", ctx, claims, limit)}
+}
+
+func (_c *MockProductService_GetFeaturedProducts_Call) Run(run func(ctx context.Context, claims *jwtadapter.AccessClaims, limit int)) *MockProductService_GetFeaturedProducts_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 *jwtadapter.AccessClaims
+		if args[1] != nil {
+			arg1 = args[1].(*jwtadapter.AccessClaims)
+		}
+		var arg2 int
+		if args[2] != nil {
+			arg2 = args[2].(int)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *MockProductService_GetFeaturedProducts_Call) Return(publicProducts []product.PublicProduct, err error) *MockProductService_GetFeaturedProducts_Call {
+	_c.Call.Return(publicProducts, err)
+	return _c
+}
+
+func (_c *MockProductService_GetFeaturedProducts_Call) RunAndReturn(run func(ctx context.Context, claims *jwtadapter.AccessClaims, limit int) ([]product.PublicProduct, error)) *MockProductService_GetFeaturedProducts_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// GetProductByID provides a mock function for the type MockProductService
+func (_mock *MockProductService) GetProductByID(ctx context.Context, claims *jwtadapter.AccessClaims, id string, opts ...product.RetrieveOptsFunc) (*product.Product, error) {
+	// product.RetrieveOptsFunc
+	_va := make([]any, len(opts))
+	for _i := range opts {
+		_va[_i] = opts[_i]
+	}
+	var _ca []any
+	_ca = append(_ca, ctx, claims, id)
+	_ca = append(_ca, _va...)
+	ret := _mock.Called(_ca...)
+
+	if len(ret) == 0 {
+		panic("no return value specified for GetProductByID")
+	}
+
+	var r0 *product.Product
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *jwtadapter.AccessClaims, string, ...product.RetrieveOptsFunc) (*product.Product, error)); ok {
+		return returnFunc(ctx, claims, id, opts...)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *jwtadapter.AccessClaims, string, ...product.RetrieveOptsFunc) *product.Product); ok {
+		r0 = returnFunc(ctx, claims, id, opts...)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*product.Product)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *jwtadapter.AccessClaims, string, ...product.RetrieveOptsFunc) error); ok {
+		r1 = returnFunc(ctx, claims, id, opts...)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockProductService_GetProductByID_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GetProductByID'
+type MockProductService_GetProductByID_Call struct {
+	*mock.Call
+}
+
+// GetProductByID is a helper method to define mock.On call
+//   - ctx context.Context
+//   - claims *jwtadapter.AccessClaims
+//   - id string
+//   - opts ...product.RetrieveOptsFunc
+func (_e *MockProductService_Expecter) GetProductByID(ctx any, claims any, id any, opts ...any) *MockProductService_GetProductByID_Call {
+	return &MockProductService_GetProductByID_Call{Call: _e.mock.On("GetProductByID",
+		append([]any{ctx, claims, id}, opts...)...)}
+}
+
+func (_c *MockProductService_GetProductByID_Call) Run(run func(ctx context.Context, claims *jwtadapter.AccessClaims, id string, opts ...product.RetrieveOptsFunc)) *MockProductService_GetProductByID_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 *jwtadapter.AccessClaims
+		if args[1] != nil {
+			arg1 = args[1].(*jwtadapter.AccessClaims)
+		}
+		var arg2 string
+		if args[2] != nil {
+			arg2 = args[2].(string)
+		}
+		var arg3 []product.RetrieveOptsFunc
+		variadicArgs := make([]product.RetrieveOptsFunc, len(args)-3)
+		for i, a := range args[3:] {
+			if a != nil {
+				variadicArgs[i] = a.(product.RetrieveOptsFunc)
+			}
+		}
+		arg3 = variadicArgs
+		run(
+			arg0,
+			arg1,
+			arg2,
+			arg3...,
+		)
+	})
+	return _c
+}
+
+func (_c *MockProductService_GetProductByID_Call) Return(product1 *product.Product, err error) *MockProductService_GetProductByID_Call {
+	_c.Call.Return(product1, err)
+	return _c
+}
+
+func (_c *MockProductService_GetProductByID_Call) RunAndReturn(run func(ctx context.Context, claims *jwtadapter.AccessClaims, id string, opts ...product.RetrieveOptsFunc) (*product.Product, error)) *MockProductService_GetProductByID_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// GetProductByVariantID provides a mock function for the type MockProductService
+func (_mock *MockProductService) GetProductByVariantID(ctx context.Context, claims *jwtadapter.AccessClaims, id string, opts ...product.RetrieveOptsFunc) (*product.Product, error) {
+	// product.RetrieveOptsFunc
+	_va := make([]any, len(opts))
+	for _i := range opts {
+		_va[_i] = opts[_i]
+	}
+	var _ca []any
+	_ca = append(_ca, ctx, claims, id)
+	_ca = append(_ca, _va...)
+	ret := _mock.Called(_ca...)
+
+	if len(ret) == 0 {
+		panic("no return value specified for GetProductByVariantID")
+	}
+
+	var r0 *product.Product
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *jwtadapter.AccessClaims, string, ...product.RetrieveOptsFunc) (*product.Product, error)); ok {
+		return returnFunc(ctx, claims, id, opts...)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *jwtadapter.AccessClaims, string, ...product.RetrieveOptsFunc) *product.Product); ok {
+		r0 = returnFunc(ctx, claims, id, opts...)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*product.Product)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *jwtadapter.AccessClaims, string, ...product.RetrieveOptsFunc) error); ok {
+		r1 = returnFunc(ctx, claims, id, opts...)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockProductService_GetProductByVariantID_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GetProductByVariantID'
+type MockProductService_GetProductByVariantID_Call struct {
+	*mock.Call
+}
+
+// GetProductByVariantID is a helper method to define mock.On call
+//   - ctx context.Context
+//   - claims *jwtadapter.AccessClaims
+//   - id string
+//   - opts ...product.RetrieveOptsFunc
+func (_e *MockProductService_Expecter) GetProductByVariantID(ctx any, claims any, id any, opts ...any) *MockProductService_GetProductByVariantID_Call {
+	return &MockProductService_GetProductByVariantID_Call{Call: _e.mock.On("GetProductByVariantID",
+		append([]any{ctx, claims, id}, opts...)...)}
+}
+
+func (_c *MockProductService_GetProductByVariantID_Call) Run(run func(ctx context.Context, claims *jwtadapter.AccessClaims, id string, opts ...product.RetrieveOptsFunc)) *MockProductService_GetProductByVariantID_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 *jwtadapter.AccessClaims
+		if args[1] != nil {
+			arg1 = args[1].(*jwtadapter.AccessClaims)
+		}
+		var arg2 string
+		if args[2] != nil {
+			arg2 = args[2].(string)
+		}
+		var arg3 []product.RetrieveOptsFunc
+		variadicArgs := make([]product.RetrieveOptsFunc, len(args)-3)
+		for i, a := range args[3:] {
+			if a != nil {
+				variadicArgs[i] = a.(product.RetrieveOptsFunc)
+			}
+		}
+		arg3 = variadicArgs
+		run(
+			arg0,
+			arg1,
+			arg2,
+			arg3...,
+		)
+	})
+	return _c
+}
+
+func (_c *MockProductService_GetProductByVariantID_Call) Return(product1 *product.Product, err error) *MockProductService_GetProductByVariantID_Call {
+	_c.Call.Return(product1, err)
+	return _c
+}
+
+func (_c *MockProductService_GetProductByVariantID_Call) RunAndReturn(run func(ctx context.Context, claims *jwtadapter.AccessClaims, id string, opts ...product.RetrieveOptsFunc) (*product.Product, error)) *MockProductService_GetProductByVariantID_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// GetProducts provides a mock function for the type MockProductService
+func (_mock *MockProductService) GetProducts(ctx context.Context, claims *jwtadapter.AccessClaims, opts ...product.RetrieveOptsFunc) ([]product.Product, error) {
+	// product.RetrieveOptsFunc
+	_va := make([]any, len(opts))
+	for _i := range opts {
+		_va[_i] = opts[_i]
+	}
+	var _ca []any
+	_ca = append(_ca, ctx, claims)
+	_ca = append(_ca, _va...)
+	ret := _mock.Called(_ca...)
+
+	if len(ret) == 0 {
+		panic("no return value specified for GetProducts")
+	}
+
+	var r0 []product.Product
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *jwtadapter.AccessClaims, ...product.RetrieveOptsFunc) ([]product.Product, error)); ok {
+		return returnFunc(ctx, claims, opts...)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *jwtadapter.AccessClaims, ...product.RetrieveOptsFunc) []product.Product); ok {
+		r0 = returnFunc(ctx, claims, opts...)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).([]product.Product)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *jwtadapter.AccessClaims, ...product.RetrieveOptsFunc) error); ok {
+		r1 = returnFunc(ctx, claims, opts...)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockProductService_GetProducts_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GetProducts'
+type MockProductService_GetProducts_Call struct {
+	*mock.Call
+}
+
+// GetProducts is a helper method to define mock.On call
+//   - ctx context.Context
+//   - claims *jwtadapter.AccessClaims
+//   - opts ...product.RetrieveOptsFunc
+func (_e *MockProductService_Expecter) GetProducts(ctx any, claims any, opts ...any) *MockProductService_GetProducts_Call {
+	return &MockProductService_GetProducts_Call{Call: _e.mock.On("GetProducts",
+		append([]any{ctx, claims}, opts...)...)}
+}
+
+func (_c *MockProductService_GetProducts_Call) Run(run func(ctx context.Context, claims *jwtadapter.AccessClaims, opts ...product.RetrieveOptsFunc)) *MockProductService_GetProducts_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 *jwtadapter.AccessClaims
+		if args[1] != nil {
+			arg1 = args[1].(*jwtadapter.AccessClaims)
+		}
+		var arg2 []product.RetrieveOptsFunc
+		variadicArgs := make([]product.RetrieveOptsFunc, len(args)-2)
+		for i, a := range args[2:] {
+			if a != nil {
+				variadicArgs[i] = a.(product.RetrieveOptsFunc)
+			}
+		}
+		arg2 = variadicArgs
+		run(
+			arg0,
+			arg1,
+			arg2...,
+		)
+	})
+	return _c
+}
+
+func (_c *MockProductService_GetProducts_Call) Return(products []product.Product, err error) *MockProductService_GetProducts_Call {
+	_c.Call.Return(products, err)
+	return _c
+}
+
+func (_c *MockProductService_GetProducts_Call) RunAndReturn(run func(ctx context.Context, claims *jwtadapter.AccessClaims, opts ...product.RetrieveOptsFunc) ([]product.Product, error)) *MockProductService_GetProducts_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// GetPublishedCategories provides a mock function for the type MockProductService
+func (_mock *MockProductService) GetPublishedCategories(ctx context.Context, claims *jwtadapter.AccessClaims) ([]product.CategorySummary, error) {
+	ret := _mock.Called(ctx, claims)
+
+	if len(ret) == 0 {
+		panic("no return value specified for GetPublishedCategories")
+	}
+
+	var r0 []product.CategorySummary
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *jwtadapter.AccessClaims) ([]product.CategorySummary, error)); ok {
+		return returnFunc(ctx, claims)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *jwtadapter.AccessClaims) []product.CategorySummary); ok {
+		r0 = returnFunc(ctx, claims)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).([]product.CategorySummary)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *jwtadapter.AccessClaims) error); ok {
+		r1 = returnFunc(ctx, claims)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockProductService_GetPublishedCategories_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GetPublishedCategories'
+type MockProductService_GetPublishedCategories_Call struct {
+	*mock.Call
+}
+
+// GetPublishedCategories is a helper method to define mock.On call
+//   - ctx context.Context
+//   - claims *jwtadapter.AccessClaims
+func (_e *MockProductService_Expecter) GetPublishedCategories(ctx any, claims any) *MockProductService_GetPublishedCategories_Call {
+	return &MockProductService_GetPublishedCategories_Call{Call: _e.mock.On("GetPublishedCategories", ctx, claims)}
+}
+
+func (_c *MockProductService_GetPublishedCategories_Call) Run(run func(ctx context.Context, claims *jwtadapter.AccessClaims)) *MockProductService_GetPublishedCategories_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 *jwtadapter.AccessClaims
+		if args[1] != nil {
+			arg1 = args[1].(*jwtadapter.AccessClaims)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockProductService_GetPublishedCategories_Call) Return(categorySummarys []product.CategorySummary, err error) *MockProductService_GetPublishedCategories_Call {
+	_c.Call.Return(categorySummarys, err)
+	return _c
+}
+
+func (_c *MockProductService_GetPublishedCategories_Call) RunAndReturn(run func(ctx context.Context, claims *jwtadapter.AccessClaims) ([]product.CategorySummary, error)) *MockProductService_GetPublishedCategories_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// GetPublishedProductBySlug provides a mock function for the type MockProductService
+func (_mock *MockProductService) GetPublishedProductBySlug(ctx context.Context, claims *jwtadapter.AccessClaims, slug string) (*product.PublicProduct, string, error) {
+	ret := _mock.Called(ctx, claims, slug)
+
+	if len(ret) == 0 {
+		panic("no return value specified for GetPublishedProductBySlug")
+	}
+
+	var r0 *product.PublicProduct
+	var r1 string
+	var r2 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *jwtadapter.AccessClaims, string) (*product.PublicProduct, string, error)); ok {
+		return returnFunc(ctx, claims, slug)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *jwtadapter.AccessClaims, string) *product.PublicProduct); ok {
+		r0 = returnFunc(ctx, claims, slug)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*product.PublicProduct)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *jwtadapter.AccessClaims, string) string); ok {
+		r1 = returnFunc(ctx, claims, slug)
+	} else {
+		r1 = ret.Get(1).(string)
+	}
+	if returnFunc, ok := ret.Get(2).(func(context.Context, *jwtadapter.AccessClaims, string) error); ok {
+		r2 = returnFunc(ctx, claims, slug)
+	} else {
+		r2 = ret.Error(2)
+	}
+	return r0, r1, r2
+}
+
+// MockProductService_GetPublishedProductBySlug_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GetPublishedProductBySlug'
+type MockProductService_GetPublishedProductBySlug_Call struct {
+	*mock.Call
+}
+
+// GetPublishedProductBySlug is a helper method to define mock.On call
+//   - ctx context.Context
+//   - claims *jwtadapter.AccessClaims
+//   - slug string
+func (_e *MockProductService_Expecter) GetPublishedProductBySlug(ctx any, claims any, slug any) *MockProductService_GetPublishedProductBySlug_Call {
+	return &MockProductService_GetPublishedProductBySlug_Call{Call: _e.mock.On("GetPublishedProductBySlug", ctx, claims, slug)}
+}
+
+func (_c *MockProductService_GetPublishedProductBySlug_Call) Run(run func(ctx context.Context, claims *jwtadapter.AccessClaims, slug string)) *MockProductService_GetPublishedProductBySlug_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 *jwtadapter.AccessClaims
+		if args[1] != nil {
+			arg1 = args[1].(*jwtadapter.AccessClaims)
+		}
+		var arg2 string
+		if args[2] != nil {
+			arg2 = args[2].(string)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *MockProductService_GetPublishedProductBySlug_Call) Return(prod *product.PublicProduct, redirectSlug string, err error) *MockProductService_GetPublishedProductBySlug_Call {
+	_c.Call.Return(prod, redirectSlug, err)
+	return _c
+}
+
+func (_c *MockProductService_GetPublishedProductBySlug_Call) RunAndReturn(run func(ctx context.Context, claims *jwtadapter.AccessClaims, slug string) (*product.PublicProduct, string, error)) *MockProductService_GetPublishedProductBySlug_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// GetPublishedProducts provides a mock function for the type MockProductService
+func (_mock *MockProductService) GetPublishedProducts(ctx context.Context, claims *jwtadapter.AccessClaims, filter product.CatalogFilter, page product.Page) ([]product.PublicProduct, int, error) {
+	ret := _mock.Called(ctx, claims, filter, page)
+
+	if len(ret) == 0 {
+		panic("no return value specified for GetPublishedProducts")
+	}
+
+	var r0 []product.PublicProduct
+	var r1 int
+	var r2 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *jwtadapter.AccessClaims, product.CatalogFilter, product.Page) ([]product.PublicProduct, int, error)); ok {
+		return returnFunc(ctx, claims, filter, page)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *jwtadapter.AccessClaims, product.CatalogFilter, product.Page) []product.PublicProduct); ok {
+		r0 = returnFunc(ctx, claims, filter, page)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).([]product.PublicProduct)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *jwtadapter.AccessClaims, product.CatalogFilter, product.Page) int); ok {
+		r1 = returnFunc(ctx, claims, filter, page)
+	} else {
+		r1 = ret.Get(1).(int)
+	}
+	if returnFunc, ok := ret.Get(2).(func(context.Context, *jwtadapter.AccessClaims, product.CatalogFilter, product.Page) error); ok {
+		r2 = returnFunc(ctx, claims, filter, page)
+	} else {
+		r2 = ret.Error(2)
+	}
+	return r0, r1, r2
+}
+
+// MockProductService_GetPublishedProducts_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GetPublishedProducts'
+type MockProductService_GetPublishedProducts_Call struct {
+	*mock.Call
+}
+
+// GetPublishedProducts is a helper method to define mock.On call
+//   - ctx context.Context
+//   - claims *jwtadapter.AccessClaims
+//   - filter product.CatalogFilter
+//   - page product.Page
+func (_e *MockProductService_Expecter) GetPublishedProducts(ctx any, claims any, filter any, page any) *MockProductService_GetPublishedProducts_Call {
+	return &MockProductService_GetPublishedProducts_Call{Call: _e.mock.On("GetPublishedProducts", ctx, claims, filter, page)}
+}
+
+func (_c *MockProductService_GetPublishedProducts_Call) Run(run func(ctx context.Context, claims *jwtadapter.AccessClaims, filter product.CatalogFilter, page product.Page)) *MockProductService_GetPublishedProducts_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 *jwtadapter.AccessClaims
+		if args[1] != nil {
+			arg1 = args[1].(*jwtadapter.AccessClaims)
+		}
+		var arg2 product.CatalogFilter
+		if args[2] != nil {
+			arg2 = args[2].(product.CatalogFilter)
+		}
+		var arg3 product.Page
+		if args[3] != nil {
+			arg3 = args[3].(product.Page)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+			arg3,
+		)
+	})
+	return _c
+}
+
+func (_c *MockProductService_GetPublishedProducts_Call) Return(publicProducts []product.PublicProduct, n int, err error) *MockProductService_GetPublishedProducts_Call {
+	_c.Call.Return(publicProducts, n, err)
+	return _c
+}
+
+func (_c *MockProductService_GetPublishedProducts_Call) RunAndReturn(run func(ctx context.Context, claims *jwtadapter.AccessClaims, filter product.CatalogFilter, page product.Page) ([]product.PublicProduct, int, error)) *MockProductService_GetPublishedProducts_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// ReleaseStock provides a mock function for the type MockProductService
+func (_mock *MockProductService) ReleaseStock(ctx context.Context, lines []product.CheckoutLine) {
+	_mock.Called(ctx, lines)
+	return
+}
+
+// MockProductService_ReleaseStock_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'ReleaseStock'
+type MockProductService_ReleaseStock_Call struct {
+	*mock.Call
+}
+
+// ReleaseStock is a helper method to define mock.On call
+//   - ctx context.Context
+//   - lines []product.CheckoutLine
+func (_e *MockProductService_Expecter) ReleaseStock(ctx any, lines any) *MockProductService_ReleaseStock_Call {
+	return &MockProductService_ReleaseStock_Call{Call: _e.mock.On("ReleaseStock", ctx, lines)}
+}
+
+func (_c *MockProductService_ReleaseStock_Call) Run(run func(ctx context.Context, lines []product.CheckoutLine)) *MockProductService_ReleaseStock_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 []product.CheckoutLine
+		if args[1] != nil {
+			arg1 = args[1].([]product.CheckoutLine)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockProductService_ReleaseStock_Call) Return() *MockProductService_ReleaseStock_Call {
+	_c.Call.Return()
+	return _c
+}
+
+func (_c *MockProductService_ReleaseStock_Call) RunAndReturn(run func(ctx context.Context, lines []product.CheckoutLine)) *MockProductService_ReleaseStock_Call {
+	_c.Run(run)
+	return _c
+}
+
+// ReorderProductImages provides a mock function for the type MockProductService
+func (_mock *MockProductService) ReorderProductImages(ctx context.Context, claims *jwtadapter.AccessClaims, id string, imageIDs []string) (*product.Product, error) {
+	ret := _mock.Called(ctx, claims, id, imageIDs)
+
+	if len(ret) == 0 {
+		panic("no return value specified for ReorderProductImages")
+	}
+
+	var r0 *product.Product
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *jwtadapter.AccessClaims, string, []string) (*product.Product, error)); ok {
+		return returnFunc(ctx, claims, id, imageIDs)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *jwtadapter.AccessClaims, string, []string) *product.Product); ok {
+		r0 = returnFunc(ctx, claims, id, imageIDs)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*product.Product)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *jwtadapter.AccessClaims, string, []string) error); ok {
+		r1 = returnFunc(ctx, claims, id, imageIDs)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockProductService_ReorderProductImages_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'ReorderProductImages'
+type MockProductService_ReorderProductImages_Call struct {
+	*mock.Call
+}
+
+// ReorderProductImages is a helper method to define mock.On call
+//   - ctx context.Context
+//   - claims *jwtadapter.AccessClaims
+//   - id string
+//   - imageIDs []string
+func (_e *MockProductService_Expecter) ReorderProductImages(ctx any, claims any, id any, imageIDs any) *MockProductService_ReorderProductImages_Call {
+	return &MockProductService_ReorderProductImages_Call{Call: _e.mock.On("ReorderProductImages", ctx, claims, id, imageIDs)}
+}
+
+func (_c *MockProductService_ReorderProductImages_Call) Run(run func(ctx context.Context, claims *jwtadapter.AccessClaims, id string, imageIDs []string)) *MockProductService_ReorderProductImages_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 *jwtadapter.AccessClaims
+		if args[1] != nil {
+			arg1 = args[1].(*jwtadapter.AccessClaims)
+		}
+		var arg2 string
+		if args[2] != nil {
+			arg2 = args[2].(string)
+		}
+		var arg3 []string
+		if args[3] != nil {
+			arg3 = args[3].([]string)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+			arg3,
+		)
+	})
+	return _c
+}
+
+func (_c *MockProductService_ReorderProductImages_Call) Return(product1 *product.Product, err error) *MockProductService_ReorderProductImages_Call {
+	_c.Call.Return(product1, err)
+	return _c
+}
+
+func (_c *MockProductService_ReorderProductImages_Call) RunAndReturn(run func(ctx context.Context, claims *jwtadapter.AccessClaims, id string, imageIDs []string) (*product.Product, error)) *MockProductService_ReorderProductImages_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// ReserveStock provides a mock function for the type MockProductService
+func (_mock *MockProductService) ReserveStock(ctx context.Context, lines []product.CheckoutLine) error {
+	ret := _mock.Called(ctx, lines)
+
+	if len(ret) == 0 {
+		panic("no return value specified for ReserveStock")
+	}
+
+	var r0 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, []product.CheckoutLine) error); ok {
+		r0 = returnFunc(ctx, lines)
+	} else {
+		r0 = ret.Error(0)
+	}
+	return r0
+}
+
+// MockProductService_ReserveStock_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'ReserveStock'
+type MockProductService_ReserveStock_Call struct {
+	*mock.Call
+}
+
+// ReserveStock is a helper method to define mock.On call
+//   - ctx context.Context
+//   - lines []product.CheckoutLine
+func (_e *MockProductService_Expecter) ReserveStock(ctx any, lines any) *MockProductService_ReserveStock_Call {
+	return &MockProductService_ReserveStock_Call{Call: _e.mock.On("ReserveStock", ctx, lines)}
+}
+
+func (_c *MockProductService_ReserveStock_Call) Run(run func(ctx context.Context, lines []product.CheckoutLine)) *MockProductService_ReserveStock_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 []product.CheckoutLine
+		if args[1] != nil {
+			arg1 = args[1].([]product.CheckoutLine)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockProductService_ReserveStock_Call) Return(err error) *MockProductService_ReserveStock_Call {
+	_c.Call.Return(err)
+	return _c
+}
+
+func (_c *MockProductService_ReserveStock_Call) RunAndReturn(run func(ctx context.Context, lines []product.CheckoutLine) error) *MockProductService_ReserveStock_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// ResolveLines provides a mock function for the type MockProductService
+func (_mock *MockProductService) ResolveLines(ctx context.Context, claims *jwtadapter.AccessClaims, reqs []product.LineRequest) ([]product.CheckoutLine, error) {
+	ret := _mock.Called(ctx, claims, reqs)
+
+	if len(ret) == 0 {
+		panic("no return value specified for ResolveLines")
+	}
+
+	var r0 []product.CheckoutLine
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *jwtadapter.AccessClaims, []product.LineRequest) ([]product.CheckoutLine, error)); ok {
+		return returnFunc(ctx, claims, reqs)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *jwtadapter.AccessClaims, []product.LineRequest) []product.CheckoutLine); ok {
+		r0 = returnFunc(ctx, claims, reqs)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).([]product.CheckoutLine)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *jwtadapter.AccessClaims, []product.LineRequest) error); ok {
+		r1 = returnFunc(ctx, claims, reqs)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockProductService_ResolveLines_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'ResolveLines'
+type MockProductService_ResolveLines_Call struct {
+	*mock.Call
+}
+
+// ResolveLines is a helper method to define mock.On call
+//   - ctx context.Context
+//   - claims *jwtadapter.AccessClaims
+//   - reqs []product.LineRequest
+func (_e *MockProductService_Expecter) ResolveLines(ctx any, claims any, reqs any) *MockProductService_ResolveLines_Call {
+	return &MockProductService_ResolveLines_Call{Call: _e.mock.On("ResolveLines", ctx, claims, reqs)}
+}
+
+func (_c *MockProductService_ResolveLines_Call) Run(run func(ctx context.Context, claims *jwtadapter.AccessClaims, reqs []product.LineRequest)) *MockProductService_ResolveLines_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 *jwtadapter.AccessClaims
+		if args[1] != nil {
+			arg1 = args[1].(*jwtadapter.AccessClaims)
+		}
+		var arg2 []product.LineRequest
+		if args[2] != nil {
+			arg2 = args[2].([]product.LineRequest)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *MockProductService_ResolveLines_Call) Return(checkoutLines []product.CheckoutLine, err error) *MockProductService_ResolveLines_Call {
+	_c.Call.Return(checkoutLines, err)
+	return _c
+}
+
+func (_c *MockProductService_ResolveLines_Call) RunAndReturn(run func(ctx context.Context, claims *jwtadapter.AccessClaims, reqs []product.LineRequest) ([]product.CheckoutLine, error)) *MockProductService_ResolveLines_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// UpdateProductByID provides a mock function for the type MockProductService
+func (_mock *MockProductService) UpdateProductByID(ctx context.Context, claims *jwtadapter.AccessClaims, id string, prod *product.Product, opts ...product.RetrieveOptsFunc) (*product.Product, error) {
+	// product.RetrieveOptsFunc
+	_va := make([]any, len(opts))
+	for _i := range opts {
+		_va[_i] = opts[_i]
+	}
+	var _ca []any
+	_ca = append(_ca, ctx, claims, id, prod)
+	_ca = append(_ca, _va...)
+	ret := _mock.Called(_ca...)
+
+	if len(ret) == 0 {
+		panic("no return value specified for UpdateProductByID")
+	}
+
+	var r0 *product.Product
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *jwtadapter.AccessClaims, string, *product.Product, ...product.RetrieveOptsFunc) (*product.Product, error)); ok {
+		return returnFunc(ctx, claims, id, prod, opts...)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *jwtadapter.AccessClaims, string, *product.Product, ...product.RetrieveOptsFunc) *product.Product); ok {
+		r0 = returnFunc(ctx, claims, id, prod, opts...)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*product.Product)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *jwtadapter.AccessClaims, string, *product.Product, ...product.RetrieveOptsFunc) error); ok {
+		r1 = returnFunc(ctx, claims, id, prod, opts...)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockProductService_UpdateProductByID_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'UpdateProductByID'
+type MockProductService_UpdateProductByID_Call struct {
+	*mock.Call
+}
+
+// UpdateProductByID is a helper method to define mock.On call
+//   - ctx context.Context
+//   - claims *jwtadapter.AccessClaims
+//   - id string
+//   - prod *product.Product
+//   - opts ...product.RetrieveOptsFunc
+func (_e *MockProductService_Expecter) UpdateProductByID(ctx any, claims any, id any, prod any, opts ...any) *MockProductService_UpdateProductByID_Call {
+	return &MockProductService_UpdateProductByID_Call{Call: _e.mock.On("UpdateProductByID",
+		append([]any{ctx, claims, id, prod}, opts...)...)}
+}
+
+func (_c *MockProductService_UpdateProductByID_Call) Run(run func(ctx context.Context, claims *jwtadapter.AccessClaims, id string, prod *product.Product, opts ...product.RetrieveOptsFunc)) *MockProductService_UpdateProductByID_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 *jwtadapter.AccessClaims
+		if args[1] != nil {
+			arg1 = args[1].(*jwtadapter.AccessClaims)
+		}
+		var arg2 string
+		if args[2] != nil {
+			arg2 = args[2].(string)
+		}
+		var arg3 *product.Product
+		if args[3] != nil {
+			arg3 = args[3].(*product.Product)
+		}
+		var arg4 []product.RetrieveOptsFunc
+		variadicArgs := make([]product.RetrieveOptsFunc, len(args)-4)
+		for i, a := range args[4:] {
+			if a != nil {
+				variadicArgs[i] = a.(product.RetrieveOptsFunc)
+			}
+		}
+		arg4 = variadicArgs
+		run(
+			arg0,
+			arg1,
+			arg2,
+			arg3,
+			arg4...,
+		)
+	})
+	return _c
+}
+
 func (_c *MockProductService_UpdateProductByID_Call) Return(product1 *product.Product, err error) *MockProductService_UpdateProductByID_Call {
 	_c.Call.Return(product1, err)
 	return _c
 }
 
-func (_c *MockProductService_UpdateProductByID_Call) RunAndReturn(run func(claims *jwtadapter.AccessClaims, id string, prod *product.Product, opts ...product.RetrieveOptsFunc) (*product.Product, error)) *MockProductService_UpdateProductByID_Call {
+func (_c *MockProductService_UpdateProductByID_Call) RunAndReturn(run func(ctx context.Context, claims *jwtadapter.AccessClaims, id string, prod *product.Product, opts ...product.RetrieveOptsFunc) (*product.Product, error)) *MockProductService_UpdateProductByID_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // UpdateProductImage provides a mock function for the type MockProductService
-func (_mock *MockProductService) UpdateProductImage(claims *jwtadapter.AccessClaims, id string, imageID string, alt string, variantIDs []string) (*product.Product, error) {
-	ret := _mock.Called(claims, id, imageID, alt, variantIDs)
+func (_mock *MockProductService) UpdateProductImage(ctx context.Context, claims *jwtadapter.AccessClaims, id string, imageID string, alt string, variantIDs []string) (*product.Product, error) {
+	ret := _mock.Called(ctx, claims, id, imageID, alt, variantIDs)
 
 	if len(ret) == 0 {
 		panic("no return value specified for UpdateProductImage")
@@ -1164,18 +1255,18 @@ func (_mock *MockProductService) UpdateProductImage(claims *jwtadapter.AccessCla
 
 	var r0 *product.Product
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(*jwtadapter.AccessClaims, string, string, string, []string) (*product.Product, error)); ok {
-		return returnFunc(claims, id, imageID, alt, variantIDs)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *jwtadapter.AccessClaims, string, string, string, []string) (*product.Product, error)); ok {
+		return returnFunc(ctx, claims, id, imageID, alt, variantIDs)
 	}
-	if returnFunc, ok := ret.Get(0).(func(*jwtadapter.AccessClaims, string, string, string, []string) *product.Product); ok {
-		r0 = returnFunc(claims, id, imageID, alt, variantIDs)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *jwtadapter.AccessClaims, string, string, string, []string) *product.Product); ok {
+		r0 = returnFunc(ctx, claims, id, imageID, alt, variantIDs)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).(*product.Product)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(*jwtadapter.AccessClaims, string, string, string, []string) error); ok {
-		r1 = returnFunc(claims, id, imageID, alt, variantIDs)
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *jwtadapter.AccessClaims, string, string, string, []string) error); ok {
+		r1 = returnFunc(ctx, claims, id, imageID, alt, variantIDs)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -1188,24 +1279,25 @@ type MockProductService_UpdateProductImage_Call struct {
 }
 
 // UpdateProductImage is a helper method to define mock.On call
+//   - ctx context.Context
 //   - claims *jwtadapter.AccessClaims
 //   - id string
 //   - imageID string
 //   - alt string
 //   - variantIDs []string
-func (_e *MockProductService_Expecter) UpdateProductImage(claims any, id any, imageID any, alt any, variantIDs any) *MockProductService_UpdateProductImage_Call {
-	return &MockProductService_UpdateProductImage_Call{Call: _e.mock.On("UpdateProductImage", claims, id, imageID, alt, variantIDs)}
+func (_e *MockProductService_Expecter) UpdateProductImage(ctx any, claims any, id any, imageID any, alt any, variantIDs any) *MockProductService_UpdateProductImage_Call {
+	return &MockProductService_UpdateProductImage_Call{Call: _e.mock.On("UpdateProductImage", ctx, claims, id, imageID, alt, variantIDs)}
 }
 
-func (_c *MockProductService_UpdateProductImage_Call) Run(run func(claims *jwtadapter.AccessClaims, id string, imageID string, alt string, variantIDs []string)) *MockProductService_UpdateProductImage_Call {
+func (_c *MockProductService_UpdateProductImage_Call) Run(run func(ctx context.Context, claims *jwtadapter.AccessClaims, id string, imageID string, alt string, variantIDs []string)) *MockProductService_UpdateProductImage_Call {
 	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 *jwtadapter.AccessClaims
+		var arg0 context.Context
 		if args[0] != nil {
-			arg0 = args[0].(*jwtadapter.AccessClaims)
+			arg0 = args[0].(context.Context)
 		}
-		var arg1 string
+		var arg1 *jwtadapter.AccessClaims
 		if args[1] != nil {
-			arg1 = args[1].(string)
+			arg1 = args[1].(*jwtadapter.AccessClaims)
 		}
 		var arg2 string
 		if args[2] != nil {
@@ -1215,9 +1307,13 @@ func (_c *MockProductService_UpdateProductImage_Call) Run(run func(claims *jwtad
 		if args[3] != nil {
 			arg3 = args[3].(string)
 		}
-		var arg4 []string
+		var arg4 string
 		if args[4] != nil {
-			arg4 = args[4].([]string)
+			arg4 = args[4].(string)
+		}
+		var arg5 []string
+		if args[5] != nil {
+			arg5 = args[5].([]string)
 		}
 		run(
 			arg0,
@@ -1225,6 +1321,7 @@ func (_c *MockProductService_UpdateProductImage_Call) Run(run func(claims *jwtad
 			arg2,
 			arg3,
 			arg4,
+			arg5,
 		)
 	})
 	return _c
@@ -1235,7 +1332,7 @@ func (_c *MockProductService_UpdateProductImage_Call) Return(product1 *product.P
 	return _c
 }
 
-func (_c *MockProductService_UpdateProductImage_Call) RunAndReturn(run func(claims *jwtadapter.AccessClaims, id string, imageID string, alt string, variantIDs []string) (*product.Product, error)) *MockProductService_UpdateProductImage_Call {
+func (_c *MockProductService_UpdateProductImage_Call) RunAndReturn(run func(ctx context.Context, claims *jwtadapter.AccessClaims, id string, imageID string, alt string, variantIDs []string) (*product.Product, error)) *MockProductService_UpdateProductImage_Call {
 	_c.Call.Return(run)
 	return _c
 }

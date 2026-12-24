@@ -1,6 +1,7 @@
 package cart
 
 import (
+	"context"
 	"errors"
 	"time"
 	"unicode/utf8"
@@ -28,7 +29,7 @@ const maxValueLen = product.MaxPersonalizationMaxLen
 // LineResolver prices variants for the viewer. product.ProductService
 // implements it.
 type LineResolver interface {
-	ResolveLines(claims *jwtadapter.AccessClaims, reqs []product.LineRequest) ([]product.CheckoutLine, error)
+	ResolveLines(ctx context.Context, claims *jwtadapter.AccessClaims, reqs []product.LineRequest) ([]product.CheckoutLine, error)
 }
 
 type cartService struct {
@@ -41,30 +42,30 @@ func NewCartService(repo CartRepository, products LineResolver) *cartService {
 	return &cartService{repo: repo, products: products, now: time.Now}
 }
 
-func (s *cartService) GetMyCart(claims *jwtadapter.AccessClaims) (*Cart, error) {
+func (s *cartService) GetMyCart(ctx context.Context, claims *jwtadapter.AccessClaims) (*Cart, error) {
 	if claims == nil || claims.ID == "" {
 		return nil, errs.ErrForbidden
 	}
-	c, err := s.repo.GetCartByUserID(claims.ID)
+	c, err := s.repo.GetCartByUserID(ctx, claims.ID)
 	if errors.Is(err, errs.ErrDocumentNotFound) {
 		return &Cart{UserID: claims.ID, Items: []Item{}}, nil
 	}
 	return c, err
 }
 
-func (s *cartService) GetMyCartView(claims *jwtadapter.AccessClaims) (*View, error) {
-	c, err := s.GetMyCart(claims)
+func (s *cartService) GetMyCartView(ctx context.Context, claims *jwtadapter.AccessClaims) (*View, error) {
+	c, err := s.GetMyCart(ctx, claims)
 	if err != nil {
 		return nil, err
 	}
-	lines, err := s.products.ResolveLines(claims, c.LineRequests())
+	lines, err := s.products.ResolveLines(ctx, claims, c.LineRequests())
 	if err != nil {
 		return nil, err
 	}
 	return NewView(lines), nil
 }
 
-func (s *cartService) AddItem(claims *jwtadapter.AccessClaims, variantID string, qty int, personalization map[string]string) (*Cart, error) {
+func (s *cartService) AddItem(ctx context.Context, claims *jwtadapter.AccessClaims, variantID string, qty int, personalization map[string]string) (*Cart, error) {
 	if qty < 1 || qty > MaxQty {
 		return nil, ErrInvalidQty
 	}
@@ -77,7 +78,7 @@ func (s *cartService) AddItem(claims *jwtadapter.AccessClaims, variantID string,
 			return nil, ErrTooLong
 		}
 	}
-	c, err := s.GetMyCart(claims)
+	c, err := s.GetMyCart(ctx, claims)
 	if err != nil {
 		return nil, err
 	}
@@ -93,7 +94,7 @@ func (s *cartService) AddItem(claims *jwtadapter.AccessClaims, variantID string,
 	}
 	total = min(total, MaxQty)
 
-	if err := s.checkOrderable(claims, variantID, total, personalization); err != nil {
+	if err := s.checkOrderable(ctx, claims, variantID, total, personalization); err != nil {
 		return nil, err
 	}
 
@@ -102,17 +103,17 @@ func (s *cartService) AddItem(claims *jwtadapter.AccessClaims, variantID string,
 	} else {
 		c.Items[idx].Quantity = total
 	}
-	return s.save(c)
+	return s.save(ctx, c)
 }
 
-func (s *cartService) UpdateQty(claims *jwtadapter.AccessClaims, key string, qty int) (*Cart, error) {
+func (s *cartService) UpdateQty(ctx context.Context, claims *jwtadapter.AccessClaims, key string, qty int) (*Cart, error) {
 	if qty == 0 {
-		return s.RemoveItem(claims, key)
+		return s.RemoveItem(ctx, claims, key)
 	}
 	if qty < 0 || qty > MaxQty {
 		return nil, ErrInvalidQty
 	}
-	c, err := s.GetMyCart(claims)
+	c, err := s.GetMyCart(ctx, claims)
 	if err != nil {
 		return nil, err
 	}
@@ -124,16 +125,16 @@ func (s *cartService) UpdateQty(claims *jwtadapter.AccessClaims, key string, qty
 	// it must fit what's left.
 	if qty > c.Items[idx].Quantity {
 		it := c.Items[idx]
-		if err := s.checkOrderable(claims, it.VariantID, qty, it.Personalization); err != nil {
+		if err := s.checkOrderable(ctx, claims, it.VariantID, qty, it.Personalization); err != nil {
 			return nil, err
 		}
 	}
 	c.Items[idx].Quantity = qty
-	return s.save(c)
+	return s.save(ctx, c)
 }
 
-func (s *cartService) RemoveItem(claims *jwtadapter.AccessClaims, key string) (*Cart, error) {
-	c, err := s.GetMyCart(claims)
+func (s *cartService) RemoveItem(ctx context.Context, claims *jwtadapter.AccessClaims, key string) (*Cart, error) {
+	c, err := s.GetMyCart(ctx, claims)
 	if err != nil {
 		return nil, err
 	}
@@ -142,21 +143,21 @@ func (s *cartService) RemoveItem(claims *jwtadapter.AccessClaims, key string) (*
 		return c, nil
 	}
 	c.Items = append(c.Items[:idx], c.Items[idx+1:]...)
-	return s.save(c)
+	return s.save(ctx, c)
 }
 
-func (s *cartService) Clear(claims *jwtadapter.AccessClaims) error {
+func (s *cartService) Clear(ctx context.Context, claims *jwtadapter.AccessClaims) error {
 	if claims == nil || claims.ID == "" {
 		return errs.ErrForbidden
 	}
-	return s.repo.DeleteCartByUserID(claims.ID)
+	return s.repo.DeleteCartByUserID(ctx, claims.ID)
 }
 
 // checkOrderable makes sure qty units of the variant, personalized as
 // given, can be ordered. A personalization that doesn't fit comes back as
 // a *product.PersonalizationError.
-func (s *cartService) checkOrderable(claims *jwtadapter.AccessClaims, variantID string, qty int, personalization map[string]string) error {
-	lines, err := s.products.ResolveLines(claims, []product.LineRequest{{VariantID: variantID, Quantity: qty, Personalization: personalization}})
+func (s *cartService) checkOrderable(ctx context.Context, claims *jwtadapter.AccessClaims, variantID string, qty int, personalization map[string]string) error {
+	lines, err := s.products.ResolveLines(ctx, claims, []product.LineRequest{{VariantID: variantID, Quantity: qty, Personalization: personalization}})
 	if err != nil {
 		return err
 	}
@@ -177,10 +178,10 @@ func (s *cartService) checkOrderable(claims *jwtadapter.AccessClaims, variantID 
 	}
 }
 
-func (s *cartService) save(c *Cart) (*Cart, error) {
+func (s *cartService) save(ctx context.Context, c *Cart) (*Cart, error) {
 	c.UpdatedAt = s.now()
 	if c.Items == nil {
 		c.Items = []Item{}
 	}
-	return s.repo.SaveCart(c)
+	return s.repo.SaveCart(ctx, c)
 }

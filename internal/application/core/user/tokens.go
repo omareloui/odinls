@@ -98,9 +98,9 @@ func newRawToken() (string, error) {
 
 // issueToken replaces usr's tokens of kind with a new one and returns it
 // raw. It's ErrTokenCooldown when the last one is too recent.
-func (s *userService) issueToken(usr *User, kind TokenKind, ttl time.Duration) (string, error) {
+func (s *userService) issueToken(ctx context.Context, usr *User, kind TokenKind, ttl time.Duration) (string, error) {
 	now := time.Now()
-	last, err := s.repo.GetLatestUserToken(usr.ID, kind)
+	last, err := s.repo.GetLatestUserToken(ctx, usr.ID, kind)
 	switch {
 	case err == nil:
 		if now.Sub(last.CreatedAt) < tokenCooldown {
@@ -115,10 +115,10 @@ func (s *userService) issueToken(usr *User, kind TokenKind, ttl time.Duration) (
 		return "", err
 	}
 	// Only the newest link works.
-	if err := s.repo.DeleteUserTokens(usr.ID, kind); err != nil {
+	if err := s.repo.DeleteUserTokens(ctx, usr.ID, kind); err != nil {
 		return "", err
 	}
-	if _, err := s.repo.CreateUserToken(&Token{
+	if _, err := s.repo.CreateUserToken(ctx, &Token{
 		UserID:    usr.ID,
 		Kind:      kind,
 		Hash:      hashToken(raw),
@@ -132,8 +132,8 @@ func (s *userService) issueToken(usr *User, kind TokenKind, ttl time.Duration) (
 
 // tokenUser returns the user of a live token, if they still have the email
 // it was sent to.
-func (s *userService) tokenUser(t *Token) (*User, error) {
-	usr, err := s.repo.GetUser(t.UserID)
+func (s *userService) tokenUser(ctx context.Context, t *Token) (*User, error) {
+	usr, err := s.repo.GetUser(ctx, t.UserID)
 	if errors.Is(err, errs.ErrDocumentNotFound) {
 		return nil, ErrInvalidToken
 	}
@@ -146,58 +146,58 @@ func (s *userService) tokenUser(t *Token) (*User, error) {
 	return usr, nil
 }
 
-func (s *userService) sendVerification(usr *User) error {
-	raw, err := s.issueToken(usr, TokenVerifyEmail, VerifyEmailTTL)
+func (s *userService) sendVerification(ctx context.Context, usr *User) error {
+	raw, err := s.issueToken(ctx, usr, TokenVerifyEmail, VerifyEmailTTL)
 	if err != nil {
 		return err
 	}
-	s.events.Publish(context.Background(), VerificationRequested{
+	s.events.Publish(ctx, VerificationRequested{
 		UserID: usr.ID, Name: usr.Name, Email: usr.Email, Token: raw,
 	})
 	return nil
 }
 
-func (s *userService) RequestEmailVerification(actor Actor) error {
+func (s *userService) RequestEmailVerification(ctx context.Context, actor Actor) error {
 	if actor == nil || actor.ActorID() == "" {
 		return errs.ErrForbidden
 	}
-	usr, err := s.repo.GetUser(actor.ActorID())
+	usr, err := s.repo.GetUser(ctx, actor.ActorID())
 	if err != nil {
 		return err
 	}
 	if usr.EmailVerified {
 		return nil
 	}
-	return s.sendVerification(usr)
+	return s.sendVerification(ctx, usr)
 }
 
-func (s *userService) VerifyEmail(token string) (*User, error) {
+func (s *userService) VerifyEmail(ctx context.Context, token string) (*User, error) {
 	if token == "" {
 		return nil, ErrInvalidToken
 	}
-	t, err := s.repo.ConsumeUserToken(TokenVerifyEmail, hashToken(token))
+	t, err := s.repo.ConsumeUserToken(ctx, TokenVerifyEmail, hashToken(token))
 	if errors.Is(err, errs.ErrDocumentNotFound) {
 		return nil, ErrInvalidToken
 	}
 	if err != nil {
 		return nil, err
 	}
-	usr, err := s.tokenUser(t)
+	usr, err := s.tokenUser(ctx, t)
 	if err != nil {
 		return nil, err
 	}
 	if usr.EmailVerified {
 		return usr, nil
 	}
-	return s.repo.SetUserEmailVerified(usr.ID)
+	return s.repo.SetUserEmailVerified(ctx, usr.ID)
 }
 
-func (s *userService) RequestPasswordReset(email string) error {
+func (s *userService) RequestPasswordReset(ctx context.Context, email string) error {
 	email = s.sanitizer.Lower(s.sanitizer.Trim(email))
 	if email == "" {
 		return nil
 	}
-	usr, err := s.repo.GetUserByEmailOrUsername(email)
+	usr, err := s.repo.GetUserByEmailOrUsername(ctx, email)
 	// Whether an account exists is nobody's business: unknown emails (and
 	// usernames) succeed silently.
 	if errors.Is(err, errs.ErrDocumentNotFound) {
@@ -210,36 +210,36 @@ func (s *userService) RequestPasswordReset(email string) error {
 		return nil
 	}
 
-	raw, err := s.issueToken(usr, TokenResetPassword, ResetPasswordTTL)
+	raw, err := s.issueToken(ctx, usr, TokenResetPassword, ResetPasswordTTL)
 	if errors.Is(err, ErrTokenCooldown) {
-		logger.FromCtx(context.Background()).Info("password reset asked again too soon", zap.String("user_id", usr.ID))
+		logger.FromCtx(ctx).Info("password reset asked again too soon", zap.String("user_id", usr.ID))
 		return nil
 	}
 	if err != nil {
 		return err
 	}
-	s.events.Publish(context.Background(), PasswordResetRequested{
+	s.events.Publish(ctx, PasswordResetRequested{
 		UserID: usr.ID, Name: usr.Name, Email: usr.Email, Token: raw,
 	})
 	return nil
 }
 
-func (s *userService) CheckPasswordResetToken(token string) error {
+func (s *userService) CheckPasswordResetToken(ctx context.Context, token string) error {
 	if token == "" {
 		return ErrInvalidToken
 	}
-	t, err := s.repo.GetUserToken(TokenResetPassword, hashToken(token))
+	t, err := s.repo.GetUserToken(ctx, TokenResetPassword, hashToken(token))
 	if errors.Is(err, errs.ErrDocumentNotFound) {
 		return ErrInvalidToken
 	}
 	if err != nil {
 		return err
 	}
-	_, err = s.tokenUser(t)
+	_, err = s.tokenUser(ctx, t)
 	return err
 }
 
-func (s *userService) ResetPassword(token string, reset *PasswordReset) (*User, error) {
+func (s *userService) ResetPassword(ctx context.Context, token string, reset *PasswordReset) (*User, error) {
 	if token == "" {
 		return nil, ErrInvalidToken
 	}
@@ -248,14 +248,14 @@ func (s *userService) ResetPassword(token string, reset *PasswordReset) (*User, 
 		return nil, verr
 	}
 
-	t, err := s.repo.ConsumeUserToken(TokenResetPassword, hashToken(token))
+	t, err := s.repo.ConsumeUserToken(ctx, TokenResetPassword, hashToken(token))
 	if errors.Is(err, errs.ErrDocumentNotFound) {
 		return nil, ErrInvalidToken
 	}
 	if err != nil {
 		return nil, err
 	}
-	usr, err := s.tokenUser(t)
+	usr, err := s.tokenUser(ctx, t)
 	if err != nil {
 		return nil, err
 	}
@@ -264,17 +264,17 @@ func (s *userService) ResetPassword(token string, reset *PasswordReset) (*User, 
 	if err != nil {
 		return nil, err
 	}
-	if _, err := s.repo.SetUserPassword(usr.ID, string(hash)); err != nil {
+	if _, err := s.repo.SetUserPassword(ctx, usr.ID, string(hash)); err != nil {
 		return nil, err
 	}
 	// Opening the link proved they own the email.
 	if !usr.EmailVerified {
-		if _, err := s.repo.SetUserEmailVerified(usr.ID); err != nil {
+		if _, err := s.repo.SetUserEmailVerified(ctx, usr.ID); err != nil {
 			return nil, err
 		}
 	}
-	if err := s.repo.DeleteUserTokens(usr.ID, TokenResetPassword); err != nil {
-		logger.FromCtx(context.Background()).Error("deleting used reset tokens", zap.String("user_id", usr.ID), zap.Error(err))
+	if err := s.repo.DeleteUserTokens(ctx, usr.ID, TokenResetPassword); err != nil {
+		logger.FromCtx(ctx).Error("deleting used reset tokens", zap.String("user_id", usr.ID), zap.Error(err))
 	}
-	return s.repo.GetUser(usr.ID)
+	return s.repo.GetUser(ctx, usr.ID)
 }

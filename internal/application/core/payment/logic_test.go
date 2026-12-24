@@ -3,6 +3,7 @@ package payment_test
 import (
 	"context"
 	"errors"
+	"github.com/stretchr/testify/mock"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -47,7 +48,7 @@ type memPayments struct {
 	m  map[string]payment.Payment
 }
 
-func (r *memPayments) CreatePayment(p *payment.Payment) (*payment.Payment, error) {
+func (r *memPayments) CreatePayment(ctx context.Context, p *payment.Payment) (*payment.Payment, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	if r.refTaken(p) {
@@ -68,7 +69,7 @@ func (r *memPayments) refTaken(p *payment.Payment) bool {
 	return false
 }
 
-func (r *memPayments) GetPaymentByID(id string) (*payment.Payment, error) {
+func (r *memPayments) GetPaymentByID(ctx context.Context, id string) (*payment.Payment, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	p, ok := r.m[id]
@@ -78,7 +79,7 @@ func (r *memPayments) GetPaymentByID(id string) (*payment.Payment, error) {
 	return &p, nil
 }
 
-func (r *memPayments) GetPaymentsByOrderID(orderID string) ([]payment.Payment, error) {
+func (r *memPayments) GetPaymentsByOrderID(ctx context.Context, orderID string) ([]payment.Payment, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	out := []payment.Payment{}
@@ -90,7 +91,7 @@ func (r *memPayments) GetPaymentsByOrderID(orderID string) ([]payment.Payment, e
 	return out, nil
 }
 
-func (r *memPayments) UpdatePayment(p *payment.Payment) (*payment.Payment, error) {
+func (r *memPayments) UpdatePayment(ctx context.Context, p *payment.Payment) (*payment.Payment, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	if r.refTaken(p) {
@@ -119,7 +120,7 @@ type memOrders struct {
 	ord order.Order
 }
 
-func (r *memOrders) GetOrderByID(id string, _ ...order.RetrieveOptsFunc) (*order.Order, error) {
+func (r *memOrders) GetOrderByID(ctx context.Context, id string, _ ...order.RetrieveOptsFunc) (*order.Order, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	if id != r.ord.ID {
@@ -129,11 +130,11 @@ func (r *memOrders) GetOrderByID(id string, _ ...order.RetrieveOptsFunc) (*order
 	return &c, nil
 }
 
-func (r *memOrders) GetOrderByRef(ref string, _ ...order.RetrieveOptsFunc) (*order.Order, error) {
-	return r.GetOrderByID(orderID)
+func (r *memOrders) GetOrderByRef(ctx context.Context, ref string, _ ...order.RetrieveOptsFunc) (*order.Order, error) {
+	return r.GetOrderByID(ctx, orderID)
 }
 
-func (r *memOrders) UpdateOrderByID(id string, o *order.Order, _ ...order.RetrieveOptsFunc) (*order.Order, error) {
+func (r *memOrders) UpdateOrderByID(ctx context.Context, id string, o *order.Order, _ ...order.RetrieveOptsFunc) (*order.Order, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	r.ord = *o
@@ -141,8 +142,8 @@ func (r *memOrders) UpdateOrderByID(id string, o *order.Order, _ ...order.Retrie
 	return &c, nil
 }
 
-func (r *memOrders) get() *order.Order {
-	o, _ := r.GetOrderByID(orderID)
+func (r *memOrders) get(ctx context.Context) *order.Order {
+	o, _ := r.GetOrderByID(ctx, orderID)
 	return o
 }
 
@@ -215,7 +216,7 @@ func newEnv(t *testing.T) *env {
 		events: &events.Recorder{},
 	}
 	clients := client_mock.NewMockClientService(t)
-	clients.EXPECT().GetClientByUserID(customerClaims, customerClaims.ID).Return(&client.Client{ID: clientID}, nil).Maybe()
+	clients.EXPECT().GetClientByUserID(mock.Anything, customerClaims, customerClaims.ID).Return(&client.Client{ID: clientID}, nil).Maybe()
 
 	e.orderSvc = order.NewOrderService(e.orders, nil, nil, formmap.NewValidator(), conformadaptor.NewSanitizer(),
 		order.StorefrontDeps{Clients: clients, Events: e.events})
@@ -240,12 +241,12 @@ func (e *env) webhook(t *testing.T, ev *interfaces.GatewayEvent) error {
 	t.Helper()
 	e.gw.event = ev
 	r := httptest.NewRequest(http.MethodPost, "/webhooks/paymob", strings.NewReader("{}"))
-	return e.svc.HandleWebhook(context.Background(), payment.ProviderPaymob, r)
+	return e.svc.HandleWebhook(t.Context(), payment.ProviderPaymob, r)
 }
 
 func (e *env) start(t *testing.T, purpose order.PaymentPurposeEnum) *payment.Payment {
 	t.Helper()
-	p, err := e.svc.StartMyPayment(customerClaims, ref, payment.ProviderPaymob, purpose)
+	p, err := e.svc.StartMyPayment(t.Context(), customerClaims, ref, payment.ProviderPaymob, purpose)
 	require.NoError(t, err)
 	return p
 }
@@ -253,7 +254,7 @@ func (e *env) start(t *testing.T, purpose order.PaymentPurposeEnum) *payment.Pay
 func TestStartMyPayment(t *testing.T) {
 	t.Run("starts a pending payment at the provider", func(t *testing.T) {
 		e := newEnv(t)
-		assert.Equal(t, []payment.ProviderEnum{payment.ProviderPaymob}, e.svc.Providers())
+		assert.Equal(t, []payment.ProviderEnum{payment.ProviderPaymob}, e.svc.Providers(t.Context()))
 
 		p := e.start(t, order.PurposeDeposit)
 		assert.Equal(t, payment.StatusPending, p.Status)
@@ -282,20 +283,20 @@ func TestStartMyPayment(t *testing.T) {
 	t.Run("refuses what the order can't take", func(t *testing.T) {
 		e := newEnv(t)
 		e.orders.ord.Deposit.Status = order.DepositProofSubmitted
-		_, err := e.svc.StartMyPayment(customerClaims, ref, payment.ProviderPaymob, order.PurposeDeposit)
+		_, err := e.svc.StartMyPayment(t.Context(), customerClaims, ref, payment.ProviderPaymob, order.PurposeDeposit)
 		assert.ErrorIs(t, err, payment.ErrNotPayable)
 
-		_, err = e.svc.StartMyPayment(customerClaims, ref, payment.ProviderStripe, order.PurposeFull)
+		_, err = e.svc.StartMyPayment(t.Context(), customerClaims, ref, payment.ProviderStripe, order.PurposeFull)
 		assert.ErrorIs(t, err, payment.ErrUnavailable)
 
-		_, err = e.svc.StartMyPayment(nil, ref, payment.ProviderPaymob, order.PurposeFull)
+		_, err = e.svc.StartMyPayment(t.Context(), nil, ref, payment.ProviderPaymob, order.PurposeFull)
 		assert.ErrorIs(t, err, errs.ErrForbidden)
 	})
 
 	t.Run("a provider error fails the payment", func(t *testing.T) {
 		e := newEnv(t)
 		e.gw.startErr = errors.New("boom")
-		_, err := e.svc.StartMyPayment(customerClaims, ref, payment.ProviderPaymob, order.PurposeDeposit)
+		_, err := e.svc.StartMyPayment(t.Context(), customerClaims, ref, payment.ProviderPaymob, order.PurposeDeposit)
 		assert.ErrorIs(t, err, payment.ErrGateway)
 		assert.Equal(t, payment.StatusFailed, e.payments.only(t).Status)
 	})
@@ -312,13 +313,13 @@ func TestHandleWebhook(t *testing.T) {
 		got := e.payments.only(t)
 		assert.Equal(t, payment.StatusSucceeded, got.Status)
 		assert.Equal(t, "tx-1", got.ProviderRef)
-		ord := e.orders.get()
+		ord := e.orders.get(t.Context())
 		assert.Equal(t, order.DepositConfirmed, ord.Deposit.Status)
 		assert.Equal(t, order.StatusConfirmed, ord.Status)
 		assert.Len(t, ord.ReceivedAmounts, 1, "the duplicate didn't pay twice")
 		assert.Len(t, e.events.Events(), 1)
 
-		mine, err := e.svc.GetMyPayment(customerClaims, ref, p.ID)
+		mine, err := e.svc.GetMyPayment(t.Context(), customerClaims, ref, p.ID)
 		require.NoError(t, err)
 		assert.Equal(t, payment.StatusSucceeded, mine.Status)
 	})
@@ -330,7 +331,7 @@ func TestHandleWebhook(t *testing.T) {
 		err := e.webhook(t, nil)
 		assert.ErrorIs(t, err, interfaces.ErrInvalidSignature)
 		assert.Equal(t, payment.StatusPending, e.payments.only(t).Status)
-		assert.Empty(t, e.orders.get().ReceivedAmounts)
+		assert.Empty(t, e.orders.get(t.Context()).ReceivedAmounts)
 	})
 
 	t.Run("a wrong amount or another checkout isn't credited", func(t *testing.T) {
@@ -346,7 +347,7 @@ func TestHandleWebhook(t *testing.T) {
 		short.AmountCents = 100
 		require.NoError(t, e.webhook(t, short))
 		assert.Equal(t, payment.StatusFailed, e.payments.only(t).Status)
-		assert.Empty(t, e.orders.get().ReceivedAmounts)
+		assert.Empty(t, e.orders.get(t.Context()).ReceivedAmounts)
 	})
 
 	t.Run("a declined payment fails", func(t *testing.T) {
@@ -358,13 +359,13 @@ func TestHandleWebhook(t *testing.T) {
 		got := e.payments.only(t)
 		assert.Equal(t, payment.StatusFailed, got.Status)
 		assert.Equal(t, "Insufficient funds", got.FailureReason)
-		assert.Equal(t, order.DepositAwaiting, e.orders.get().Deposit.Status)
+		assert.Equal(t, order.DepositAwaiting, e.orders.get(t.Context()).Deposit.Status)
 	})
 
 	t.Run("money for a canceled order goes back", func(t *testing.T) {
 		e := newEnv(t)
 		p := e.start(t, order.PurposeDeposit)
-		_, err := e.orderSvc.CancelMyOrder(customerClaims, ref, "")
+		_, err := e.orderSvc.CancelMyOrder(t.Context(), customerClaims, ref, "")
 		require.NoError(t, err)
 
 		require.NoError(t, e.webhook(t, paid(p)))
@@ -373,7 +374,7 @@ func TestHandleWebhook(t *testing.T) {
 		require.Len(t, e.gw.refunds, 1)
 		assert.Equal(t, int64(30000), e.gw.refunds[0].AmountCents)
 		assert.Equal(t, "tx-1", e.gw.refunds[0].ProviderRef)
-		assert.Empty(t, e.orders.get().ReceivedAmounts)
+		assert.Empty(t, e.orders.get(t.Context()).ReceivedAmounts)
 	})
 }
 
@@ -381,10 +382,10 @@ func TestHandleWebhook(t *testing.T) {
 // payment service, like the application's event bus does.
 func (e *env) cancelAndRefund(t *testing.T) *order.Order {
 	t.Helper()
-	ord, err := e.orderSvc.CancelOrder(adminClaims, orderID, "out of leather")
+	ord, err := e.orderSvc.CancelOrder(t.Context(), adminClaims, orderID, "out of leather")
 	require.NoError(t, err)
-	e.svc.HandleEvent(context.Background(), order.Canceled{Order: ord})
-	return e.orders.get()
+	e.svc.HandleEvent(t.Context(), order.Canceled{Order: ord})
+	return e.orders.get(t.Context())
 }
 
 func TestRefundsOnCancel(t *testing.T) {
@@ -424,17 +425,17 @@ func TestRefundsOnCancel(t *testing.T) {
 		ord := e.cancelAndRefund(t)
 		assert.Equal(t, 300.0, ord.OnlineRefundDue())
 
-		_, err := e.svc.RefundOrder(customerClaims, orderID)
+		_, err := e.svc.RefundOrder(t.Context(), customerClaims, orderID)
 		assert.ErrorIs(t, err, errs.ErrForbidden)
 
 		e.gw.refundErr = nil
-		ord, err = e.svc.RefundOrder(adminClaims, orderID)
+		ord, err = e.svc.RefundOrder(t.Context(), adminClaims, orderID)
 		require.NoError(t, err)
 		assert.Zero(t, ord.OnlineRefundDue())
 		assert.Equal(t, order.DepositRefunded, ord.Deposit.Status)
 
 		// Nothing left: a second retry refunds nothing.
-		_, err = e.svc.RefundOrder(adminClaims, orderID)
+		_, err = e.svc.RefundOrder(t.Context(), adminClaims, orderID)
 		require.NoError(t, err)
 		assert.Len(t, e.gw.refunds, 1)
 	})
@@ -442,10 +443,10 @@ func TestRefundsOnCancel(t *testing.T) {
 
 func TestManualDepositIsRecorded(t *testing.T) {
 	e := newEnv(t)
-	ord := e.orders.get()
+	ord := e.orders.get(t.Context())
 	ord.Deposit.Status = order.DepositConfirmed
-	e.svc.HandleEvent(context.Background(), order.DepositReceived{Order: ord})
-	e.svc.HandleEvent(context.Background(), order.DepositReceived{Order: ord})
+	e.svc.HandleEvent(t.Context(), order.DepositReceived{Order: ord})
+	e.svc.HandleEvent(t.Context(), order.DepositReceived{Order: ord})
 
 	got := e.payments.only(t)
 	assert.Equal(t, payment.ProviderManual, got.Provider)

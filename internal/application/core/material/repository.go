@@ -1,8 +1,10 @@
 package material
 
+import "context"
+
 type MaterialRepository interface {
-	GetMaterials(opts ...RetrieveOptsFunc) ([]Material, error)
-	GetMaterialByID(id string, opts ...RetrieveOptsFunc) (*Material, error)
-	CreateMaterial(mat *Material, opts ...RetrieveOptsFunc) (*Material, error)
-	UpdateMaterialByID(id string, mat *Material, opts ...RetrieveOptsFunc) (*Material, error)
+	GetMaterials(ctx context.Context, opts ...RetrieveOptsFunc) ([]Material, error)
+	GetMaterialByID(ctx context.Context, id string, opts ...RetrieveOptsFunc) (*Material, error)
+	CreateMaterial(ctx context.Context, mat *Material, opts ...RetrieveOptsFunc) (*Material, error)
+	UpdateMaterialByID(ctx context.Context, id string, mat *Material, opts ...RetrieveOptsFunc) (*Material, error)
 }

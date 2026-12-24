@@ -5,6 +5,8 @@
 package client_mock
 
 import (
+	"context"
+
 	"github.com/omareloui/odinls/internal/adapters/jwt"
 	"github.com/omareloui/odinls/internal/application/core/client"
 	"github.com/omareloui/odinls/internal/application/core/user"
@@ -48,8 +50,8 @@ func (_m *MockClientService) EXPECT() *MockClientService_Expecter {
 }
 
 // AddAddress provides a mock function for the type MockClientService
-func (_mock *MockClientService) AddAddress(claims *jwtadapter.AccessClaims, clientID string, addr *client.Address) (*client.Client, error) {
-	ret := _mock.Called(claims, clientID, addr)
+func (_mock *MockClientService) AddAddress(ctx context.Context, claims *jwtadapter.AccessClaims, clientID string, addr *client.Address) (*client.Client, error) {
+	ret := _mock.Called(ctx, claims, clientID, addr)
 
 	if len(ret) == 0 {
 		panic("no return value specified for AddAddress")
@@ -57,18 +59,18 @@ func (_mock *MockClientService) AddAddress(claims *jwtadapter.AccessClaims, clie
 
 	var r0 *client.Client
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(*jwtadapter.AccessClaims, string, *client.Address) (*client.Client, error)); ok {
-		return returnFunc(claims, clientID, addr)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *jwtadapter.AccessClaims, string, *client.Address) (*client.Client, error)); ok {
+		return returnFunc(ctx, claims, clientID, addr)
 	}
-	if returnFunc, ok := ret.Get(0).(func(*jwtadapter.AccessClaims, string, *client.Address) *client.Client); ok {
-		r0 = returnFunc(claims, clientID, addr)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *jwtadapter.AccessClaims, string, *client.Address) *client.Client); ok {
+		r0 = returnFunc(ctx, claims, clientID, addr)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).(*client.Client)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(*jwtadapter.AccessClaims, string, *client.Address) error); ok {
-		r1 = returnFunc(claims, clientID, addr)
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *jwtadapter.AccessClaims, string, *client.Address) error); ok {
+		r1 = returnFunc(ctx, claims, clientID, addr)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -81,635 +83,23 @@ type MockClientService_AddAddress_Call struct {
 }
 
 // AddAddress is a helper method to define mock.On call
+//   - ctx context.Context
 //   - claims *jwtadapter.AccessClaims
 //   - clientID string
 //   - addr *client.Address
-func (_e *MockClientService_Expecter) AddAddress(claims any, clientID any, addr any) *MockClientService_AddAddress_Call {
-	return &MockClientService_AddAddress_Call{Call: _e.mock.On("AddAddress", claims, clientID, addr)}
+func (_e *MockClientService_Expecter) AddAddress(ctx any, claims any, clientID any, addr any) *MockClientService_AddAddress_Call {
+	return &MockClientService_AddAddress_Call{Call: _e.mock.On("AddAddress", ctx, claims, clientID, addr)}
 }
 
-func (_c *MockClientService_AddAddress_Call) Run(run func(claims *jwtadapter.AccessClaims, clientID string, addr *client.Address)) *MockClientService_AddAddress_Call {
+func (_c *MockClientService_AddAddress_Call) Run(run func(ctx context.Context, claims *jwtadapter.AccessClaims, clientID string, addr *client.Address)) *MockClientService_AddAddress_Call {
 	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 *jwtadapter.AccessClaims
+		var arg0 context.Context
 		if args[0] != nil {
-			arg0 = args[0].(*jwtadapter.AccessClaims)
+			arg0 = args[0].(context.Context)
 		}
-		var arg1 string
+		var arg1 *jwtadapter.AccessClaims
 		if args[1] != nil {
-			arg1 = args[1].(string)
-		}
-		var arg2 *client.Address
-		if args[2] != nil {
-			arg2 = args[2].(*client.Address)
-		}
-		run(
-			arg0,
-			arg1,
-			arg2,
-		)
-	})
-	return _c
-}
-
-func (_c *MockClientService_AddAddress_Call) Return(client1 *client.Client, err error) *MockClientService_AddAddress_Call {
-	_c.Call.Return(client1, err)
-	return _c
-}
-
-func (_c *MockClientService_AddAddress_Call) RunAndReturn(run func(claims *jwtadapter.AccessClaims, clientID string, addr *client.Address) (*client.Client, error)) *MockClientService_AddAddress_Call {
-	_c.Call.Return(run)
-	return _c
-}
-
-// CreateClient provides a mock function for the type MockClientService
-func (_mock *MockClientService) CreateClient(claims *jwtadapter.AccessClaims, client1 *client.Client) (*client.Client, error) {
-	ret := _mock.Called(claims, client1)
-
-	if len(ret) == 0 {
-		panic("no return value specified for CreateClient")
-	}
-
-	var r0 *client.Client
-	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(*jwtadapter.AccessClaims, *client.Client) (*client.Client, error)); ok {
-		return returnFunc(claims, client1)
-	}
-	if returnFunc, ok := ret.Get(0).(func(*jwtadapter.AccessClaims, *client.Client) *client.Client); ok {
-		r0 = returnFunc(claims, client1)
-	} else {
-		if ret.Get(0) != nil {
-			r0 = ret.Get(0).(*client.Client)
-		}
-	}
-	if returnFunc, ok := ret.Get(1).(func(*jwtadapter.AccessClaims, *client.Client) error); ok {
-		r1 = returnFunc(claims, client1)
-	} else {
-		r1 = ret.Error(1)
-	}
-	return r0, r1
-}
-
-// MockClientService_CreateClient_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'CreateClient'
-type MockClientService_CreateClient_Call struct {
-	*mock.Call
-}
-
-// CreateClient is a helper method to define mock.On call
-//   - claims *jwtadapter.AccessClaims
-//   - client1 *client.Client
-func (_e *MockClientService_Expecter) CreateClient(claims any, client1 any) *MockClientService_CreateClient_Call {
-	return &MockClientService_CreateClient_Call{Call: _e.mock.On("CreateClient", claims, client1)}
-}
-
-func (_c *MockClientService_CreateClient_Call) Run(run func(claims *jwtadapter.AccessClaims, client1 *client.Client)) *MockClientService_CreateClient_Call {
-	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 *jwtadapter.AccessClaims
-		if args[0] != nil {
-			arg0 = args[0].(*jwtadapter.AccessClaims)
-		}
-		var arg1 *client.Client
-		if args[1] != nil {
-			arg1 = args[1].(*client.Client)
-		}
-		run(
-			arg0,
-			arg1,
-		)
-	})
-	return _c
-}
-
-func (_c *MockClientService_CreateClient_Call) Return(client11 *client.Client, err error) *MockClientService_CreateClient_Call {
-	_c.Call.Return(client11, err)
-	return _c
-}
-
-func (_c *MockClientService_CreateClient_Call) RunAndReturn(run func(claims *jwtadapter.AccessClaims, client1 *client.Client) (*client.Client, error)) *MockClientService_CreateClient_Call {
-	_c.Call.Return(run)
-	return _c
-}
-
-// DeleteAddress provides a mock function for the type MockClientService
-func (_mock *MockClientService) DeleteAddress(claims *jwtadapter.AccessClaims, clientID string, addressID string) (*client.Client, error) {
-	ret := _mock.Called(claims, clientID, addressID)
-
-	if len(ret) == 0 {
-		panic("no return value specified for DeleteAddress")
-	}
-
-	var r0 *client.Client
-	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(*jwtadapter.AccessClaims, string, string) (*client.Client, error)); ok {
-		return returnFunc(claims, clientID, addressID)
-	}
-	if returnFunc, ok := ret.Get(0).(func(*jwtadapter.AccessClaims, string, string) *client.Client); ok {
-		r0 = returnFunc(claims, clientID, addressID)
-	} else {
-		if ret.Get(0) != nil {
-			r0 = ret.Get(0).(*client.Client)
-		}
-	}
-	if returnFunc, ok := ret.Get(1).(func(*jwtadapter.AccessClaims, string, string) error); ok {
-		r1 = returnFunc(claims, clientID, addressID)
-	} else {
-		r1 = ret.Error(1)
-	}
-	return r0, r1
-}
-
-// MockClientService_DeleteAddress_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'DeleteAddress'
-type MockClientService_DeleteAddress_Call struct {
-	*mock.Call
-}
-
-// DeleteAddress is a helper method to define mock.On call
-//   - claims *jwtadapter.AccessClaims
-//   - clientID string
-//   - addressID string
-func (_e *MockClientService_Expecter) DeleteAddress(claims any, clientID any, addressID any) *MockClientService_DeleteAddress_Call {
-	return &MockClientService_DeleteAddress_Call{Call: _e.mock.On("DeleteAddress", claims, clientID, addressID)}
-}
-
-func (_c *MockClientService_DeleteAddress_Call) Run(run func(claims *jwtadapter.AccessClaims, clientID string, addressID string)) *MockClientService_DeleteAddress_Call {
-	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 *jwtadapter.AccessClaims
-		if args[0] != nil {
-			arg0 = args[0].(*jwtadapter.AccessClaims)
-		}
-		var arg1 string
-		if args[1] != nil {
-			arg1 = args[1].(string)
-		}
-		var arg2 string
-		if args[2] != nil {
-			arg2 = args[2].(string)
-		}
-		run(
-			arg0,
-			arg1,
-			arg2,
-		)
-	})
-	return _c
-}
-
-func (_c *MockClientService_DeleteAddress_Call) Return(client1 *client.Client, err error) *MockClientService_DeleteAddress_Call {
-	_c.Call.Return(client1, err)
-	return _c
-}
-
-func (_c *MockClientService_DeleteAddress_Call) RunAndReturn(run func(claims *jwtadapter.AccessClaims, clientID string, addressID string) (*client.Client, error)) *MockClientService_DeleteAddress_Call {
-	_c.Call.Return(run)
-	return _c
-}
-
-// EnsureClientForUser provides a mock function for the type MockClientService
-func (_mock *MockClientService) EnsureClientForUser(usr *user.User) (*client.Client, error) {
-	ret := _mock.Called(usr)
-
-	if len(ret) == 0 {
-		panic("no return value specified for EnsureClientForUser")
-	}
-
-	var r0 *client.Client
-	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(*user.User) (*client.Client, error)); ok {
-		return returnFunc(usr)
-	}
-	if returnFunc, ok := ret.Get(0).(func(*user.User) *client.Client); ok {
-		r0 = returnFunc(usr)
-	} else {
-		if ret.Get(0) != nil {
-			r0 = ret.Get(0).(*client.Client)
-		}
-	}
-	if returnFunc, ok := ret.Get(1).(func(*user.User) error); ok {
-		r1 = returnFunc(usr)
-	} else {
-		r1 = ret.Error(1)
-	}
-	return r0, r1
-}
-
-// MockClientService_EnsureClientForUser_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'EnsureClientForUser'
-type MockClientService_EnsureClientForUser_Call struct {
-	*mock.Call
-}
-
-// EnsureClientForUser is a helper method to define mock.On call
-//   - usr *user.User
-func (_e *MockClientService_Expecter) EnsureClientForUser(usr any) *MockClientService_EnsureClientForUser_Call {
-	return &MockClientService_EnsureClientForUser_Call{Call: _e.mock.On("EnsureClientForUser", usr)}
-}
-
-func (_c *MockClientService_EnsureClientForUser_Call) Run(run func(usr *user.User)) *MockClientService_EnsureClientForUser_Call {
-	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 *user.User
-		if args[0] != nil {
-			arg0 = args[0].(*user.User)
-		}
-		run(
-			arg0,
-		)
-	})
-	return _c
-}
-
-func (_c *MockClientService_EnsureClientForUser_Call) Return(client1 *client.Client, err error) *MockClientService_EnsureClientForUser_Call {
-	_c.Call.Return(client1, err)
-	return _c
-}
-
-func (_c *MockClientService_EnsureClientForUser_Call) RunAndReturn(run func(usr *user.User) (*client.Client, error)) *MockClientService_EnsureClientForUser_Call {
-	_c.Call.Return(run)
-	return _c
-}
-
-// GetClientByID provides a mock function for the type MockClientService
-func (_mock *MockClientService) GetClientByID(claims *jwtadapter.AccessClaims, id string) (*client.Client, error) {
-	ret := _mock.Called(claims, id)
-
-	if len(ret) == 0 {
-		panic("no return value specified for GetClientByID")
-	}
-
-	var r0 *client.Client
-	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(*jwtadapter.AccessClaims, string) (*client.Client, error)); ok {
-		return returnFunc(claims, id)
-	}
-	if returnFunc, ok := ret.Get(0).(func(*jwtadapter.AccessClaims, string) *client.Client); ok {
-		r0 = returnFunc(claims, id)
-	} else {
-		if ret.Get(0) != nil {
-			r0 = ret.Get(0).(*client.Client)
-		}
-	}
-	if returnFunc, ok := ret.Get(1).(func(*jwtadapter.AccessClaims, string) error); ok {
-		r1 = returnFunc(claims, id)
-	} else {
-		r1 = ret.Error(1)
-	}
-	return r0, r1
-}
-
-// MockClientService_GetClientByID_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GetClientByID'
-type MockClientService_GetClientByID_Call struct {
-	*mock.Call
-}
-
-// GetClientByID is a helper method to define mock.On call
-//   - claims *jwtadapter.AccessClaims
-//   - id string
-func (_e *MockClientService_Expecter) GetClientByID(claims any, id any) *MockClientService_GetClientByID_Call {
-	return &MockClientService_GetClientByID_Call{Call: _e.mock.On("GetClientByID", claims, id)}
-}
-
-func (_c *MockClientService_GetClientByID_Call) Run(run func(claims *jwtadapter.AccessClaims, id string)) *MockClientService_GetClientByID_Call {
-	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 *jwtadapter.AccessClaims
-		if args[0] != nil {
-			arg0 = args[0].(*jwtadapter.AccessClaims)
-		}
-		var arg1 string
-		if args[1] != nil {
-			arg1 = args[1].(string)
-		}
-		run(
-			arg0,
-			arg1,
-		)
-	})
-	return _c
-}
-
-func (_c *MockClientService_GetClientByID_Call) Return(client1 *client.Client, err error) *MockClientService_GetClientByID_Call {
-	_c.Call.Return(client1, err)
-	return _c
-}
-
-func (_c *MockClientService_GetClientByID_Call) RunAndReturn(run func(claims *jwtadapter.AccessClaims, id string) (*client.Client, error)) *MockClientService_GetClientByID_Call {
-	_c.Call.Return(run)
-	return _c
-}
-
-// GetClientByUserID provides a mock function for the type MockClientService
-func (_mock *MockClientService) GetClientByUserID(claims *jwtadapter.AccessClaims, userID string) (*client.Client, error) {
-	ret := _mock.Called(claims, userID)
-
-	if len(ret) == 0 {
-		panic("no return value specified for GetClientByUserID")
-	}
-
-	var r0 *client.Client
-	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(*jwtadapter.AccessClaims, string) (*client.Client, error)); ok {
-		return returnFunc(claims, userID)
-	}
-	if returnFunc, ok := ret.Get(0).(func(*jwtadapter.AccessClaims, string) *client.Client); ok {
-		r0 = returnFunc(claims, userID)
-	} else {
-		if ret.Get(0) != nil {
-			r0 = ret.Get(0).(*client.Client)
-		}
-	}
-	if returnFunc, ok := ret.Get(1).(func(*jwtadapter.AccessClaims, string) error); ok {
-		r1 = returnFunc(claims, userID)
-	} else {
-		r1 = ret.Error(1)
-	}
-	return r0, r1
-}
-
-// MockClientService_GetClientByUserID_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GetClientByUserID'
-type MockClientService_GetClientByUserID_Call struct {
-	*mock.Call
-}
-
-// GetClientByUserID is a helper method to define mock.On call
-//   - claims *jwtadapter.AccessClaims
-//   - userID string
-func (_e *MockClientService_Expecter) GetClientByUserID(claims any, userID any) *MockClientService_GetClientByUserID_Call {
-	return &MockClientService_GetClientByUserID_Call{Call: _e.mock.On("GetClientByUserID", claims, userID)}
-}
-
-func (_c *MockClientService_GetClientByUserID_Call) Run(run func(claims *jwtadapter.AccessClaims, userID string)) *MockClientService_GetClientByUserID_Call {
-	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 *jwtadapter.AccessClaims
-		if args[0] != nil {
-			arg0 = args[0].(*jwtadapter.AccessClaims)
-		}
-		var arg1 string
-		if args[1] != nil {
-			arg1 = args[1].(string)
-		}
-		run(
-			arg0,
-			arg1,
-		)
-	})
-	return _c
-}
-
-func (_c *MockClientService_GetClientByUserID_Call) Return(client1 *client.Client, err error) *MockClientService_GetClientByUserID_Call {
-	_c.Call.Return(client1, err)
-	return _c
-}
-
-func (_c *MockClientService_GetClientByUserID_Call) RunAndReturn(run func(claims *jwtadapter.AccessClaims, userID string) (*client.Client, error)) *MockClientService_GetClientByUserID_Call {
-	_c.Call.Return(run)
-	return _c
-}
-
-// GetClients provides a mock function for the type MockClientService
-func (_mock *MockClientService) GetClients(claims *jwtadapter.AccessClaims) ([]client.Client, error) {
-	ret := _mock.Called(claims)
-
-	if len(ret) == 0 {
-		panic("no return value specified for GetClients")
-	}
-
-	var r0 []client.Client
-	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(*jwtadapter.AccessClaims) ([]client.Client, error)); ok {
-		return returnFunc(claims)
-	}
-	if returnFunc, ok := ret.Get(0).(func(*jwtadapter.AccessClaims) []client.Client); ok {
-		r0 = returnFunc(claims)
-	} else {
-		if ret.Get(0) != nil {
-			r0 = ret.Get(0).([]client.Client)
-		}
-	}
-	if returnFunc, ok := ret.Get(1).(func(*jwtadapter.AccessClaims) error); ok {
-		r1 = returnFunc(claims)
-	} else {
-		r1 = ret.Error(1)
-	}
-	return r0, r1
-}
-
-// MockClientService_GetClients_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GetClients'
-type MockClientService_GetClients_Call struct {
-	*mock.Call
-}
-
-// GetClients is a helper method to define mock.On call
-//   - claims *jwtadapter.AccessClaims
-func (_e *MockClientService_Expecter) GetClients(claims any) *MockClientService_GetClients_Call {
-	return &MockClientService_GetClients_Call{Call: _e.mock.On("GetClients", claims)}
-}
-
-func (_c *MockClientService_GetClients_Call) Run(run func(claims *jwtadapter.AccessClaims)) *MockClientService_GetClients_Call {
-	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 *jwtadapter.AccessClaims
-		if args[0] != nil {
-			arg0 = args[0].(*jwtadapter.AccessClaims)
-		}
-		run(
-			arg0,
-		)
-	})
-	return _c
-}
-
-func (_c *MockClientService_GetClients_Call) Return(clients []client.Client, err error) *MockClientService_GetClients_Call {
-	_c.Call.Return(clients, err)
-	return _c
-}
-
-func (_c *MockClientService_GetClients_Call) RunAndReturn(run func(claims *jwtadapter.AccessClaims) ([]client.Client, error)) *MockClientService_GetClients_Call {
-	_c.Call.Return(run)
-	return _c
-}
-
-// SetDefaultAddress provides a mock function for the type MockClientService
-func (_mock *MockClientService) SetDefaultAddress(claims *jwtadapter.AccessClaims, clientID string, addressID string) (*client.Client, error) {
-	ret := _mock.Called(claims, clientID, addressID)
-
-	if len(ret) == 0 {
-		panic("no return value specified for SetDefaultAddress")
-	}
-
-	var r0 *client.Client
-	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(*jwtadapter.AccessClaims, string, string) (*client.Client, error)); ok {
-		return returnFunc(claims, clientID, addressID)
-	}
-	if returnFunc, ok := ret.Get(0).(func(*jwtadapter.AccessClaims, string, string) *client.Client); ok {
-		r0 = returnFunc(claims, clientID, addressID)
-	} else {
-		if ret.Get(0) != nil {
-			r0 = ret.Get(0).(*client.Client)
-		}
-	}
-	if returnFunc, ok := ret.Get(1).(func(*jwtadapter.AccessClaims, string, string) error); ok {
-		r1 = returnFunc(claims, clientID, addressID)
-	} else {
-		r1 = ret.Error(1)
-	}
-	return r0, r1
-}
-
-// MockClientService_SetDefaultAddress_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'SetDefaultAddress'
-type MockClientService_SetDefaultAddress_Call struct {
-	*mock.Call
-}
-
-// SetDefaultAddress is a helper method to define mock.On call
-//   - claims *jwtadapter.AccessClaims
-//   - clientID string
-//   - addressID string
-func (_e *MockClientService_Expecter) SetDefaultAddress(claims any, clientID any, addressID any) *MockClientService_SetDefaultAddress_Call {
-	return &MockClientService_SetDefaultAddress_Call{Call: _e.mock.On("SetDefaultAddress", claims, clientID, addressID)}
-}
-
-func (_c *MockClientService_SetDefaultAddress_Call) Run(run func(claims *jwtadapter.AccessClaims, clientID string, addressID string)) *MockClientService_SetDefaultAddress_Call {
-	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 *jwtadapter.AccessClaims
-		if args[0] != nil {
-			arg0 = args[0].(*jwtadapter.AccessClaims)
-		}
-		var arg1 string
-		if args[1] != nil {
-			arg1 = args[1].(string)
-		}
-		var arg2 string
-		if args[2] != nil {
-			arg2 = args[2].(string)
-		}
-		run(
-			arg0,
-			arg1,
-			arg2,
-		)
-	})
-	return _c
-}
-
-func (_c *MockClientService_SetDefaultAddress_Call) Return(client1 *client.Client, err error) *MockClientService_SetDefaultAddress_Call {
-	_c.Call.Return(client1, err)
-	return _c
-}
-
-func (_c *MockClientService_SetDefaultAddress_Call) RunAndReturn(run func(claims *jwtadapter.AccessClaims, clientID string, addressID string) (*client.Client, error)) *MockClientService_SetDefaultAddress_Call {
-	_c.Call.Return(run)
-	return _c
-}
-
-// SyncClientName provides a mock function for the type MockClientService
-func (_mock *MockClientService) SyncClientName(usr *user.User) (*client.Client, error) {
-	ret := _mock.Called(usr)
-
-	if len(ret) == 0 {
-		panic("no return value specified for SyncClientName")
-	}
-
-	var r0 *client.Client
-	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(*user.User) (*client.Client, error)); ok {
-		return returnFunc(usr)
-	}
-	if returnFunc, ok := ret.Get(0).(func(*user.User) *client.Client); ok {
-		r0 = returnFunc(usr)
-	} else {
-		if ret.Get(0) != nil {
-			r0 = ret.Get(0).(*client.Client)
-		}
-	}
-	if returnFunc, ok := ret.Get(1).(func(*user.User) error); ok {
-		r1 = returnFunc(usr)
-	} else {
-		r1 = ret.Error(1)
-	}
-	return r0, r1
-}
-
-// MockClientService_SyncClientName_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'SyncClientName'
-type MockClientService_SyncClientName_Call struct {
-	*mock.Call
-}
-
-// SyncClientName is a helper method to define mock.On call
-//   - usr *user.User
-func (_e *MockClientService_Expecter) SyncClientName(usr any) *MockClientService_SyncClientName_Call {
-	return &MockClientService_SyncClientName_Call{Call: _e.mock.On("SyncClientName", usr)}
-}
-
-func (_c *MockClientService_SyncClientName_Call) Run(run func(usr *user.User)) *MockClientService_SyncClientName_Call {
-	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 *user.User
-		if args[0] != nil {
-			arg0 = args[0].(*user.User)
-		}
-		run(
-			arg0,
-		)
-	})
-	return _c
-}
-
-func (_c *MockClientService_SyncClientName_Call) Return(client1 *client.Client, err error) *MockClientService_SyncClientName_Call {
-	_c.Call.Return(client1, err)
-	return _c
-}
-
-func (_c *MockClientService_SyncClientName_Call) RunAndReturn(run func(usr *user.User) (*client.Client, error)) *MockClientService_SyncClientName_Call {
-	_c.Call.Return(run)
-	return _c
-}
-
-// UpdateAddress provides a mock function for the type MockClientService
-func (_mock *MockClientService) UpdateAddress(claims *jwtadapter.AccessClaims, clientID string, addressID string, addr *client.Address) (*client.Client, error) {
-	ret := _mock.Called(claims, clientID, addressID, addr)
-
-	if len(ret) == 0 {
-		panic("no return value specified for UpdateAddress")
-	}
-
-	var r0 *client.Client
-	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(*jwtadapter.AccessClaims, string, string, *client.Address) (*client.Client, error)); ok {
-		return returnFunc(claims, clientID, addressID, addr)
-	}
-	if returnFunc, ok := ret.Get(0).(func(*jwtadapter.AccessClaims, string, string, *client.Address) *client.Client); ok {
-		r0 = returnFunc(claims, clientID, addressID, addr)
-	} else {
-		if ret.Get(0) != nil {
-			r0 = ret.Get(0).(*client.Client)
-		}
-	}
-	if returnFunc, ok := ret.Get(1).(func(*jwtadapter.AccessClaims, string, string, *client.Address) error); ok {
-		r1 = returnFunc(claims, clientID, addressID, addr)
-	} else {
-		r1 = ret.Error(1)
-	}
-	return r0, r1
-}
-
-// MockClientService_UpdateAddress_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'UpdateAddress'
-type MockClientService_UpdateAddress_Call struct {
-	*mock.Call
-}
-
-// UpdateAddress is a helper method to define mock.On call
-//   - claims *jwtadapter.AccessClaims
-//   - clientID string
-//   - addressID string
-//   - addr *client.Address
-func (_e *MockClientService_Expecter) UpdateAddress(claims any, clientID any, addressID any, addr any) *MockClientService_UpdateAddress_Call {
-	return &MockClientService_UpdateAddress_Call{Call: _e.mock.On("UpdateAddress", claims, clientID, addressID, addr)}
-}
-
-func (_c *MockClientService_UpdateAddress_Call) Run(run func(claims *jwtadapter.AccessClaims, clientID string, addressID string, addr *client.Address)) *MockClientService_UpdateAddress_Call {
-	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 *jwtadapter.AccessClaims
-		if args[0] != nil {
-			arg0 = args[0].(*jwtadapter.AccessClaims)
-		}
-		var arg1 string
-		if args[1] != nil {
-			arg1 = args[1].(string)
+			arg1 = args[1].(*jwtadapter.AccessClaims)
 		}
 		var arg2 string
 		if args[2] != nil {
@@ -729,66 +119,66 @@ func (_c *MockClientService_UpdateAddress_Call) Run(run func(claims *jwtadapter.
 	return _c
 }
 
-func (_c *MockClientService_UpdateAddress_Call) Return(client1 *client.Client, err error) *MockClientService_UpdateAddress_Call {
+func (_c *MockClientService_AddAddress_Call) Return(client1 *client.Client, err error) *MockClientService_AddAddress_Call {
 	_c.Call.Return(client1, err)
 	return _c
 }
 
-func (_c *MockClientService_UpdateAddress_Call) RunAndReturn(run func(claims *jwtadapter.AccessClaims, clientID string, addressID string, addr *client.Address) (*client.Client, error)) *MockClientService_UpdateAddress_Call {
+func (_c *MockClientService_AddAddress_Call) RunAndReturn(run func(ctx context.Context, claims *jwtadapter.AccessClaims, clientID string, addr *client.Address) (*client.Client, error)) *MockClientService_AddAddress_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
-// UpdateClientByID provides a mock function for the type MockClientService
-func (_mock *MockClientService) UpdateClientByID(claims *jwtadapter.AccessClaims, id string, client1 *client.Client) (*client.Client, error) {
-	ret := _mock.Called(claims, id, client1)
+// CreateClient provides a mock function for the type MockClientService
+func (_mock *MockClientService) CreateClient(ctx context.Context, claims *jwtadapter.AccessClaims, client1 *client.Client) (*client.Client, error) {
+	ret := _mock.Called(ctx, claims, client1)
 
 	if len(ret) == 0 {
-		panic("no return value specified for UpdateClientByID")
+		panic("no return value specified for CreateClient")
 	}
 
 	var r0 *client.Client
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(*jwtadapter.AccessClaims, string, *client.Client) (*client.Client, error)); ok {
-		return returnFunc(claims, id, client1)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *jwtadapter.AccessClaims, *client.Client) (*client.Client, error)); ok {
+		return returnFunc(ctx, claims, client1)
 	}
-	if returnFunc, ok := ret.Get(0).(func(*jwtadapter.AccessClaims, string, *client.Client) *client.Client); ok {
-		r0 = returnFunc(claims, id, client1)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *jwtadapter.AccessClaims, *client.Client) *client.Client); ok {
+		r0 = returnFunc(ctx, claims, client1)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).(*client.Client)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(*jwtadapter.AccessClaims, string, *client.Client) error); ok {
-		r1 = returnFunc(claims, id, client1)
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *jwtadapter.AccessClaims, *client.Client) error); ok {
+		r1 = returnFunc(ctx, claims, client1)
 	} else {
 		r1 = ret.Error(1)
 	}
 	return r0, r1
 }
 
-// MockClientService_UpdateClientByID_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'UpdateClientByID'
-type MockClientService_UpdateClientByID_Call struct {
+// MockClientService_CreateClient_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'CreateClient'
+type MockClientService_CreateClient_Call struct {
 	*mock.Call
 }
 
-// UpdateClientByID is a helper method to define mock.On call
+// CreateClient is a helper method to define mock.On call
+//   - ctx context.Context
 //   - claims *jwtadapter.AccessClaims
-//   - id string
 //   - client1 *client.Client
-func (_e *MockClientService_Expecter) UpdateClientByID(claims any, id any, client1 any) *MockClientService_UpdateClientByID_Call {
-	return &MockClientService_UpdateClientByID_Call{Call: _e.mock.On("UpdateClientByID", claims, id, client1)}
+func (_e *MockClientService_Expecter) CreateClient(ctx any, claims any, client1 any) *MockClientService_CreateClient_Call {
+	return &MockClientService_CreateClient_Call{Call: _e.mock.On("CreateClient", ctx, claims, client1)}
 }
 
-func (_c *MockClientService_UpdateClientByID_Call) Run(run func(claims *jwtadapter.AccessClaims, id string, client1 *client.Client)) *MockClientService_UpdateClientByID_Call {
+func (_c *MockClientService_CreateClient_Call) Run(run func(ctx context.Context, claims *jwtadapter.AccessClaims, client1 *client.Client)) *MockClientService_CreateClient_Call {
 	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 *jwtadapter.AccessClaims
+		var arg0 context.Context
 		if args[0] != nil {
-			arg0 = args[0].(*jwtadapter.AccessClaims)
+			arg0 = args[0].(context.Context)
 		}
-		var arg1 string
+		var arg1 *jwtadapter.AccessClaims
 		if args[1] != nil {
-			arg1 = args[1].(string)
+			arg1 = args[1].(*jwtadapter.AccessClaims)
 		}
 		var arg2 *client.Client
 		if args[2] != nil {
@@ -803,12 +193,690 @@ func (_c *MockClientService_UpdateClientByID_Call) Run(run func(claims *jwtadapt
 	return _c
 }
 
+func (_c *MockClientService_CreateClient_Call) Return(client11 *client.Client, err error) *MockClientService_CreateClient_Call {
+	_c.Call.Return(client11, err)
+	return _c
+}
+
+func (_c *MockClientService_CreateClient_Call) RunAndReturn(run func(ctx context.Context, claims *jwtadapter.AccessClaims, client1 *client.Client) (*client.Client, error)) *MockClientService_CreateClient_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// DeleteAddress provides a mock function for the type MockClientService
+func (_mock *MockClientService) DeleteAddress(ctx context.Context, claims *jwtadapter.AccessClaims, clientID string, addressID string) (*client.Client, error) {
+	ret := _mock.Called(ctx, claims, clientID, addressID)
+
+	if len(ret) == 0 {
+		panic("no return value specified for DeleteAddress")
+	}
+
+	var r0 *client.Client
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *jwtadapter.AccessClaims, string, string) (*client.Client, error)); ok {
+		return returnFunc(ctx, claims, clientID, addressID)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *jwtadapter.AccessClaims, string, string) *client.Client); ok {
+		r0 = returnFunc(ctx, claims, clientID, addressID)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*client.Client)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *jwtadapter.AccessClaims, string, string) error); ok {
+		r1 = returnFunc(ctx, claims, clientID, addressID)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockClientService_DeleteAddress_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'DeleteAddress'
+type MockClientService_DeleteAddress_Call struct {
+	*mock.Call
+}
+
+// DeleteAddress is a helper method to define mock.On call
+//   - ctx context.Context
+//   - claims *jwtadapter.AccessClaims
+//   - clientID string
+//   - addressID string
+func (_e *MockClientService_Expecter) DeleteAddress(ctx any, claims any, clientID any, addressID any) *MockClientService_DeleteAddress_Call {
+	return &MockClientService_DeleteAddress_Call{Call: _e.mock.On("DeleteAddress", ctx, claims, clientID, addressID)}
+}
+
+func (_c *MockClientService_DeleteAddress_Call) Run(run func(ctx context.Context, claims *jwtadapter.AccessClaims, clientID string, addressID string)) *MockClientService_DeleteAddress_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 *jwtadapter.AccessClaims
+		if args[1] != nil {
+			arg1 = args[1].(*jwtadapter.AccessClaims)
+		}
+		var arg2 string
+		if args[2] != nil {
+			arg2 = args[2].(string)
+		}
+		var arg3 string
+		if args[3] != nil {
+			arg3 = args[3].(string)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+			arg3,
+		)
+	})
+	return _c
+}
+
+func (_c *MockClientService_DeleteAddress_Call) Return(client1 *client.Client, err error) *MockClientService_DeleteAddress_Call {
+	_c.Call.Return(client1, err)
+	return _c
+}
+
+func (_c *MockClientService_DeleteAddress_Call) RunAndReturn(run func(ctx context.Context, claims *jwtadapter.AccessClaims, clientID string, addressID string) (*client.Client, error)) *MockClientService_DeleteAddress_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// EnsureClientForUser provides a mock function for the type MockClientService
+func (_mock *MockClientService) EnsureClientForUser(ctx context.Context, usr *user.User) (*client.Client, error) {
+	ret := _mock.Called(ctx, usr)
+
+	if len(ret) == 0 {
+		panic("no return value specified for EnsureClientForUser")
+	}
+
+	var r0 *client.Client
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *user.User) (*client.Client, error)); ok {
+		return returnFunc(ctx, usr)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *user.User) *client.Client); ok {
+		r0 = returnFunc(ctx, usr)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*client.Client)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *user.User) error); ok {
+		r1 = returnFunc(ctx, usr)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockClientService_EnsureClientForUser_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'EnsureClientForUser'
+type MockClientService_EnsureClientForUser_Call struct {
+	*mock.Call
+}
+
+// EnsureClientForUser is a helper method to define mock.On call
+//   - ctx context.Context
+//   - usr *user.User
+func (_e *MockClientService_Expecter) EnsureClientForUser(ctx any, usr any) *MockClientService_EnsureClientForUser_Call {
+	return &MockClientService_EnsureClientForUser_Call{Call: _e.mock.On("EnsureClientForUser", ctx, usr)}
+}
+
+func (_c *MockClientService_EnsureClientForUser_Call) Run(run func(ctx context.Context, usr *user.User)) *MockClientService_EnsureClientForUser_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 *user.User
+		if args[1] != nil {
+			arg1 = args[1].(*user.User)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockClientService_EnsureClientForUser_Call) Return(client1 *client.Client, err error) *MockClientService_EnsureClientForUser_Call {
+	_c.Call.Return(client1, err)
+	return _c
+}
+
+func (_c *MockClientService_EnsureClientForUser_Call) RunAndReturn(run func(ctx context.Context, usr *user.User) (*client.Client, error)) *MockClientService_EnsureClientForUser_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// GetClientByID provides a mock function for the type MockClientService
+func (_mock *MockClientService) GetClientByID(ctx context.Context, claims *jwtadapter.AccessClaims, id string) (*client.Client, error) {
+	ret := _mock.Called(ctx, claims, id)
+
+	if len(ret) == 0 {
+		panic("no return value specified for GetClientByID")
+	}
+
+	var r0 *client.Client
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *jwtadapter.AccessClaims, string) (*client.Client, error)); ok {
+		return returnFunc(ctx, claims, id)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *jwtadapter.AccessClaims, string) *client.Client); ok {
+		r0 = returnFunc(ctx, claims, id)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*client.Client)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *jwtadapter.AccessClaims, string) error); ok {
+		r1 = returnFunc(ctx, claims, id)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockClientService_GetClientByID_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GetClientByID'
+type MockClientService_GetClientByID_Call struct {
+	*mock.Call
+}
+
+// GetClientByID is a helper method to define mock.On call
+//   - ctx context.Context
+//   - claims *jwtadapter.AccessClaims
+//   - id string
+func (_e *MockClientService_Expecter) GetClientByID(ctx any, claims any, id any) *MockClientService_GetClientByID_Call {
+	return &MockClientService_GetClientByID_Call{Call: _e.mock.On("GetClientByID", ctx, claims, id)}
+}
+
+func (_c *MockClientService_GetClientByID_Call) Run(run func(ctx context.Context, claims *jwtadapter.AccessClaims, id string)) *MockClientService_GetClientByID_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 *jwtadapter.AccessClaims
+		if args[1] != nil {
+			arg1 = args[1].(*jwtadapter.AccessClaims)
+		}
+		var arg2 string
+		if args[2] != nil {
+			arg2 = args[2].(string)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *MockClientService_GetClientByID_Call) Return(client1 *client.Client, err error) *MockClientService_GetClientByID_Call {
+	_c.Call.Return(client1, err)
+	return _c
+}
+
+func (_c *MockClientService_GetClientByID_Call) RunAndReturn(run func(ctx context.Context, claims *jwtadapter.AccessClaims, id string) (*client.Client, error)) *MockClientService_GetClientByID_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// GetClientByUserID provides a mock function for the type MockClientService
+func (_mock *MockClientService) GetClientByUserID(ctx context.Context, claims *jwtadapter.AccessClaims, userID string) (*client.Client, error) {
+	ret := _mock.Called(ctx, claims, userID)
+
+	if len(ret) == 0 {
+		panic("no return value specified for GetClientByUserID")
+	}
+
+	var r0 *client.Client
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *jwtadapter.AccessClaims, string) (*client.Client, error)); ok {
+		return returnFunc(ctx, claims, userID)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *jwtadapter.AccessClaims, string) *client.Client); ok {
+		r0 = returnFunc(ctx, claims, userID)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*client.Client)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *jwtadapter.AccessClaims, string) error); ok {
+		r1 = returnFunc(ctx, claims, userID)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockClientService_GetClientByUserID_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GetClientByUserID'
+type MockClientService_GetClientByUserID_Call struct {
+	*mock.Call
+}
+
+// GetClientByUserID is a helper method to define mock.On call
+//   - ctx context.Context
+//   - claims *jwtadapter.AccessClaims
+//   - userID string
+func (_e *MockClientService_Expecter) GetClientByUserID(ctx any, claims any, userID any) *MockClientService_GetClientByUserID_Call {
+	return &MockClientService_GetClientByUserID_Call{Call: _e.mock.On("GetClientByUserID", ctx, claims, userID)}
+}
+
+func (_c *MockClientService_GetClientByUserID_Call) Run(run func(ctx context.Context, claims *jwtadapter.AccessClaims, userID string)) *MockClientService_GetClientByUserID_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 *jwtadapter.AccessClaims
+		if args[1] != nil {
+			arg1 = args[1].(*jwtadapter.AccessClaims)
+		}
+		var arg2 string
+		if args[2] != nil {
+			arg2 = args[2].(string)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *MockClientService_GetClientByUserID_Call) Return(client1 *client.Client, err error) *MockClientService_GetClientByUserID_Call {
+	_c.Call.Return(client1, err)
+	return _c
+}
+
+func (_c *MockClientService_GetClientByUserID_Call) RunAndReturn(run func(ctx context.Context, claims *jwtadapter.AccessClaims, userID string) (*client.Client, error)) *MockClientService_GetClientByUserID_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// GetClients provides a mock function for the type MockClientService
+func (_mock *MockClientService) GetClients(ctx context.Context, claims *jwtadapter.AccessClaims) ([]client.Client, error) {
+	ret := _mock.Called(ctx, claims)
+
+	if len(ret) == 0 {
+		panic("no return value specified for GetClients")
+	}
+
+	var r0 []client.Client
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *jwtadapter.AccessClaims) ([]client.Client, error)); ok {
+		return returnFunc(ctx, claims)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *jwtadapter.AccessClaims) []client.Client); ok {
+		r0 = returnFunc(ctx, claims)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).([]client.Client)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *jwtadapter.AccessClaims) error); ok {
+		r1 = returnFunc(ctx, claims)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockClientService_GetClients_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GetClients'
+type MockClientService_GetClients_Call struct {
+	*mock.Call
+}
+
+// GetClients is a helper method to define mock.On call
+//   - ctx context.Context
+//   - claims *jwtadapter.AccessClaims
+func (_e *MockClientService_Expecter) GetClients(ctx any, claims any) *MockClientService_GetClients_Call {
+	return &MockClientService_GetClients_Call{Call: _e.mock.On("GetClients", ctx, claims)}
+}
+
+func (_c *MockClientService_GetClients_Call) Run(run func(ctx context.Context, claims *jwtadapter.AccessClaims)) *MockClientService_GetClients_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 *jwtadapter.AccessClaims
+		if args[1] != nil {
+			arg1 = args[1].(*jwtadapter.AccessClaims)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockClientService_GetClients_Call) Return(clients []client.Client, err error) *MockClientService_GetClients_Call {
+	_c.Call.Return(clients, err)
+	return _c
+}
+
+func (_c *MockClientService_GetClients_Call) RunAndReturn(run func(ctx context.Context, claims *jwtadapter.AccessClaims) ([]client.Client, error)) *MockClientService_GetClients_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// SetDefaultAddress provides a mock function for the type MockClientService
+func (_mock *MockClientService) SetDefaultAddress(ctx context.Context, claims *jwtadapter.AccessClaims, clientID string, addressID string) (*client.Client, error) {
+	ret := _mock.Called(ctx, claims, clientID, addressID)
+
+	if len(ret) == 0 {
+		panic("no return value specified for SetDefaultAddress")
+	}
+
+	var r0 *client.Client
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *jwtadapter.AccessClaims, string, string) (*client.Client, error)); ok {
+		return returnFunc(ctx, claims, clientID, addressID)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *jwtadapter.AccessClaims, string, string) *client.Client); ok {
+		r0 = returnFunc(ctx, claims, clientID, addressID)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*client.Client)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *jwtadapter.AccessClaims, string, string) error); ok {
+		r1 = returnFunc(ctx, claims, clientID, addressID)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockClientService_SetDefaultAddress_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'SetDefaultAddress'
+type MockClientService_SetDefaultAddress_Call struct {
+	*mock.Call
+}
+
+// SetDefaultAddress is a helper method to define mock.On call
+//   - ctx context.Context
+//   - claims *jwtadapter.AccessClaims
+//   - clientID string
+//   - addressID string
+func (_e *MockClientService_Expecter) SetDefaultAddress(ctx any, claims any, clientID any, addressID any) *MockClientService_SetDefaultAddress_Call {
+	return &MockClientService_SetDefaultAddress_Call{Call: _e.mock.On("SetDefaultAddress", ctx, claims, clientID, addressID)}
+}
+
+func (_c *MockClientService_SetDefaultAddress_Call) Run(run func(ctx context.Context, claims *jwtadapter.AccessClaims, clientID string, addressID string)) *MockClientService_SetDefaultAddress_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 *jwtadapter.AccessClaims
+		if args[1] != nil {
+			arg1 = args[1].(*jwtadapter.AccessClaims)
+		}
+		var arg2 string
+		if args[2] != nil {
+			arg2 = args[2].(string)
+		}
+		var arg3 string
+		if args[3] != nil {
+			arg3 = args[3].(string)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+			arg3,
+		)
+	})
+	return _c
+}
+
+func (_c *MockClientService_SetDefaultAddress_Call) Return(client1 *client.Client, err error) *MockClientService_SetDefaultAddress_Call {
+	_c.Call.Return(client1, err)
+	return _c
+}
+
+func (_c *MockClientService_SetDefaultAddress_Call) RunAndReturn(run func(ctx context.Context, claims *jwtadapter.AccessClaims, clientID string, addressID string) (*client.Client, error)) *MockClientService_SetDefaultAddress_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// SyncClientName provides a mock function for the type MockClientService
+func (_mock *MockClientService) SyncClientName(ctx context.Context, usr *user.User) (*client.Client, error) {
+	ret := _mock.Called(ctx, usr)
+
+	if len(ret) == 0 {
+		panic("no return value specified for SyncClientName")
+	}
+
+	var r0 *client.Client
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *user.User) (*client.Client, error)); ok {
+		return returnFunc(ctx, usr)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *user.User) *client.Client); ok {
+		r0 = returnFunc(ctx, usr)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*client.Client)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *user.User) error); ok {
+		r1 = returnFunc(ctx, usr)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockClientService_SyncClientName_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'SyncClientName'
+type MockClientService_SyncClientName_Call struct {
+	*mock.Call
+}
+
+// SyncClientName is a helper method to define mock.On call
+//   - ctx context.Context
+//   - usr *user.User
+func (_e *MockClientService_Expecter) SyncClientName(ctx any, usr any) *MockClientService_SyncClientName_Call {
+	return &MockClientService_SyncClientName_Call{Call: _e.mock.On("SyncClientName", ctx, usr)}
+}
+
+func (_c *MockClientService_SyncClientName_Call) Run(run func(ctx context.Context, usr *user.User)) *MockClientService_SyncClientName_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 *user.User
+		if args[1] != nil {
+			arg1 = args[1].(*user.User)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockClientService_SyncClientName_Call) Return(client1 *client.Client, err error) *MockClientService_SyncClientName_Call {
+	_c.Call.Return(client1, err)
+	return _c
+}
+
+func (_c *MockClientService_SyncClientName_Call) RunAndReturn(run func(ctx context.Context, usr *user.User) (*client.Client, error)) *MockClientService_SyncClientName_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// UpdateAddress provides a mock function for the type MockClientService
+func (_mock *MockClientService) UpdateAddress(ctx context.Context, claims *jwtadapter.AccessClaims, clientID string, addressID string, addr *client.Address) (*client.Client, error) {
+	ret := _mock.Called(ctx, claims, clientID, addressID, addr)
+
+	if len(ret) == 0 {
+		panic("no return value specified for UpdateAddress")
+	}
+
+	var r0 *client.Client
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *jwtadapter.AccessClaims, string, string, *client.Address) (*client.Client, error)); ok {
+		return returnFunc(ctx, claims, clientID, addressID, addr)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *jwtadapter.AccessClaims, string, string, *client.Address) *client.Client); ok {
+		r0 = returnFunc(ctx, claims, clientID, addressID, addr)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*client.Client)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *jwtadapter.AccessClaims, string, string, *client.Address) error); ok {
+		r1 = returnFunc(ctx, claims, clientID, addressID, addr)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockClientService_UpdateAddress_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'UpdateAddress'
+type MockClientService_UpdateAddress_Call struct {
+	*mock.Call
+}
+
+// UpdateAddress is a helper method to define mock.On call
+//   - ctx context.Context
+//   - claims *jwtadapter.AccessClaims
+//   - clientID string
+//   - addressID string
+//   - addr *client.Address
+func (_e *MockClientService_Expecter) UpdateAddress(ctx any, claims any, clientID any, addressID any, addr any) *MockClientService_UpdateAddress_Call {
+	return &MockClientService_UpdateAddress_Call{Call: _e.mock.On("UpdateAddress", ctx, claims, clientID, addressID, addr)}
+}
+
+func (_c *MockClientService_UpdateAddress_Call) Run(run func(ctx context.Context, claims *jwtadapter.AccessClaims, clientID string, addressID string, addr *client.Address)) *MockClientService_UpdateAddress_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 *jwtadapter.AccessClaims
+		if args[1] != nil {
+			arg1 = args[1].(*jwtadapter.AccessClaims)
+		}
+		var arg2 string
+		if args[2] != nil {
+			arg2 = args[2].(string)
+		}
+		var arg3 string
+		if args[3] != nil {
+			arg3 = args[3].(string)
+		}
+		var arg4 *client.Address
+		if args[4] != nil {
+			arg4 = args[4].(*client.Address)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+			arg3,
+			arg4,
+		)
+	})
+	return _c
+}
+
+func (_c *MockClientService_UpdateAddress_Call) Return(client1 *client.Client, err error) *MockClientService_UpdateAddress_Call {
+	_c.Call.Return(client1, err)
+	return _c
+}
+
+func (_c *MockClientService_UpdateAddress_Call) RunAndReturn(run func(ctx context.Context, claims *jwtadapter.AccessClaims, clientID string, addressID string, addr *client.Address) (*client.Client, error)) *MockClientService_UpdateAddress_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// UpdateClientByID provides a mock function for the type MockClientService
+func (_mock *MockClientService) UpdateClientByID(ctx context.Context, claims *jwtadapter.AccessClaims, id string, client1 *client.Client) (*client.Client, error) {
+	ret := _mock.Called(ctx, claims, id, client1)
+
+	if len(ret) == 0 {
+		panic("no return value specified for UpdateClientByID")
+	}
+
+	var r0 *client.Client
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *jwtadapter.AccessClaims, string, *client.Client) (*client.Client, error)); ok {
+		return returnFunc(ctx, claims, id, client1)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *jwtadapter.AccessClaims, string, *client.Client) *client.Client); ok {
+		r0 = returnFunc(ctx, claims, id, client1)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*client.Client)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *jwtadapter.AccessClaims, string, *client.Client) error); ok {
+		r1 = returnFunc(ctx, claims, id, client1)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockClientService_UpdateClientByID_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'UpdateClientByID'
+type MockClientService_UpdateClientByID_Call struct {
+	*mock.Call
+}
+
+// UpdateClientByID is a helper method to define mock.On call
+//   - ctx context.Context
+//   - claims *jwtadapter.AccessClaims
+//   - id string
+//   - client1 *client.Client
+func (_e *MockClientService_Expecter) UpdateClientByID(ctx any, claims any, id any, client1 any) *MockClientService_UpdateClientByID_Call {
+	return &MockClientService_UpdateClientByID_Call{Call: _e.mock.On("UpdateClientByID", ctx, claims, id, client1)}
+}
+
+func (_c *MockClientService_UpdateClientByID_Call) Run(run func(ctx context.Context, claims *jwtadapter.AccessClaims, id string, client1 *client.Client)) *MockClientService_UpdateClientByID_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 *jwtadapter.AccessClaims
+		if args[1] != nil {
+			arg1 = args[1].(*jwtadapter.AccessClaims)
+		}
+		var arg2 string
+		if args[2] != nil {
+			arg2 = args[2].(string)
+		}
+		var arg3 *client.Client
+		if args[3] != nil {
+			arg3 = args[3].(*client.Client)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+			arg3,
+		)
+	})
+	return _c
+}
+
 func (_c *MockClientService_UpdateClientByID_Call) Return(client11 *client.Client, err error) *MockClientService_UpdateClientByID_Call {
 	_c.Call.Return(client11, err)
 	return _c
 }
 
-func (_c *MockClientService_UpdateClientByID_Call) RunAndReturn(run func(claims *jwtadapter.AccessClaims, id string, client1 *client.Client) (*client.Client, error)) *MockClientService_UpdateClientByID_Call {
+func (_c *MockClientService_UpdateClientByID_Call) RunAndReturn(run func(ctx context.Context, claims *jwtadapter.AccessClaims, id string, client1 *client.Client) (*client.Client, error)) *MockClientService_UpdateClientByID_Call {
 	_c.Call.Return(run)
 	return _c
 }

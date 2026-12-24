@@ -1,6 +1,7 @@
 package mongo
 
 import (
+	"context"
 	"errors"
 	"time"
 
@@ -21,45 +22,45 @@ var customRequestObjectIDKeys = []bsonutils.OptsFunc{
 	bsonutils.WithObjectID("order"),
 }
 
-func (r *repository) CreateRequest(req *customrequest.CustomRequest) (*customrequest.CustomRequest, error) {
-	ctx, cancel := r.newCtx()
+func (r *repository) CreateRequest(ctx context.Context, req *customrequest.CustomRequest) (*customrequest.CustomRequest, error) {
+	ctx, cancel := context.WithTimeout(ctx, r.timeout)
 	defer cancel()
 
 	return InsertStruct(ctx, r.customRequestsColl, req, customRequestObjectIDKeys...)
 }
 
-func (r *repository) GetRequestByID(id string) (*customrequest.CustomRequest, error) {
-	ctx, cancel := r.newCtx()
+func (r *repository) GetRequestByID(ctx context.Context, id string) (*customrequest.CustomRequest, error) {
+	ctx, cancel := context.WithTimeout(ctx, r.timeout)
 	defer cancel()
 
 	return GetByID[customrequest.CustomRequest](ctx, r.customRequestsColl, id)
 }
 
-func (r *repository) GetRequestByRef(ref string) (*customrequest.CustomRequest, error) {
-	ctx, cancel := r.newCtx()
+func (r *repository) GetRequestByRef(ctx context.Context, ref string) (*customrequest.CustomRequest, error) {
+	ctx, cancel := context.WithTimeout(ctx, r.timeout)
 	defer cancel()
 
 	return GetOne[customrequest.CustomRequest](ctx, r.customRequestsColl, bson.M{"ref": ref})
 }
 
-func (r *repository) GetRequests(status customrequest.StatusEnum) ([]customrequest.CustomRequest, error) {
+func (r *repository) GetRequests(ctx context.Context, status customrequest.StatusEnum) ([]customrequest.CustomRequest, error) {
 	filter := bson.M{}
 	if status != "" {
 		filter["status"] = status
 	}
-	return r.findRequests(filter)
+	return r.findRequests(ctx, filter)
 }
 
-func (r *repository) GetRequestsByUserID(userID string) ([]customrequest.CustomRequest, error) {
+func (r *repository) GetRequestsByUserID(ctx context.Context, userID string) ([]customrequest.CustomRequest, error) {
 	objID, err := primitive.ObjectIDFromHex(userID)
 	if err != nil {
 		return nil, errs.ErrInvalidID
 	}
-	return r.findRequests(bson.M{"user": objID})
+	return r.findRequests(ctx, bson.M{"user": objID})
 }
 
-func (r *repository) findRequests(filter bson.M) ([]customrequest.CustomRequest, error) {
-	ctx, cancel := r.newCtx()
+func (r *repository) findRequests(ctx context.Context, filter bson.M) ([]customrequest.CustomRequest, error) {
+	ctx, cancel := context.WithTimeout(ctx, r.timeout)
 	defer cancel()
 
 	cur, err := r.customRequestsColl.Find(ctx, filter, options.Find().SetSort(bson.D{{Key: "created_at", Value: -1}}))
@@ -73,13 +74,13 @@ func (r *repository) findRequests(filter bson.M) ([]customrequest.CustomRequest,
 	return out, nil
 }
 
-func (r *repository) UpdateRequest(req *customrequest.CustomRequest, prevUpdatedAt time.Time) (*customrequest.CustomRequest, error) {
+func (r *repository) UpdateRequest(ctx context.Context, req *customrequest.CustomRequest, prevUpdatedAt time.Time) (*customrequest.CustomRequest, error) {
 	objID, err := primitive.ObjectIDFromHex(req.ID)
 	if err != nil {
 		return nil, errs.ErrInvalidID
 	}
 
-	ctx, cancel := r.newCtx()
+	ctx, cancel := context.WithTimeout(ctx, r.timeout)
 	defer cancel()
 
 	doc, err := bsonutils.NewBsonUtils().MarshalUpdateBsonD(req, customRequestObjectIDKeys...)
@@ -104,13 +105,13 @@ func (r *repository) UpdateRequest(req *customrequest.CustomRequest, prevUpdated
 	return GetByID[customrequest.CustomRequest](ctx, r.customRequestsColl, req.ID)
 }
 
-func (r *repository) AddRequestMessage(id string, m customrequest.Message) (*customrequest.CustomRequest, error) {
+func (r *repository) AddRequestMessage(ctx context.Context, id string, m customrequest.Message) (*customrequest.CustomRequest, error) {
 	objID, err := primitive.ObjectIDFromHex(id)
 	if err != nil {
 		return nil, errs.ErrInvalidID
 	}
 
-	ctx, cancel := r.newCtx()
+	ctx, cancel := context.WithTimeout(ctx, r.timeout)
 	defer cancel()
 
 	msg := bson.M{

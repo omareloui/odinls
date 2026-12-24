@@ -1,6 +1,7 @@
 package order
 
 import (
+	"context"
 	"errors"
 	"math"
 	"slices"
@@ -124,11 +125,11 @@ func (o *Order) OnlinePayable(purpose PaymentPurposeEnum) bool {
 	return ok
 }
 
-func (s *orderService) RecordOnlinePayment(in *OnlinePayment) (*Order, error) {
+func (s *orderService) RecordOnlinePayment(ctx context.Context, in *OnlinePayment) (*Order, error) {
 	if in == nil || in.PaymentID == "" || in.Amount <= 0 || !in.Purpose.IsValid() {
 		return nil, errs.ErrInvalidFloat
 	}
-	ord, err := s.repo.GetOrderByID(in.OrderID)
+	ord, err := s.repo.GetOrderByID(ctx, in.OrderID)
 	if err != nil {
 		return nil, err
 	}
@@ -160,19 +161,19 @@ func (s *orderService) RecordOnlinePayment(in *OnlinePayment) (*Order, error) {
 		ord.setStatus(StatusConfirmed, "", "Paid online", at)
 	}
 
-	updated, err := s.repo.UpdateOrderByID(ord.ID, ord, WithPopulatedClient)
+	updated, err := s.repo.UpdateOrderByID(ctx, ord.ID, ord, WithPopulatedClient)
 	if err != nil {
 		return nil, err
 	}
-	s.publish(PaidOnline{Order: updated, Amount: roundMoney(in.Amount), Purpose: in.Purpose})
+	s.publish(ctx, PaidOnline{Order: updated, Amount: roundMoney(in.Amount), Purpose: in.Purpose})
 	return updated, nil
 }
 
-func (s *orderService) RecordOnlineRefund(orderID string, rf *Refund) (*Order, error) {
+func (s *orderService) RecordOnlineRefund(ctx context.Context, orderID string, rf *Refund) (*Order, error) {
 	if rf == nil || rf.Amount <= 0 || rf.PaymentID == "" || rf.ProviderRef == "" {
 		return nil, errs.ErrInvalidFloat
 	}
-	ord, err := s.repo.GetOrderByID(orderID)
+	ord, err := s.repo.GetOrderByID(ctx, orderID)
 	if err != nil {
 		return nil, err
 	}
@@ -195,18 +196,18 @@ func (s *orderService) RecordOnlineRefund(orderID string, rf *Refund) (*Order, e
 		ord.Deposit.Status = DepositRefunded
 	}
 
-	updated, err := s.repo.UpdateOrderByID(ord.ID, ord, WithPopulatedClient)
+	updated, err := s.repo.UpdateOrderByID(ctx, ord.ID, ord, WithPopulatedClient)
 	if err != nil {
 		return nil, err
 	}
-	s.publish(RefundRecorded{Order: updated, Refund: refund})
+	s.publish(ctx, RefundRecorded{Order: updated, Refund: refund})
 	return updated, nil
 }
 
 // GetOrderForPayment reads an order for the payment flows (webhooks,
 // refunds), with no claims: never hand it ids from request input.
-func (s *orderService) GetOrderForPayment(id string) (*Order, error) {
-	return s.repo.GetOrderByID(id)
+func (s *orderService) GetOrderForPayment(ctx context.Context, id string) (*Order, error) {
+	return s.repo.GetOrderByID(ctx, id)
 }
 
 // keepOnlinePayments puts the online payments of curr back on an edited

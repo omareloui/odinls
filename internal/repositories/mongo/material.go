@@ -1,11 +1,13 @@
 package mongo
 
 import (
+	"context"
+
 	"github.com/omareloui/odinls/internal/application/core/material"
 )
 
-func (r *repository) GetMaterials(options ...material.RetrieveOptsFunc) ([]material.Material, error) {
-	ctx, cancel := r.newCtx()
+func (r *repository) GetMaterials(ctx context.Context, options ...material.RetrieveOptsFunc) ([]material.Material, error) {
+	ctx, cancel := context.WithTimeout(ctx, r.timeout)
 	defer cancel()
 
 	mats, err := GetAll[material.Material](ctx, r.materialsColl)
@@ -14,13 +16,13 @@ func (r *repository) GetMaterials(options ...material.RetrieveOptsFunc) ([]mater
 	}
 
 	opts := material.ParseRetrieveOpts(options...)
-	r.populateMaterials(mats, opts)
+	r.populateMaterials(ctx, mats, opts)
 
 	return mats, nil
 }
 
-func (r *repository) GetMaterialByID(id string, options ...material.RetrieveOptsFunc) (*material.Material, error) {
-	ctx, cancel := r.newCtx()
+func (r *repository) GetMaterialByID(ctx context.Context, id string, options ...material.RetrieveOptsFunc) (*material.Material, error) {
+	ctx, cancel := context.WithTimeout(ctx, r.timeout)
 	defer cancel()
 
 	m, err := GetByID[material.Material](ctx, r.materialsColl, id)
@@ -29,13 +31,13 @@ func (r *repository) GetMaterialByID(id string, options ...material.RetrieveOpts
 	}
 
 	opts := material.ParseRetrieveOpts(options...)
-	r.populateMaterial(m, opts)
+	r.populateMaterial(ctx, m, opts)
 
 	return m, nil
 }
 
-func (r *repository) CreateMaterial(mat *material.Material, options ...material.RetrieveOptsFunc) (*material.Material, error) {
-	ctx, cancel := r.newCtx()
+func (r *repository) CreateMaterial(ctx context.Context, mat *material.Material, options ...material.RetrieveOptsFunc) (*material.Material, error) {
+	ctx, cancel := context.WithTimeout(ctx, r.timeout)
 	defer cancel()
 
 	m, err := InsertStruct(ctx, r.materialsColl, mat)
@@ -44,13 +46,13 @@ func (r *repository) CreateMaterial(mat *material.Material, options ...material.
 	}
 
 	opts := material.ParseRetrieveOpts(options...)
-	r.populateMaterial(mat, opts)
+	r.populateMaterial(ctx, mat, opts)
 
 	return m, err
 }
 
-func (r *repository) UpdateMaterialByID(id string, mat *material.Material, options ...material.RetrieveOptsFunc) (*material.Material, error) {
-	ctx, cancel := r.newCtx()
+func (r *repository) UpdateMaterialByID(ctx context.Context, id string, mat *material.Material, options ...material.RetrieveOptsFunc) (*material.Material, error) {
+	ctx, cancel := context.WithTimeout(ctx, r.timeout)
 	defer cancel()
 
 	m, err := UpdateStructByID(ctx, r.materialsColl, id, mat)
@@ -59,20 +61,20 @@ func (r *repository) UpdateMaterialByID(id string, mat *material.Material, optio
 	}
 
 	opts := material.ParseRetrieveOpts(options...)
-	r.populateMaterial(mat, opts)
+	r.populateMaterial(ctx, mat, opts)
 
 	return m, nil
 }
 
-func (r *repository) populateMaterials(mats []material.Material, opts *material.RetrieveOpts) {
+func (r *repository) populateMaterials(ctx context.Context, mats []material.Material, opts *material.RetrieveOpts) {
 	for _, material := range mats {
-		r.populateMaterial(&material, opts)
+		r.populateMaterial(ctx, &material, opts)
 	}
 }
 
-func (r *repository) populateMaterial(mat *material.Material, opts *material.RetrieveOpts) {
+func (r *repository) populateMaterial(ctx context.Context, mat *material.Material, opts *material.RetrieveOpts) {
 	if opts.PopulateSupplier {
-		sup, err := r.GetSupplierByID(mat.SupplierID)
+		sup, err := r.GetSupplierByID(ctx, mat.SupplierID)
 		if err == nil {
 			mat.Supplier = sup
 		}

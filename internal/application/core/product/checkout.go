@@ -112,7 +112,7 @@ func (l CheckoutLine) OK() bool {
 	return l.Issue == ""
 }
 
-func (s *productService) ResolveLines(claims *jwtadapter.AccessClaims, reqs []LineRequest) ([]CheckoutLine, error) {
+func (s *productService) ResolveLines(ctx context.Context, claims *jwtadapter.AccessClaims, reqs []LineRequest) ([]CheckoutLine, error) {
 	if len(reqs) == 0 {
 		return []CheckoutLine{}, nil
 	}
@@ -121,7 +121,7 @@ func (s *productService) ResolveLines(claims *jwtadapter.AccessClaims, reqs []Li
 	for _, r := range reqs {
 		ids = append(ids, r.VariantID)
 	}
-	prods, err := s.repo.GetProductsByVariantIDs(ids)
+	prods, err := s.repo.GetProductsByVariantIDs(ctx, ids)
 	if err != nil {
 		return nil, err
 	}
@@ -133,7 +133,7 @@ func (s *productService) ResolveLines(claims *jwtadapter.AccessClaims, reqs []Li
 		}
 	}
 
-	wholesale := s.isWholesale(claims)
+	wholesale := s.isWholesale(ctx, claims)
 	out := make([]CheckoutLine, 0, len(reqs))
 	for _, r := range reqs {
 		out = append(out, resolveLine(byVariant[r.VariantID], r, wholesale, s.customMinDeposit))
@@ -201,14 +201,14 @@ func resolveLine(p *Product, r LineRequest, wholesale bool, customMinDeposit flo
 	return line
 }
 
-func (s *productService) ReserveStock(lines []CheckoutLine) error {
+func (s *productService) ReserveStock(ctx context.Context, lines []CheckoutLine) error {
 	var done []CheckoutLine
 	for _, l := range lines {
 		if l.StockMode != InStock || l.Quantity <= 0 {
 			continue
 		}
-		if err := s.repo.DecrementVariantStock(l.VariantID, l.Quantity); err != nil {
-			s.ReleaseStock(done)
+		if err := s.repo.DecrementVariantStock(ctx, l.VariantID, l.Quantity); err != nil {
+			s.ReleaseStock(ctx, done)
 			if errors.Is(err, ErrOutOfStock) {
 				return fmt.Errorf("variant %q: %w", l.VariantID, ErrOutOfStock)
 			}
@@ -219,13 +219,13 @@ func (s *productService) ReserveStock(lines []CheckoutLine) error {
 	return nil
 }
 
-func (s *productService) ReleaseStock(lines []CheckoutLine) {
+func (s *productService) ReleaseStock(ctx context.Context, lines []CheckoutLine) {
 	for _, l := range lines {
 		if l.StockMode != InStock || l.Quantity <= 0 {
 			continue
 		}
-		if err := s.repo.IncrementVariantStock(l.VariantID, l.Quantity); err != nil {
-			logger.FromCtx(context.Background()).Error("restoring variant stock",
+		if err := s.repo.IncrementVariantStock(ctx, l.VariantID, l.Quantity); err != nil {
+			logger.FromCtx(ctx).Error("restoring variant stock",
 				zap.String("variant", l.VariantID), zap.Int("quantity", l.Quantity), zap.Error(err))
 		}
 	}

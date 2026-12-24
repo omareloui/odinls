@@ -5,6 +5,8 @@
 package settings_mock
 
 import (
+	"context"
+
 	"github.com/omareloui/odinls/internal/adapters/jwt"
 	"github.com/omareloui/odinls/internal/application/core/settings"
 	mock "github.com/stretchr/testify/mock"
@@ -47,8 +49,8 @@ func (_m *MockSettingsService) EXPECT() *MockSettingsService_Expecter {
 }
 
 // GetStoreSettings provides a mock function for the type MockSettingsService
-func (_mock *MockSettingsService) GetStoreSettings(claims *jwtadapter.AccessClaims) (*settings.StoreSettings, error) {
-	ret := _mock.Called(claims)
+func (_mock *MockSettingsService) GetStoreSettings(ctx context.Context, claims *jwtadapter.AccessClaims) (*settings.StoreSettings, error) {
+	ret := _mock.Called(ctx, claims)
 
 	if len(ret) == 0 {
 		panic("no return value specified for GetStoreSettings")
@@ -56,18 +58,18 @@ func (_mock *MockSettingsService) GetStoreSettings(claims *jwtadapter.AccessClai
 
 	var r0 *settings.StoreSettings
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(*jwtadapter.AccessClaims) (*settings.StoreSettings, error)); ok {
-		return returnFunc(claims)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *jwtadapter.AccessClaims) (*settings.StoreSettings, error)); ok {
+		return returnFunc(ctx, claims)
 	}
-	if returnFunc, ok := ret.Get(0).(func(*jwtadapter.AccessClaims) *settings.StoreSettings); ok {
-		r0 = returnFunc(claims)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *jwtadapter.AccessClaims) *settings.StoreSettings); ok {
+		r0 = returnFunc(ctx, claims)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).(*settings.StoreSettings)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(*jwtadapter.AccessClaims) error); ok {
-		r1 = returnFunc(claims)
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *jwtadapter.AccessClaims) error); ok {
+		r1 = returnFunc(ctx, claims)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -80,19 +82,25 @@ type MockSettingsService_GetStoreSettings_Call struct {
 }
 
 // GetStoreSettings is a helper method to define mock.On call
+//   - ctx context.Context
 //   - claims *jwtadapter.AccessClaims
-func (_e *MockSettingsService_Expecter) GetStoreSettings(claims any) *MockSettingsService_GetStoreSettings_Call {
-	return &MockSettingsService_GetStoreSettings_Call{Call: _e.mock.On("GetStoreSettings", claims)}
+func (_e *MockSettingsService_Expecter) GetStoreSettings(ctx any, claims any) *MockSettingsService_GetStoreSettings_Call {
+	return &MockSettingsService_GetStoreSettings_Call{Call: _e.mock.On("GetStoreSettings", ctx, claims)}
 }
 
-func (_c *MockSettingsService_GetStoreSettings_Call) Run(run func(claims *jwtadapter.AccessClaims)) *MockSettingsService_GetStoreSettings_Call {
+func (_c *MockSettingsService_GetStoreSettings_Call) Run(run func(ctx context.Context, claims *jwtadapter.AccessClaims)) *MockSettingsService_GetStoreSettings_Call {
 	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 *jwtadapter.AccessClaims
+		var arg0 context.Context
 		if args[0] != nil {
-			arg0 = args[0].(*jwtadapter.AccessClaims)
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 *jwtadapter.AccessClaims
+		if args[1] != nil {
+			arg1 = args[1].(*jwtadapter.AccessClaims)
 		}
 		run(
 			arg0,
+			arg1,
 		)
 	})
 	return _c
@@ -103,14 +111,14 @@ func (_c *MockSettingsService_GetStoreSettings_Call) Return(storeSettings *setti
 	return _c
 }
 
-func (_c *MockSettingsService_GetStoreSettings_Call) RunAndReturn(run func(claims *jwtadapter.AccessClaims) (*settings.StoreSettings, error)) *MockSettingsService_GetStoreSettings_Call {
+func (_c *MockSettingsService_GetStoreSettings_Call) RunAndReturn(run func(ctx context.Context, claims *jwtadapter.AccessClaims) (*settings.StoreSettings, error)) *MockSettingsService_GetStoreSettings_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // UpdateStoreSettings provides a mock function for the type MockSettingsService
-func (_mock *MockSettingsService) UpdateStoreSettings(claims *jwtadapter.AccessClaims, s *settings.StoreSettings) (*settings.StoreSettings, error) {
-	ret := _mock.Called(claims, s)
+func (_mock *MockSettingsService) UpdateStoreSettings(ctx context.Context, claims *jwtadapter.AccessClaims, s *settings.StoreSettings) (*settings.StoreSettings, error) {
+	ret := _mock.Called(ctx, claims, s)
 
 	if len(ret) == 0 {
 		panic("no return value specified for UpdateStoreSettings")
@@ -118,18 +126,18 @@ func (_mock *MockSettingsService) UpdateStoreSettings(claims *jwtadapter.AccessC
 
 	var r0 *settings.StoreSettings
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(*jwtadapter.AccessClaims, *settings.StoreSettings) (*settings.StoreSettings, error)); ok {
-		return returnFunc(claims, s)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *jwtadapter.AccessClaims, *settings.StoreSettings) (*settings.StoreSettings, error)); ok {
+		return returnFunc(ctx, claims, s)
 	}
-	if returnFunc, ok := ret.Get(0).(func(*jwtadapter.AccessClaims, *settings.StoreSettings) *settings.StoreSettings); ok {
-		r0 = returnFunc(claims, s)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *jwtadapter.AccessClaims, *settings.StoreSettings) *settings.StoreSettings); ok {
+		r0 = returnFunc(ctx, claims, s)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).(*settings.StoreSettings)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(*jwtadapter.AccessClaims, *settings.StoreSettings) error); ok {
-		r1 = returnFunc(claims, s)
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *jwtadapter.AccessClaims, *settings.StoreSettings) error); ok {
+		r1 = returnFunc(ctx, claims, s)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -142,25 +150,31 @@ type MockSettingsService_UpdateStoreSettings_Call struct {
 }
 
 // UpdateStoreSettings is a helper method to define mock.On call
+//   - ctx context.Context
 //   - claims *jwtadapter.AccessClaims
 //   - s *settings.StoreSettings
-func (_e *MockSettingsService_Expecter) UpdateStoreSettings(claims any, s any) *MockSettingsService_UpdateStoreSettings_Call {
-	return &MockSettingsService_UpdateStoreSettings_Call{Call: _e.mock.On("UpdateStoreSettings", claims, s)}
+func (_e *MockSettingsService_Expecter) UpdateStoreSettings(ctx any, claims any, s any) *MockSettingsService_UpdateStoreSettings_Call {
+	return &MockSettingsService_UpdateStoreSettings_Call{Call: _e.mock.On("UpdateStoreSettings", ctx, claims, s)}
 }
 
-func (_c *MockSettingsService_UpdateStoreSettings_Call) Run(run func(claims *jwtadapter.AccessClaims, s *settings.StoreSettings)) *MockSettingsService_UpdateStoreSettings_Call {
+func (_c *MockSettingsService_UpdateStoreSettings_Call) Run(run func(ctx context.Context, claims *jwtadapter.AccessClaims, s *settings.StoreSettings)) *MockSettingsService_UpdateStoreSettings_Call {
 	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 *jwtadapter.AccessClaims
+		var arg0 context.Context
 		if args[0] != nil {
-			arg0 = args[0].(*jwtadapter.AccessClaims)
+			arg0 = args[0].(context.Context)
 		}
-		var arg1 *settings.StoreSettings
+		var arg1 *jwtadapter.AccessClaims
 		if args[1] != nil {
-			arg1 = args[1].(*settings.StoreSettings)
+			arg1 = args[1].(*jwtadapter.AccessClaims)
+		}
+		var arg2 *settings.StoreSettings
+		if args[2] != nil {
+			arg2 = args[2].(*settings.StoreSettings)
 		}
 		run(
 			arg0,
 			arg1,
+			arg2,
 		)
 	})
 	return _c
@@ -171,7 +185,7 @@ func (_c *MockSettingsService_UpdateStoreSettings_Call) Return(storeSettings *se
 	return _c
 }
 
-func (_c *MockSettingsService_UpdateStoreSettings_Call) RunAndReturn(run func(claims *jwtadapter.AccessClaims, s *settings.StoreSettings) (*settings.StoreSettings, error)) *MockSettingsService_UpdateStoreSettings_Call {
+func (_c *MockSettingsService_UpdateStoreSettings_Call) RunAndReturn(run func(ctx context.Context, claims *jwtadapter.AccessClaims, s *settings.StoreSettings) (*settings.StoreSettings, error)) *MockSettingsService_UpdateStoreSettings_Call {
 	_c.Call.Return(run)
 	return _c
 }

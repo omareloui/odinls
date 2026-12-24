@@ -1,6 +1,7 @@
 package customrequest
 
 import (
+	"context"
 	"errors"
 	"time"
 )
@@ -9,16 +10,16 @@ import (
 var ErrConflict = errors.New("the request changed meanwhile, please try again")
 
 type CustomRequestRepository interface {
-	CreateRequest(r *CustomRequest) (*CustomRequest, error)
-	GetRequestByID(id string) (*CustomRequest, error)
-	GetRequestByRef(ref string) (*CustomRequest, error)
+	CreateRequest(ctx context.Context, r *CustomRequest) (*CustomRequest, error)
+	GetRequestByID(ctx context.Context, id string) (*CustomRequest, error)
+	GetRequestByRef(ctx context.Context, ref string) (*CustomRequest, error)
 	// GetRequests lists requests, newest first; an empty status lists all.
-	GetRequests(status StatusEnum) ([]CustomRequest, error)
+	GetRequests(ctx context.Context, status StatusEnum) ([]CustomRequest, error)
 	// GetRequestsByUserID lists the user's requests, newest first.
-	GetRequestsByUserID(userID string) ([]CustomRequest, error)
+	GetRequestsByUserID(ctx context.Context, userID string) ([]CustomRequest, error)
 	// UpdateRequest saves r if it wasn't updated since prevUpdatedAt, else
 	// returns ErrConflict.
-	UpdateRequest(r *CustomRequest, prevUpdatedAt time.Time) (*CustomRequest, error)
+	UpdateRequest(ctx context.Context, r *CustomRequest, prevUpdatedAt time.Time) (*CustomRequest, error)
 	// AddRequestMessage appends m to the request's thread.
-	AddRequestMessage(id string, m Message) (*CustomRequest, error)
+	AddRequestMessage(ctx context.Context, id string, m Message) (*CustomRequest, error)
 }

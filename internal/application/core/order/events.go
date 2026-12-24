@@ -56,18 +56,18 @@ func (StatusChanged) EventName() string   { return "order.status_changed" }
 func (Canceled) EventName() string        { return "order.canceled" }
 func (RefundRecorded) EventName() string  { return "order.refund_recorded" }
 
-func (s *orderService) publish(e events.Event) {
-	s.events.Publish(context.Background(), e)
+func (s *orderService) publish(ctx context.Context, e events.Event) {
+	s.events.Publish(ctx, e)
 }
 
 // publishStatusChange announces the move of ord from status from, if it
 // moved.
-func (s *orderService) publishStatusChange(ord *Order, from StatusEnum) {
+func (s *orderService) publishStatusChange(ctx context.Context, ord *Order, from StatusEnum) {
 	switch {
 	case ord.Status == from:
 	case ord.Status == StatusCanceled:
-		s.publish(Canceled{Order: ord})
+		s.publish(ctx, Canceled{Order: ord})
 	default:
-		s.publish(StatusChanged{Order: ord, From: from})
+		s.publish(ctx, StatusChanged{Order: ord, From: from})
 	}
 }

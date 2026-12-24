@@ -1,6 +1,7 @@
 package mongo
 
 import (
+	"context"
 	"time"
 
 	"github.com/omareloui/odinls/internal/application/core/client"
@@ -8,22 +9,22 @@ import (
 	"go.mongodb.org/mongo-driver/bson/primitive"
 )
 
-func (r *repository) GetClients() ([]client.Client, error) {
-	ctx, cancel := r.newCtx()
+func (r *repository) GetClients(ctx context.Context) ([]client.Client, error) {
+	ctx, cancel := context.WithTimeout(ctx, r.timeout)
 	defer cancel()
 
 	return GetAll[client.Client](ctx, r.clientsColl)
 }
 
-func (r *repository) GetClientByID(id string) (*client.Client, error) {
-	ctx, cancel := r.newCtx()
+func (r *repository) GetClientByID(ctx context.Context, id string) (*client.Client, error) {
+	ctx, cancel := context.WithTimeout(ctx, r.timeout)
 	defer cancel()
 
 	return GetByID[client.Client](ctx, r.clientsColl, id)
 }
 
-func (r *repository) GetClientByUserID(userID string) (*client.Client, error) {
-	ctx, cancel := r.newCtx()
+func (r *repository) GetClientByUserID(ctx context.Context, userID string) (*client.Client, error) {
+	ctx, cancel := context.WithTimeout(ctx, r.timeout)
 	defer cancel()
 
 	// The user ref may be stored as a hex string or an ObjectID.
@@ -35,22 +36,22 @@ func (r *repository) GetClientByUserID(userID string) (*client.Client, error) {
 	return GetOne[client.Client](ctx, r.clientsColl, bson.M{"user": bson.M{"$in": ids}})
 }
 
-func (r *repository) CreateClient(cli *client.Client) (*client.Client, error) {
-	ctx, cancel := r.newCtx()
+func (r *repository) CreateClient(ctx context.Context, cli *client.Client) (*client.Client, error) {
+	ctx, cancel := context.WithTimeout(ctx, r.timeout)
 	defer cancel()
 
 	return InsertStruct(ctx, r.clientsColl, cli)
 }
 
-func (r *repository) UpdateClientByID(id string, cli *client.Client) (*client.Client, error) {
-	ctx, cancel := r.newCtx()
+func (r *repository) UpdateClientByID(ctx context.Context, id string, cli *client.Client) (*client.Client, error) {
+	ctx, cancel := context.WithTimeout(ctx, r.timeout)
 	defer cancel()
 
 	return UpdateStructByID[client.Client](ctx, r.clientsColl, id, cli)
 }
 
-func (r *repository) GetUnlinkedClientByEmail(email string) (*client.Client, error) {
-	ctx, cancel := r.newCtx()
+func (r *repository) GetUnlinkedClientByEmail(ctx context.Context, email string) (*client.Client, error) {
+	ctx, cancel := context.WithTimeout(ctx, r.timeout)
 	defer cancel()
 
 	filter := bson.M{
@@ -69,23 +70,23 @@ func (r *repository) GetUnlinkedClientByEmail(email string) (*client.Client, err
 	return GetOne[client.Client](ctx, r.clientsColl, filter)
 }
 
-func (r *repository) LinkClientToUser(id, userID string) (*client.Client, error) {
-	return r.setClientFields(id, bson.M{"user": userID})
+func (r *repository) LinkClientToUser(ctx context.Context, id, userID string) (*client.Client, error) {
+	return r.setClientFields(ctx, id, bson.M{"user": userID})
 }
 
-func (r *repository) UpdateClientName(id, name string) (*client.Client, error) {
-	return r.setClientFields(id, bson.M{"name": name})
+func (r *repository) UpdateClientName(ctx context.Context, id, name string) (*client.Client, error) {
+	return r.setClientFields(ctx, id, bson.M{"name": name})
 }
 
-func (r *repository) SetClientAddresses(id string, addrs []client.Address) (*client.Client, error) {
+func (r *repository) SetClientAddresses(ctx context.Context, id string, addrs []client.Address) (*client.Client, error) {
 	if addrs == nil {
 		addrs = []client.Address{}
 	}
-	return r.setClientFields(id, bson.M{"addresses": addrs})
+	return r.setClientFields(ctx, id, bson.M{"addresses": addrs})
 }
 
-func (r *repository) setClientFields(id string, fields bson.M) (*client.Client, error) {
-	ctx, cancel := r.newCtx()
+func (r *repository) setClientFields(ctx context.Context, id string, fields bson.M) (*client.Client, error) {
+	ctx, cancel := context.WithTimeout(ctx, r.timeout)
 	defer cancel()
 
 	fields["updated_at"] = time.Now()

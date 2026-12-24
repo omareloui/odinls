@@ -1,6 +1,8 @@
 package counter
 
+import "context"
+
 type CounterRepository interface {
-	AddOneToProduct(category string) (uint8, error)
-	AddOneToOrder() (uint, error)
+	AddOneToProduct(ctx context.Context, category string) (uint8, error)
+	AddOneToOrder(ctx context.Context) (uint, error)
 }

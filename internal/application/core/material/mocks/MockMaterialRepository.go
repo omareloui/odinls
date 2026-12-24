@@ -5,6 +5,8 @@
 package material_mock
 
 import (
+	"context"
+
 	"github.com/omareloui/odinls/internal/application/core/material"
 	mock "github.com/stretchr/testify/mock"
 )
@@ -46,14 +48,14 @@ func (_m *MockMaterialRepository) EXPECT() *MockMaterialRepository_Expecter {
 }
 
 // CreateMaterial provides a mock function for the type MockMaterialRepository
-func (_mock *MockMaterialRepository) CreateMaterial(mat *material.Material, opts ...material.RetrieveOptsFunc) (*material.Material, error) {
+func (_mock *MockMaterialRepository) CreateMaterial(ctx context.Context, mat *material.Material, opts ...material.RetrieveOptsFunc) (*material.Material, error) {
 	// material.RetrieveOptsFunc
 	_va := make([]any, len(opts))
 	for _i := range opts {
 		_va[_i] = opts[_i]
 	}
 	var _ca []any
-	_ca = append(_ca, mat)
+	_ca = append(_ca, ctx, mat)
 	_ca = append(_ca, _va...)
 	ret := _mock.Called(_ca...)
 
@@ -63,18 +65,18 @@ func (_mock *MockMaterialRepository) CreateMaterial(mat *material.Material, opts
 
 	var r0 *material.Material
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(*material.Material, ...material.RetrieveOptsFunc) (*material.Material, error)); ok {
-		return returnFunc(mat, opts...)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *material.Material, ...material.RetrieveOptsFunc) (*material.Material, error)); ok {
+		return returnFunc(ctx, mat, opts...)
 	}
-	if returnFunc, ok := ret.Get(0).(func(*material.Material, ...material.RetrieveOptsFunc) *material.Material); ok {
-		r0 = returnFunc(mat, opts...)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *material.Material, ...material.RetrieveOptsFunc) *material.Material); ok {
+		r0 = returnFunc(ctx, mat, opts...)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).(*material.Material)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(*material.Material, ...material.RetrieveOptsFunc) error); ok {
-		r1 = returnFunc(mat, opts...)
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *material.Material, ...material.RetrieveOptsFunc) error); ok {
+		r1 = returnFunc(ctx, mat, opts...)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -87,255 +89,19 @@ type MockMaterialRepository_CreateMaterial_Call struct {
 }
 
 // CreateMaterial is a helper method to define mock.On call
+//   - ctx context.Context
 //   - mat *material.Material
 //   - opts ...material.RetrieveOptsFunc
-func (_e *MockMaterialRepository_Expecter) CreateMaterial(mat any, opts ...any) *MockMaterialRepository_CreateMaterial_Call {
+func (_e *MockMaterialRepository_Expecter) CreateMaterial(ctx any, mat any, opts ...any) *MockMaterialRepository_CreateMaterial_Call {
 	return &MockMaterialRepository_CreateMaterial_Call{Call: _e.mock.On("CreateMaterial",
-		append([]any{mat}, opts...)...)}
+		append([]any{ctx, mat}, opts...)...)}
 }
 
-func (_c *MockMaterialRepository_CreateMaterial_Call) Run(run func(mat *material.Material, opts ...material.RetrieveOptsFunc)) *MockMaterialRepository_CreateMaterial_Call {
+func (_c *MockMaterialRepository_CreateMaterial_Call) Run(run func(ctx context.Context, mat *material.Material, opts ...material.RetrieveOptsFunc)) *MockMaterialRepository_CreateMaterial_Call {
 	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 *material.Material
+		var arg0 context.Context
 		if args[0] != nil {
-			arg0 = args[0].(*material.Material)
-		}
-		var arg1 []material.RetrieveOptsFunc
-		variadicArgs := make([]material.RetrieveOptsFunc, len(args)-1)
-		for i, a := range args[1:] {
-			if a != nil {
-				variadicArgs[i] = a.(material.RetrieveOptsFunc)
-			}
-		}
-		arg1 = variadicArgs
-		run(
-			arg0,
-			arg1...,
-		)
-	})
-	return _c
-}
-
-func (_c *MockMaterialRepository_CreateMaterial_Call) Return(material1 *material.Material, err error) *MockMaterialRepository_CreateMaterial_Call {
-	_c.Call.Return(material1, err)
-	return _c
-}
-
-func (_c *MockMaterialRepository_CreateMaterial_Call) RunAndReturn(run func(mat *material.Material, opts ...material.RetrieveOptsFunc) (*material.Material, error)) *MockMaterialRepository_CreateMaterial_Call {
-	_c.Call.Return(run)
-	return _c
-}
-
-// GetMaterialByID provides a mock function for the type MockMaterialRepository
-func (_mock *MockMaterialRepository) GetMaterialByID(id string, opts ...material.RetrieveOptsFunc) (*material.Material, error) {
-	// material.RetrieveOptsFunc
-	_va := make([]any, len(opts))
-	for _i := range opts {
-		_va[_i] = opts[_i]
-	}
-	var _ca []any
-	_ca = append(_ca, id)
-	_ca = append(_ca, _va...)
-	ret := _mock.Called(_ca...)
-
-	if len(ret) == 0 {
-		panic("no return value specified for GetMaterialByID")
-	}
-
-	var r0 *material.Material
-	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(string, ...material.RetrieveOptsFunc) (*material.Material, error)); ok {
-		return returnFunc(id, opts...)
-	}
-	if returnFunc, ok := ret.Get(0).(func(string, ...material.RetrieveOptsFunc) *material.Material); ok {
-		r0 = returnFunc(id, opts...)
-	} else {
-		if ret.Get(0) != nil {
-			r0 = ret.Get(0).(*material.Material)
-		}
-	}
-	if returnFunc, ok := ret.Get(1).(func(string, ...material.RetrieveOptsFunc) error); ok {
-		r1 = returnFunc(id, opts...)
-	} else {
-		r1 = ret.Error(1)
-	}
-	return r0, r1
-}
-
-// MockMaterialRepository_GetMaterialByID_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GetMaterialByID'
-type MockMaterialRepository_GetMaterialByID_Call struct {
-	*mock.Call
-}
-
-// GetMaterialByID is a helper method to define mock.On call
-//   - id string
-//   - opts ...material.RetrieveOptsFunc
-func (_e *MockMaterialRepository_Expecter) GetMaterialByID(id any, opts ...any) *MockMaterialRepository_GetMaterialByID_Call {
-	return &MockMaterialRepository_GetMaterialByID_Call{Call: _e.mock.On("GetMaterialByID",
-		append([]any{id}, opts...)...)}
-}
-
-func (_c *MockMaterialRepository_GetMaterialByID_Call) Run(run func(id string, opts ...material.RetrieveOptsFunc)) *MockMaterialRepository_GetMaterialByID_Call {
-	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 string
-		if args[0] != nil {
-			arg0 = args[0].(string)
-		}
-		var arg1 []material.RetrieveOptsFunc
-		variadicArgs := make([]material.RetrieveOptsFunc, len(args)-1)
-		for i, a := range args[1:] {
-			if a != nil {
-				variadicArgs[i] = a.(material.RetrieveOptsFunc)
-			}
-		}
-		arg1 = variadicArgs
-		run(
-			arg0,
-			arg1...,
-		)
-	})
-	return _c
-}
-
-func (_c *MockMaterialRepository_GetMaterialByID_Call) Return(material1 *material.Material, err error) *MockMaterialRepository_GetMaterialByID_Call {
-	_c.Call.Return(material1, err)
-	return _c
-}
-
-func (_c *MockMaterialRepository_GetMaterialByID_Call) RunAndReturn(run func(id string, opts ...material.RetrieveOptsFunc) (*material.Material, error)) *MockMaterialRepository_GetMaterialByID_Call {
-	_c.Call.Return(run)
-	return _c
-}
-
-// GetMaterials provides a mock function for the type MockMaterialRepository
-func (_mock *MockMaterialRepository) GetMaterials(opts ...material.RetrieveOptsFunc) ([]material.Material, error) {
-	// material.RetrieveOptsFunc
-	_va := make([]any, len(opts))
-	for _i := range opts {
-		_va[_i] = opts[_i]
-	}
-	var _ca []any
-	_ca = append(_ca, _va...)
-	ret := _mock.Called(_ca...)
-
-	if len(ret) == 0 {
-		panic("no return value specified for GetMaterials")
-	}
-
-	var r0 []material.Material
-	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(...material.RetrieveOptsFunc) ([]material.Material, error)); ok {
-		return returnFunc(opts...)
-	}
-	if returnFunc, ok := ret.Get(0).(func(...material.RetrieveOptsFunc) []material.Material); ok {
-		r0 = returnFunc(opts...)
-	} else {
-		if ret.Get(0) != nil {
-			r0 = ret.Get(0).([]material.Material)
-		}
-	}
-	if returnFunc, ok := ret.Get(1).(func(...material.RetrieveOptsFunc) error); ok {
-		r1 = returnFunc(opts...)
-	} else {
-		r1 = ret.Error(1)
-	}
-	return r0, r1
-}
-
-// MockMaterialRepository_GetMaterials_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GetMaterials'
-type MockMaterialRepository_GetMaterials_Call struct {
-	*mock.Call
-}
-
-// GetMaterials is a helper method to define mock.On call
-//   - opts ...material.RetrieveOptsFunc
-func (_e *MockMaterialRepository_Expecter) GetMaterials(opts ...any) *MockMaterialRepository_GetMaterials_Call {
-	return &MockMaterialRepository_GetMaterials_Call{Call: _e.mock.On("GetMaterials",
-		append([]any{}, opts...)...)}
-}
-
-func (_c *MockMaterialRepository_GetMaterials_Call) Run(run func(opts ...material.RetrieveOptsFunc)) *MockMaterialRepository_GetMaterials_Call {
-	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 []material.RetrieveOptsFunc
-		variadicArgs := make([]material.RetrieveOptsFunc, len(args)-0)
-		for i, a := range args[0:] {
-			if a != nil {
-				variadicArgs[i] = a.(material.RetrieveOptsFunc)
-			}
-		}
-		arg0 = variadicArgs
-		run(
-			arg0...,
-		)
-	})
-	return _c
-}
-
-func (_c *MockMaterialRepository_GetMaterials_Call) Return(materials []material.Material, err error) *MockMaterialRepository_GetMaterials_Call {
-	_c.Call.Return(materials, err)
-	return _c
-}
-
-func (_c *MockMaterialRepository_GetMaterials_Call) RunAndReturn(run func(opts ...material.RetrieveOptsFunc) ([]material.Material, error)) *MockMaterialRepository_GetMaterials_Call {
-	_c.Call.Return(run)
-	return _c
-}
-
-// UpdateMaterialByID provides a mock function for the type MockMaterialRepository
-func (_mock *MockMaterialRepository) UpdateMaterialByID(id string, mat *material.Material, opts ...material.RetrieveOptsFunc) (*material.Material, error) {
-	// material.RetrieveOptsFunc
-	_va := make([]any, len(opts))
-	for _i := range opts {
-		_va[_i] = opts[_i]
-	}
-	var _ca []any
-	_ca = append(_ca, id, mat)
-	_ca = append(_ca, _va...)
-	ret := _mock.Called(_ca...)
-
-	if len(ret) == 0 {
-		panic("no return value specified for UpdateMaterialByID")
-	}
-
-	var r0 *material.Material
-	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(string, *material.Material, ...material.RetrieveOptsFunc) (*material.Material, error)); ok {
-		return returnFunc(id, mat, opts...)
-	}
-	if returnFunc, ok := ret.Get(0).(func(string, *material.Material, ...material.RetrieveOptsFunc) *material.Material); ok {
-		r0 = returnFunc(id, mat, opts...)
-	} else {
-		if ret.Get(0) != nil {
-			r0 = ret.Get(0).(*material.Material)
-		}
-	}
-	if returnFunc, ok := ret.Get(1).(func(string, *material.Material, ...material.RetrieveOptsFunc) error); ok {
-		r1 = returnFunc(id, mat, opts...)
-	} else {
-		r1 = ret.Error(1)
-	}
-	return r0, r1
-}
-
-// MockMaterialRepository_UpdateMaterialByID_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'UpdateMaterialByID'
-type MockMaterialRepository_UpdateMaterialByID_Call struct {
-	*mock.Call
-}
-
-// UpdateMaterialByID is a helper method to define mock.On call
-//   - id string
-//   - mat *material.Material
-//   - opts ...material.RetrieveOptsFunc
-func (_e *MockMaterialRepository_Expecter) UpdateMaterialByID(id any, mat any, opts ...any) *MockMaterialRepository_UpdateMaterialByID_Call {
-	return &MockMaterialRepository_UpdateMaterialByID_Call{Call: _e.mock.On("UpdateMaterialByID",
-		append([]any{id, mat}, opts...)...)}
-}
-
-func (_c *MockMaterialRepository_UpdateMaterialByID_Call) Run(run func(id string, mat *material.Material, opts ...material.RetrieveOptsFunc)) *MockMaterialRepository_UpdateMaterialByID_Call {
-	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 string
-		if args[0] != nil {
-			arg0 = args[0].(string)
+			arg0 = args[0].(context.Context)
 		}
 		var arg1 *material.Material
 		if args[1] != nil {
@@ -358,12 +124,273 @@ func (_c *MockMaterialRepository_UpdateMaterialByID_Call) Run(run func(id string
 	return _c
 }
 
+func (_c *MockMaterialRepository_CreateMaterial_Call) Return(material1 *material.Material, err error) *MockMaterialRepository_CreateMaterial_Call {
+	_c.Call.Return(material1, err)
+	return _c
+}
+
+func (_c *MockMaterialRepository_CreateMaterial_Call) RunAndReturn(run func(ctx context.Context, mat *material.Material, opts ...material.RetrieveOptsFunc) (*material.Material, error)) *MockMaterialRepository_CreateMaterial_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// GetMaterialByID provides a mock function for the type MockMaterialRepository
+func (_mock *MockMaterialRepository) GetMaterialByID(ctx context.Context, id string, opts ...material.RetrieveOptsFunc) (*material.Material, error) {
+	// material.RetrieveOptsFunc
+	_va := make([]any, len(opts))
+	for _i := range opts {
+		_va[_i] = opts[_i]
+	}
+	var _ca []any
+	_ca = append(_ca, ctx, id)
+	_ca = append(_ca, _va...)
+	ret := _mock.Called(_ca...)
+
+	if len(ret) == 0 {
+		panic("no return value specified for GetMaterialByID")
+	}
+
+	var r0 *material.Material
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, ...material.RetrieveOptsFunc) (*material.Material, error)); ok {
+		return returnFunc(ctx, id, opts...)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, ...material.RetrieveOptsFunc) *material.Material); ok {
+		r0 = returnFunc(ctx, id, opts...)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*material.Material)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, string, ...material.RetrieveOptsFunc) error); ok {
+		r1 = returnFunc(ctx, id, opts...)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockMaterialRepository_GetMaterialByID_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GetMaterialByID'
+type MockMaterialRepository_GetMaterialByID_Call struct {
+	*mock.Call
+}
+
+// GetMaterialByID is a helper method to define mock.On call
+//   - ctx context.Context
+//   - id string
+//   - opts ...material.RetrieveOptsFunc
+func (_e *MockMaterialRepository_Expecter) GetMaterialByID(ctx any, id any, opts ...any) *MockMaterialRepository_GetMaterialByID_Call {
+	return &MockMaterialRepository_GetMaterialByID_Call{Call: _e.mock.On("GetMaterialByID",
+		append([]any{ctx, id}, opts...)...)}
+}
+
+func (_c *MockMaterialRepository_GetMaterialByID_Call) Run(run func(ctx context.Context, id string, opts ...material.RetrieveOptsFunc)) *MockMaterialRepository_GetMaterialByID_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 string
+		if args[1] != nil {
+			arg1 = args[1].(string)
+		}
+		var arg2 []material.RetrieveOptsFunc
+		variadicArgs := make([]material.RetrieveOptsFunc, len(args)-2)
+		for i, a := range args[2:] {
+			if a != nil {
+				variadicArgs[i] = a.(material.RetrieveOptsFunc)
+			}
+		}
+		arg2 = variadicArgs
+		run(
+			arg0,
+			arg1,
+			arg2...,
+		)
+	})
+	return _c
+}
+
+func (_c *MockMaterialRepository_GetMaterialByID_Call) Return(material1 *material.Material, err error) *MockMaterialRepository_GetMaterialByID_Call {
+	_c.Call.Return(material1, err)
+	return _c
+}
+
+func (_c *MockMaterialRepository_GetMaterialByID_Call) RunAndReturn(run func(ctx context.Context, id string, opts ...material.RetrieveOptsFunc) (*material.Material, error)) *MockMaterialRepository_GetMaterialByID_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// GetMaterials provides a mock function for the type MockMaterialRepository
+func (_mock *MockMaterialRepository) GetMaterials(ctx context.Context, opts ...material.RetrieveOptsFunc) ([]material.Material, error) {
+	// material.RetrieveOptsFunc
+	_va := make([]any, len(opts))
+	for _i := range opts {
+		_va[_i] = opts[_i]
+	}
+	var _ca []any
+	_ca = append(_ca, ctx)
+	_ca = append(_ca, _va...)
+	ret := _mock.Called(_ca...)
+
+	if len(ret) == 0 {
+		panic("no return value specified for GetMaterials")
+	}
+
+	var r0 []material.Material
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, ...material.RetrieveOptsFunc) ([]material.Material, error)); ok {
+		return returnFunc(ctx, opts...)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, ...material.RetrieveOptsFunc) []material.Material); ok {
+		r0 = returnFunc(ctx, opts...)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).([]material.Material)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, ...material.RetrieveOptsFunc) error); ok {
+		r1 = returnFunc(ctx, opts...)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockMaterialRepository_GetMaterials_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GetMaterials'
+type MockMaterialRepository_GetMaterials_Call struct {
+	*mock.Call
+}
+
+// GetMaterials is a helper method to define mock.On call
+//   - ctx context.Context
+//   - opts ...material.RetrieveOptsFunc
+func (_e *MockMaterialRepository_Expecter) GetMaterials(ctx any, opts ...any) *MockMaterialRepository_GetMaterials_Call {
+	return &MockMaterialRepository_GetMaterials_Call{Call: _e.mock.On("GetMaterials",
+		append([]any{ctx}, opts...)...)}
+}
+
+func (_c *MockMaterialRepository_GetMaterials_Call) Run(run func(ctx context.Context, opts ...material.RetrieveOptsFunc)) *MockMaterialRepository_GetMaterials_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 []material.RetrieveOptsFunc
+		variadicArgs := make([]material.RetrieveOptsFunc, len(args)-1)
+		for i, a := range args[1:] {
+			if a != nil {
+				variadicArgs[i] = a.(material.RetrieveOptsFunc)
+			}
+		}
+		arg1 = variadicArgs
+		run(
+			arg0,
+			arg1...,
+		)
+	})
+	return _c
+}
+
+func (_c *MockMaterialRepository_GetMaterials_Call) Return(materials []material.Material, err error) *MockMaterialRepository_GetMaterials_Call {
+	_c.Call.Return(materials, err)
+	return _c
+}
+
+func (_c *MockMaterialRepository_GetMaterials_Call) RunAndReturn(run func(ctx context.Context, opts ...material.RetrieveOptsFunc) ([]material.Material, error)) *MockMaterialRepository_GetMaterials_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// UpdateMaterialByID provides a mock function for the type MockMaterialRepository
+func (_mock *MockMaterialRepository) UpdateMaterialByID(ctx context.Context, id string, mat *material.Material, opts ...material.RetrieveOptsFunc) (*material.Material, error) {
+	// material.RetrieveOptsFunc
+	_va := make([]any, len(opts))
+	for _i := range opts {
+		_va[_i] = opts[_i]
+	}
+	var _ca []any
+	_ca = append(_ca, ctx, id, mat)
+	_ca = append(_ca, _va...)
+	ret := _mock.Called(_ca...)
+
+	if len(ret) == 0 {
+		panic("no return value specified for UpdateMaterialByID")
+	}
+
+	var r0 *material.Material
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, *material.Material, ...material.RetrieveOptsFunc) (*material.Material, error)); ok {
+		return returnFunc(ctx, id, mat, opts...)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, *material.Material, ...material.RetrieveOptsFunc) *material.Material); ok {
+		r0 = returnFunc(ctx, id, mat, opts...)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*material.Material)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, string, *material.Material, ...material.RetrieveOptsFunc) error); ok {
+		r1 = returnFunc(ctx, id, mat, opts...)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockMaterialRepository_UpdateMaterialByID_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'UpdateMaterialByID'
+type MockMaterialRepository_UpdateMaterialByID_Call struct {
+	*mock.Call
+}
+
+// UpdateMaterialByID is a helper method to define mock.On call
+//   - ctx context.Context
+//   - id string
+//   - mat *material.Material
+//   - opts ...material.RetrieveOptsFunc
+func (_e *MockMaterialRepository_Expecter) UpdateMaterialByID(ctx any, id any, mat any, opts ...any) *MockMaterialRepository_UpdateMaterialByID_Call {
+	return &MockMaterialRepository_UpdateMaterialByID_Call{Call: _e.mock.On("UpdateMaterialByID",
+		append([]any{ctx, id, mat}, opts...)...)}
+}
+
+func (_c *MockMaterialRepository_UpdateMaterialByID_Call) Run(run func(ctx context.Context, id string, mat *material.Material, opts ...material.RetrieveOptsFunc)) *MockMaterialRepository_UpdateMaterialByID_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 string
+		if args[1] != nil {
+			arg1 = args[1].(string)
+		}
+		var arg2 *material.Material
+		if args[2] != nil {
+			arg2 = args[2].(*material.Material)
+		}
+		var arg3 []material.RetrieveOptsFunc
+		variadicArgs := make([]material.RetrieveOptsFunc, len(args)-3)
+		for i, a := range args[3:] {
+			if a != nil {
+				variadicArgs[i] = a.(material.RetrieveOptsFunc)
+			}
+		}
+		arg3 = variadicArgs
+		run(
+			arg0,
+			arg1,
+			arg2,
+			arg3...,
+		)
+	})
+	return _c
+}
+
 func (_c *MockMaterialRepository_UpdateMaterialByID_Call) Return(material1 *material.Material, err error) *MockMaterialRepository_UpdateMaterialByID_Call {
 	_c.Call.Return(material1, err)
 	return _c
 }
 
-func (_c *MockMaterialRepository_UpdateMaterialByID_Call) RunAndReturn(run func(id string, mat *material.Material, opts ...material.RetrieveOptsFunc) (*material.Material, error)) *MockMaterialRepository_UpdateMaterialByID_Call {
+func (_c *MockMaterialRepository_UpdateMaterialByID_Call) RunAndReturn(run func(ctx context.Context, id string, mat *material.Material, opts ...material.RetrieveOptsFunc) (*material.Material, error)) *MockMaterialRepository_UpdateMaterialByID_Call {
 	_c.Call.Return(run)
 	return _c
 }

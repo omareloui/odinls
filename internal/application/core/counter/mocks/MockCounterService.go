@@ -5,6 +5,8 @@
 package counter_mock
 
 import (
+	"context"
+
 	"github.com/omareloui/odinls/internal/adapters/jwt"
 	mock "github.com/stretchr/testify/mock"
 )
@@ -46,8 +48,8 @@ func (_m *MockCounterService) EXPECT() *MockCounterService_Expecter {
 }
 
 // AddOneToOrder provides a mock function for the type MockCounterService
-func (_mock *MockCounterService) AddOneToOrder(claims *jwtadapter.AccessClaims) (uint, error) {
-	ret := _mock.Called(claims)
+func (_mock *MockCounterService) AddOneToOrder(ctx context.Context, claims *jwtadapter.AccessClaims) (uint, error) {
+	ret := _mock.Called(ctx, claims)
 
 	if len(ret) == 0 {
 		panic("no return value specified for AddOneToOrder")
@@ -55,16 +57,16 @@ func (_mock *MockCounterService) AddOneToOrder(claims *jwtadapter.AccessClaims) 
 
 	var r0 uint
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(*jwtadapter.AccessClaims) (uint, error)); ok {
-		return returnFunc(claims)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *jwtadapter.AccessClaims) (uint, error)); ok {
+		return returnFunc(ctx, claims)
 	}
-	if returnFunc, ok := ret.Get(0).(func(*jwtadapter.AccessClaims) uint); ok {
-		r0 = returnFunc(claims)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *jwtadapter.AccessClaims) uint); ok {
+		r0 = returnFunc(ctx, claims)
 	} else {
 		r0 = ret.Get(0).(uint)
 	}
-	if returnFunc, ok := ret.Get(1).(func(*jwtadapter.AccessClaims) error); ok {
-		r1 = returnFunc(claims)
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *jwtadapter.AccessClaims) error); ok {
+		r1 = returnFunc(ctx, claims)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -77,19 +79,25 @@ type MockCounterService_AddOneToOrder_Call struct {
 }
 
 // AddOneToOrder is a helper method to define mock.On call
+//   - ctx context.Context
 //   - claims *jwtadapter.AccessClaims
-func (_e *MockCounterService_Expecter) AddOneToOrder(claims any) *MockCounterService_AddOneToOrder_Call {
-	return &MockCounterService_AddOneToOrder_Call{Call: _e.mock.On("AddOneToOrder", claims)}
+func (_e *MockCounterService_Expecter) AddOneToOrder(ctx any, claims any) *MockCounterService_AddOneToOrder_Call {
+	return &MockCounterService_AddOneToOrder_Call{Call: _e.mock.On("AddOneToOrder", ctx, claims)}
 }
 
-func (_c *MockCounterService_AddOneToOrder_Call) Run(run func(claims *jwtadapter.AccessClaims)) *MockCounterService_AddOneToOrder_Call {
+func (_c *MockCounterService_AddOneToOrder_Call) Run(run func(ctx context.Context, claims *jwtadapter.AccessClaims)) *MockCounterService_AddOneToOrder_Call {
 	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 *jwtadapter.AccessClaims
+		var arg0 context.Context
 		if args[0] != nil {
-			arg0 = args[0].(*jwtadapter.AccessClaims)
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 *jwtadapter.AccessClaims
+		if args[1] != nil {
+			arg1 = args[1].(*jwtadapter.AccessClaims)
 		}
 		run(
 			arg0,
+			arg1,
 		)
 	})
 	return _c
@@ -100,14 +108,14 @@ func (_c *MockCounterService_AddOneToOrder_Call) Return(v uint, err error) *Mock
 	return _c
 }
 
-func (_c *MockCounterService_AddOneToOrder_Call) RunAndReturn(run func(claims *jwtadapter.AccessClaims) (uint, error)) *MockCounterService_AddOneToOrder_Call {
+func (_c *MockCounterService_AddOneToOrder_Call) RunAndReturn(run func(ctx context.Context, claims *jwtadapter.AccessClaims) (uint, error)) *MockCounterService_AddOneToOrder_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // AddOneToProduct provides a mock function for the type MockCounterService
-func (_mock *MockCounterService) AddOneToProduct(claims *jwtadapter.AccessClaims, category string) (uint8, error) {
-	ret := _mock.Called(claims, category)
+func (_mock *MockCounterService) AddOneToProduct(ctx context.Context, claims *jwtadapter.AccessClaims, category string) (uint8, error) {
+	ret := _mock.Called(ctx, claims, category)
 
 	if len(ret) == 0 {
 		panic("no return value specified for AddOneToProduct")
@@ -115,16 +123,16 @@ func (_mock *MockCounterService) AddOneToProduct(claims *jwtadapter.AccessClaims
 
 	var r0 uint8
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(*jwtadapter.AccessClaims, string) (uint8, error)); ok {
-		return returnFunc(claims, category)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *jwtadapter.AccessClaims, string) (uint8, error)); ok {
+		return returnFunc(ctx, claims, category)
 	}
-	if returnFunc, ok := ret.Get(0).(func(*jwtadapter.AccessClaims, string) uint8); ok {
-		r0 = returnFunc(claims, category)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *jwtadapter.AccessClaims, string) uint8); ok {
+		r0 = returnFunc(ctx, claims, category)
 	} else {
 		r0 = ret.Get(0).(uint8)
 	}
-	if returnFunc, ok := ret.Get(1).(func(*jwtadapter.AccessClaims, string) error); ok {
-		r1 = returnFunc(claims, category)
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *jwtadapter.AccessClaims, string) error); ok {
+		r1 = returnFunc(ctx, claims, category)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -137,25 +145,31 @@ type MockCounterService_AddOneToProduct_Call struct {
 }
 
 // AddOneToProduct is a helper method to define mock.On call
+//   - ctx context.Context
 //   - claims *jwtadapter.AccessClaims
 //   - category string
-func (_e *MockCounterService_Expecter) AddOneToProduct(claims any, category any) *MockCounterService_AddOneToProduct_Call {
-	return &MockCounterService_AddOneToProduct_Call{Call: _e.mock.On("AddOneToProduct", claims, category)}
+func (_e *MockCounterService_Expecter) AddOneToProduct(ctx any, claims any, category any) *MockCounterService_AddOneToProduct_Call {
+	return &MockCounterService_AddOneToProduct_Call{Call: _e.mock.On("AddOneToProduct", ctx, claims, category)}
 }
 
-func (_c *MockCounterService_AddOneToProduct_Call) Run(run func(claims *jwtadapter.AccessClaims, category string)) *MockCounterService_AddOneToProduct_Call {
+func (_c *MockCounterService_AddOneToProduct_Call) Run(run func(ctx context.Context, claims *jwtadapter.AccessClaims, category string)) *MockCounterService_AddOneToProduct_Call {
 	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 *jwtadapter.AccessClaims
+		var arg0 context.Context
 		if args[0] != nil {
-			arg0 = args[0].(*jwtadapter.AccessClaims)
+			arg0 = args[0].(context.Context)
 		}
-		var arg1 string
+		var arg1 *jwtadapter.AccessClaims
 		if args[1] != nil {
-			arg1 = args[1].(string)
+			arg1 = args[1].(*jwtadapter.AccessClaims)
+		}
+		var arg2 string
+		if args[2] != nil {
+			arg2 = args[2].(string)
 		}
 		run(
 			arg0,
 			arg1,
+			arg2,
 		)
 	})
 	return _c
@@ -166,14 +180,14 @@ func (_c *MockCounterService_AddOneToProduct_Call) Return(v uint8, err error) *M
 	return _c
 }
 
-func (_c *MockCounterService_AddOneToProduct_Call) RunAndReturn(run func(claims *jwtadapter.AccessClaims, category string) (uint8, error)) *MockCounterService_AddOneToProduct_Call {
+func (_c *MockCounterService_AddOneToProduct_Call) RunAndReturn(run func(ctx context.Context, claims *jwtadapter.AccessClaims, category string) (uint8, error)) *MockCounterService_AddOneToProduct_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // NextOrderNumber provides a mock function for the type MockCounterService
-func (_mock *MockCounterService) NextOrderNumber() (uint, error) {
-	ret := _mock.Called()
+func (_mock *MockCounterService) NextOrderNumber(ctx context.Context) (uint, error) {
+	ret := _mock.Called(ctx)
 
 	if len(ret) == 0 {
 		panic("no return value specified for NextOrderNumber")
@@ -181,16 +195,16 @@ func (_mock *MockCounterService) NextOrderNumber() (uint, error) {
 
 	var r0 uint
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func() (uint, error)); ok {
-		return returnFunc()
+	if returnFunc, ok := ret.Get(0).(func(context.Context) (uint, error)); ok {
+		return returnFunc(ctx)
 	}
-	if returnFunc, ok := ret.Get(0).(func() uint); ok {
-		r0 = returnFunc()
+	if returnFunc, ok := ret.Get(0).(func(context.Context) uint); ok {
+		r0 = returnFunc(ctx)
 	} else {
 		r0 = ret.Get(0).(uint)
 	}
-	if returnFunc, ok := ret.Get(1).(func() error); ok {
-		r1 = returnFunc()
+	if returnFunc, ok := ret.Get(1).(func(context.Context) error); ok {
+		r1 = returnFunc(ctx)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -203,13 +217,20 @@ type MockCounterService_NextOrderNumber_Call struct {
 }
 
 // NextOrderNumber is a helper method to define mock.On call
-func (_e *MockCounterService_Expecter) NextOrderNumber() *MockCounterService_NextOrderNumber_Call {
-	return &MockCounterService_NextOrderNumber_Call{Call: _e.mock.On("NextOrderNumber")}
+//   - ctx context.Context
+func (_e *MockCounterService_Expecter) NextOrderNumber(ctx any) *MockCounterService_NextOrderNumber_Call {
+	return &MockCounterService_NextOrderNumber_Call{Call: _e.mock.On("NextOrderNumber", ctx)}
 }
 
-func (_c *MockCounterService_NextOrderNumber_Call) Run(run func()) *MockCounterService_NextOrderNumber_Call {
+func (_c *MockCounterService_NextOrderNumber_Call) Run(run func(ctx context.Context)) *MockCounterService_NextOrderNumber_Call {
 	_c.Call.Run(func(args mock.Arguments) {
-		run()
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		run(
+			arg0,
+		)
 	})
 	return _c
 }
@@ -219,7 +240,7 @@ func (_c *MockCounterService_NextOrderNumber_Call) Return(v uint, err error) *Mo
 	return _c
 }
 
-func (_c *MockCounterService_NextOrderNumber_Call) RunAndReturn(run func() (uint, error)) *MockCounterService_NextOrderNumber_Call {
+func (_c *MockCounterService_NextOrderNumber_Call) RunAndReturn(run func(ctx context.Context) (uint, error)) *MockCounterService_NextOrderNumber_Call {
 	_c.Call.Return(run)
 	return _c
 }

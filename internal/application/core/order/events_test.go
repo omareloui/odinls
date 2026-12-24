@@ -24,13 +24,13 @@ func TestOrderEvents(t *testing.T) {
 		d := newDeps(t)
 		ord := storefrontOrder()
 		ord.Deposit.Status = order.DepositProofSubmitted
-		d.repo.EXPECT().GetOrderByID(orderID).Return(ord, nil)
-		d.repo.EXPECT().UpdateOrderByID(orderID, mock.Anything, mock.Anything).RunAndReturn(savedArg)
-		_, err := d.svc.RejectDepositProof(adminClaims, orderID, "blurry")
+		d.repo.EXPECT().GetOrderByID(mock.Anything, orderID).Return(ord, nil)
+		d.repo.EXPECT().UpdateOrderByID(mock.Anything, orderID, mock.Anything, mock.Anything).RunAndReturn(savedArg)
+		_, err := d.svc.RejectDepositProof(t.Context(), adminClaims, orderID, "blurry")
 		require.NoError(t, err)
 
 		ord.Deposit.Status = order.DepositProofSubmitted
-		_, err = d.svc.ConfirmDeposit(adminClaims, orderID)
+		_, err = d.svc.ConfirmDeposit(t.Context(), adminClaims, orderID)
 		require.NoError(t, err)
 
 		evs := d.events.Events()
@@ -41,20 +41,20 @@ func TestOrderEvents(t *testing.T) {
 	t.Run("proof upload", func(t *testing.T) {
 		d := newDeps(t)
 		expectMyOrder(d, storefrontOrder())
-		d.repo.EXPECT().UpdateOrderByID(orderID, mock.Anything).RunAndReturn(savedArg)
-		_, err := d.svc.AddPaymentProof(customerClaims, "ABCD1234", bytes.NewReader(pngHeader), "")
+		d.repo.EXPECT().UpdateOrderByID(mock.Anything, orderID, mock.Anything).RunAndReturn(savedArg)
+		_, err := d.svc.AddPaymentProof(t.Context(), customerClaims, "ABCD1234", bytes.NewReader(pngHeader), "")
 		require.NoError(t, err)
 		assert.Equal(t, []string{"order.proof_uploaded"}, eventNames(d.events.Events()))
 	})
 
 	t.Run("staff edit status change", func(t *testing.T) {
 		d := newDeps(t)
-		d.repo.EXPECT().GetOrderByID(orderID).Return(trackedOrder(), nil)
-		d.repo.EXPECT().UpdateOrderByID(orderID, mock.Anything).RunAndReturn(savedArg)
+		d.repo.EXPECT().GetOrderByID(mock.Anything, orderID).Return(trackedOrder(), nil)
+		d.repo.EXPECT().UpdateOrderByID(mock.Anything, orderID, mock.Anything).RunAndReturn(savedArg)
 		input := newInput(variantA, variantB)
 		input.Items[0].ID, input.Items[1].ID = itemID, item2ID
 		input.Status = order.StatusInProgress
-		_, err := d.svc.UpdateOrderByID(adminClaims, orderID, input)
+		_, err := d.svc.UpdateOrderByID(t.Context(), adminClaims, orderID, input)
 		require.NoError(t, err)
 
 		evs := d.events.Events()
@@ -64,12 +64,12 @@ func TestOrderEvents(t *testing.T) {
 
 	t.Run("staff edit without a status change is quiet", func(t *testing.T) {
 		d := newDeps(t)
-		d.repo.EXPECT().GetOrderByID(orderID).Return(trackedOrder(), nil)
-		d.repo.EXPECT().UpdateOrderByID(orderID, mock.Anything).RunAndReturn(savedArg)
+		d.repo.EXPECT().GetOrderByID(mock.Anything, orderID).Return(trackedOrder(), nil)
+		d.repo.EXPECT().UpdateOrderByID(mock.Anything, orderID, mock.Anything).RunAndReturn(savedArg)
 		input := newInput(variantA, variantB)
 		input.Items[0].ID, input.Items[1].ID = itemID, item2ID
 		input.Status = order.StatusPendingConfirmation
-		_, err := d.svc.UpdateOrderByID(adminClaims, orderID, input)
+		_, err := d.svc.UpdateOrderByID(t.Context(), adminClaims, orderID, input)
 		require.NoError(t, err)
 		assert.Empty(t, d.events.Events())
 	})
@@ -78,13 +78,13 @@ func TestOrderEvents(t *testing.T) {
 		d := newDeps(t)
 		ord := trackedOrder()
 		ord.Deposit.Status = order.DepositConfirmed
-		d.repo.EXPECT().GetOrderByID(orderID).Return(ord, nil)
-		d.repo.EXPECT().UpdateOrderByID(orderID, mock.Anything, mock.Anything).RunAndReturn(savedArg)
-		d.prods.EXPECT().ReleaseStock(heldB).Once()
-		_, err := d.svc.CancelOrder(adminClaims, orderID, "")
+		d.repo.EXPECT().GetOrderByID(mock.Anything, orderID).Return(ord, nil)
+		d.repo.EXPECT().UpdateOrderByID(mock.Anything, orderID, mock.Anything, mock.Anything).RunAndReturn(savedArg)
+		d.prods.EXPECT().ReleaseStock(mock.Anything, heldB).Once()
+		_, err := d.svc.CancelOrder(t.Context(), adminClaims, orderID, "")
 		require.NoError(t, err)
 
-		_, err = d.svc.RecordRefund(adminClaims, orderID, &order.Refund{Amount: 300, Method: order.RefundCash})
+		_, err = d.svc.RecordRefund(t.Context(), adminClaims, orderID, &order.Refund{Amount: 300, Method: order.RefundCash})
 		require.NoError(t, err)
 
 		evs := d.events.Events()
@@ -94,13 +94,13 @@ func TestOrderEvents(t *testing.T) {
 
 	t.Run("edit form cancel", func(t *testing.T) {
 		d := newDeps(t)
-		d.repo.EXPECT().GetOrderByID(orderID).Return(trackedOrder(), nil)
-		d.repo.EXPECT().UpdateOrderByID(orderID, mock.Anything).RunAndReturn(savedArg)
-		d.prods.EXPECT().ReleaseStock(heldB).Once()
+		d.repo.EXPECT().GetOrderByID(mock.Anything, orderID).Return(trackedOrder(), nil)
+		d.repo.EXPECT().UpdateOrderByID(mock.Anything, orderID, mock.Anything).RunAndReturn(savedArg)
+		d.prods.EXPECT().ReleaseStock(mock.Anything, heldB).Once()
 		input := newInput(variantA, variantB)
 		input.Items[0].ID, input.Items[1].ID = itemID, item2ID
 		input.Status = order.StatusCanceled
-		_, err := d.svc.UpdateOrderByID(adminClaims, orderID, input)
+		_, err := d.svc.UpdateOrderByID(t.Context(), adminClaims, orderID, input)
 		require.NoError(t, err)
 		assert.Equal(t, []string{"order.canceled"}, eventNames(d.events.Events()))
 	})
@@ -108,9 +108,9 @@ func TestOrderEvents(t *testing.T) {
 	t.Run("customer cancel", func(t *testing.T) {
 		d := newDeps(t)
 		expectMyOrder(d, trackedOrder())
-		d.repo.EXPECT().UpdateOrderByID(orderID, mock.Anything).RunAndReturn(savedArg)
-		d.prods.EXPECT().ReleaseStock(heldB).Once()
-		_, err := d.svc.CancelMyOrder(customerClaims, "ABCD1234", "changed my mind")
+		d.repo.EXPECT().UpdateOrderByID(mock.Anything, orderID, mock.Anything).RunAndReturn(savedArg)
+		d.prods.EXPECT().ReleaseStock(mock.Anything, heldB).Once()
+		_, err := d.svc.CancelMyOrder(t.Context(), customerClaims, "ABCD1234", "changed my mind")
 		require.NoError(t, err)
 		assert.Equal(t, []string{"order.canceled"}, eventNames(d.events.Events()))
 	})
@@ -119,9 +119,9 @@ func TestOrderEvents(t *testing.T) {
 		d := newDeps(t)
 		ord := storefrontOrder()
 		ord.Deposit.Status = order.DepositProofSubmitted
-		d.repo.EXPECT().GetOrderByID(orderID).Return(ord, nil)
-		d.repo.EXPECT().UpdateOrderByID(orderID, mock.Anything, mock.Anything).Return(nil, assert.AnError)
-		_, err := d.svc.ConfirmDeposit(adminClaims, orderID)
+		d.repo.EXPECT().GetOrderByID(mock.Anything, orderID).Return(ord, nil)
+		d.repo.EXPECT().UpdateOrderByID(mock.Anything, orderID, mock.Anything, mock.Anything).Return(nil, assert.AnError)
+		_, err := d.svc.ConfirmDeposit(t.Context(), adminClaims, orderID)
 		require.Error(t, err)
 		assert.Empty(t, d.events.Events())
 	})

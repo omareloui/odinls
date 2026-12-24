@@ -13,7 +13,7 @@ import (
 func (h *handler) GetClients(w http.ResponseWriter, r *http.Request) (templ.Component, error) {
 	claims := getClaims(r.Context())
 
-	clients, err := h.app.ClientService.GetClients(claims)
+	clients, err := h.app.ClientService.GetClients(r.Context(), claims)
 	if err != nil {
 		return responder.Error(err)
 	}
@@ -31,7 +31,7 @@ func (h *handler) CreateClient(w http.ResponseWriter, r *http.Request) (templ.Co
 		return responder.BadRequest()
 	}
 
-	cli, err = h.app.ClientService.CreateClient(claims, cli)
+	cli, err = h.app.ClientService.CreateClient(r.Context(), claims, cli)
 	if err != nil {
 		var fd *views.ClientFormData
 		h.fm.MapToForm(cli, err, fd)
@@ -45,7 +45,7 @@ func (h *handler) CreateClient(w http.ResponseWriter, r *http.Request) (templ.Co
 func (h *handler) GetClient(w http.ResponseWriter, r *http.Request) (templ.Component, error) {
 	id := r.PathValue("id")
 	claims := getClaims(r.Context())
-	c, err := h.app.ClientService.GetClientByID(claims, id)
+	c, err := h.app.ClientService.GetClientByID(r.Context(), claims, id)
 	if err != nil {
 		return responder.Error(err)
 	}
@@ -56,7 +56,7 @@ func (h *handler) GetEditClient(w http.ResponseWriter, r *http.Request) (templ.C
 	id := r.PathValue("id")
 	claims := getClaims(r.Context())
 
-	cli, err := h.app.ClientService.GetClientByID(claims, id)
+	cli, err := h.app.ClientService.GetClientByID(r.Context(), claims, id)
 	if err != nil {
 		return responder.Error(err)
 	}
@@ -76,7 +76,7 @@ func (h *handler) EditClient(w http.ResponseWriter, r *http.Request) (templ.Comp
 		return responder.BadRequest()
 	}
 
-	cli, err = h.app.ClientService.UpdateClientByID(claims, id, cli)
+	cli, err = h.app.ClientService.UpdateClientByID(r.Context(), claims, id, cli)
 	if err != nil {
 		var fd *views.ClientFormData
 		h.fm.MapToForm(cli, err, fd)

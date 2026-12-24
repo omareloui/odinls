@@ -108,11 +108,11 @@ func deliveryInput() *order.CheckoutInput {
 // expectCheckout sets up a customer with newCart, newLines and a 50 EGP
 // delivery to Cairo.
 func expectCheckout(d *deps) {
-	d.clients.EXPECT().GetClientByUserID(customerClaims, customerClaims.ID).Return(newClient(), nil)
-	d.repo.EXPECT().GetOrderByCheckoutToken(clientID, token).Return(nil, errs.ErrDocumentNotFound).Once()
-	d.carts.EXPECT().GetMyCart(customerClaims).Return(newCart(), nil)
-	d.prods.EXPECT().ResolveLines(customerClaims, mock.Anything).Return(newLines(), nil)
-	d.shipping.EXPECT().Quote(shipping.Delivery, shipping.Cairo).
+	d.clients.EXPECT().GetClientByUserID(mock.Anything, customerClaims, customerClaims.ID).Return(newClient(), nil)
+	d.repo.EXPECT().GetOrderByCheckoutToken(mock.Anything, clientID, token).Return(nil, errs.ErrDocumentNotFound).Once()
+	d.carts.EXPECT().GetMyCart(mock.Anything, customerClaims).Return(newCart(), nil)
+	d.prods.EXPECT().ResolveLines(mock.Anything, customerClaims, mock.Anything).Return(newLines(), nil)
+	d.shipping.EXPECT().Quote(mock.Anything, shipping.Delivery, shipping.Cairo).
 		Return(&shipping.Quote{Method: shipping.Delivery, Governorate: shipping.Cairo, Fee: 50, EstimatedDays: 3}, nil).Maybe()
 }
 
@@ -144,22 +144,22 @@ func TestDepositForLines(t *testing.T) {
 func TestPlaceStorefrontOrder(t *testing.T) {
 	t.Run("needs claims and a token", func(t *testing.T) {
 		d := newDeps(t)
-		_, err := d.svc.PlaceStorefrontOrder(nil, deliveryInput())
+		_, err := d.svc.PlaceStorefrontOrder(t.Context(), nil, deliveryInput())
 		assert.ErrorIs(t, err, errs.ErrForbidden)
 
-		_, err = d.svc.PlaceStorefrontOrder(customerClaims, &order.CheckoutInput{ShippingMethod: shipping.Pickup})
+		_, err = d.svc.PlaceStorefrontOrder(t.Context(), customerClaims, &order.CheckoutInput{ShippingMethod: shipping.Pickup})
 		assert.ErrorIs(t, err, order.ErrInvalidCheckout)
 	})
 
 	t.Run("delivery to a saved address", func(t *testing.T) {
 		d := newDeps(t)
 		expectCheckout(d)
-		d.prods.EXPECT().ReserveStock(newLines()).Return(nil).Once()
-		d.counter.EXPECT().NextOrderNumber().Return(uint(9), nil)
-		d.repo.EXPECT().CreateOrder(mock.Anything).RunAndReturn(returnArg)
-		d.carts.EXPECT().Clear(customerClaims).Return(nil).Once()
+		d.prods.EXPECT().ReserveStock(mock.Anything, newLines()).Return(nil).Once()
+		d.counter.EXPECT().NextOrderNumber(mock.Anything).Return(uint(9), nil)
+		d.repo.EXPECT().CreateOrder(mock.Anything, mock.Anything).RunAndReturn(returnArg)
+		d.carts.EXPECT().Clear(mock.Anything, customerClaims).Return(nil).Once()
 
-		ord, err := d.svc.PlaceStorefrontOrder(customerClaims, deliveryInput())
+		ord, err := d.svc.PlaceStorefrontOrder(t.Context(), customerClaims, deliveryInput())
 		require.NoError(t, err)
 
 		assert.Equal(t, uint(9), ord.Number)
@@ -190,13 +190,13 @@ func TestPlaceStorefrontOrder(t *testing.T) {
 	t.Run("pickup is free and has no address", func(t *testing.T) {
 		d := newDeps(t)
 		expectCheckout(d)
-		d.shipping.EXPECT().Quote(shipping.Pickup, shipping.Governorate("")).Return(&shipping.Quote{Method: shipping.Pickup}, nil)
-		d.prods.EXPECT().ReserveStock(mock.Anything).Return(nil)
-		d.counter.EXPECT().NextOrderNumber().Return(uint(1), nil)
-		d.repo.EXPECT().CreateOrder(mock.Anything).RunAndReturn(returnArg)
-		d.carts.EXPECT().Clear(customerClaims).Return(nil)
+		d.shipping.EXPECT().Quote(mock.Anything, shipping.Pickup, shipping.Governorate("")).Return(&shipping.Quote{Method: shipping.Pickup}, nil)
+		d.prods.EXPECT().ReserveStock(mock.Anything, mock.Anything).Return(nil)
+		d.counter.EXPECT().NextOrderNumber(mock.Anything).Return(uint(1), nil)
+		d.repo.EXPECT().CreateOrder(mock.Anything, mock.Anything).RunAndReturn(returnArg)
+		d.carts.EXPECT().Clear(mock.Anything, customerClaims).Return(nil)
 
-		ord, err := d.svc.PlaceStorefrontOrder(customerClaims, &order.CheckoutInput{Token: token, ShippingMethod: shipping.Pickup})
+		ord, err := d.svc.PlaceStorefrontOrder(t.Context(), customerClaims, &order.CheckoutInput{Token: token, ShippingMethod: shipping.Pickup})
 		require.NoError(t, err)
 		assert.Nil(t, ord.ShippingAddress)
 		assert.Zero(t, ord.ShippingFee())
@@ -206,10 +206,10 @@ func TestPlaceStorefrontOrder(t *testing.T) {
 	t.Run("repeated submit returns the placed order", func(t *testing.T) {
 		d := newDeps(t)
 		placed := &order.Order{ID: orderID, Ref: "ABCD1234"}
-		d.clients.EXPECT().GetClientByUserID(customerClaims, customerClaims.ID).Return(newClient(), nil)
-		d.repo.EXPECT().GetOrderByCheckoutToken(clientID, token).Return(placed, nil)
+		d.clients.EXPECT().GetClientByUserID(mock.Anything, customerClaims, customerClaims.ID).Return(newClient(), nil)
+		d.repo.EXPECT().GetOrderByCheckoutToken(mock.Anything, clientID, token).Return(placed, nil)
 
-		ord, err := d.svc.PlaceStorefrontOrder(customerClaims, deliveryInput())
+		ord, err := d.svc.PlaceStorefrontOrder(t.Context(), customerClaims, deliveryInput())
 		require.NoError(t, err)
 		assert.Same(t, placed, ord)
 		assert.Empty(t, d.events.Events(), "placed once, announced once")
@@ -217,24 +217,24 @@ func TestPlaceStorefrontOrder(t *testing.T) {
 
 	t.Run("empty cart", func(t *testing.T) {
 		d := newDeps(t)
-		d.clients.EXPECT().GetClientByUserID(customerClaims, customerClaims.ID).Return(newClient(), nil)
-		d.repo.EXPECT().GetOrderByCheckoutToken(clientID, token).Return(nil, errs.ErrDocumentNotFound)
-		d.carts.EXPECT().GetMyCart(customerClaims).Return(&cart.Cart{}, nil)
+		d.clients.EXPECT().GetClientByUserID(mock.Anything, customerClaims, customerClaims.ID).Return(newClient(), nil)
+		d.repo.EXPECT().GetOrderByCheckoutToken(mock.Anything, clientID, token).Return(nil, errs.ErrDocumentNotFound)
+		d.carts.EXPECT().GetMyCart(mock.Anything, customerClaims).Return(&cart.Cart{}, nil)
 
-		_, err := d.svc.PlaceStorefrontOrder(customerClaims, deliveryInput())
+		_, err := d.svc.PlaceStorefrontOrder(t.Context(), customerClaims, deliveryInput())
 		assert.ErrorIs(t, err, order.ErrCartEmpty)
 	})
 
 	t.Run("lines with issues", func(t *testing.T) {
 		d := newDeps(t)
-		d.clients.EXPECT().GetClientByUserID(customerClaims, customerClaims.ID).Return(newClient(), nil)
-		d.repo.EXPECT().GetOrderByCheckoutToken(clientID, token).Return(nil, errs.ErrDocumentNotFound)
-		d.carts.EXPECT().GetMyCart(customerClaims).Return(newCart(), nil)
+		d.clients.EXPECT().GetClientByUserID(mock.Anything, customerClaims, customerClaims.ID).Return(newClient(), nil)
+		d.repo.EXPECT().GetOrderByCheckoutToken(mock.Anything, clientID, token).Return(nil, errs.ErrDocumentNotFound)
+		d.carts.EXPECT().GetMyCart(mock.Anything, customerClaims).Return(newCart(), nil)
 		lines := newLines()
 		lines[1].Issue = product.LineSoldOut
-		d.prods.EXPECT().ResolveLines(customerClaims, mock.Anything).Return(lines, nil)
+		d.prods.EXPECT().ResolveLines(mock.Anything, customerClaims, mock.Anything).Return(lines, nil)
 
-		_, err := d.svc.PlaceStorefrontOrder(customerClaims, deliveryInput())
+		_, err := d.svc.PlaceStorefrontOrder(t.Context(), customerClaims, deliveryInput())
 		assert.ErrorIs(t, err, order.ErrCartChanged)
 	})
 
@@ -243,7 +243,7 @@ func TestPlaceStorefrontOrder(t *testing.T) {
 		expectCheckout(d)
 		in := deliveryInput()
 		in.AddressID = "nope"
-		_, err := d.svc.PlaceStorefrontOrder(customerClaims, in)
+		_, err := d.svc.PlaceStorefrontOrder(t.Context(), customerClaims, in)
 		assert.ErrorIs(t, err, order.ErrAddressRequired)
 	})
 
@@ -253,7 +253,7 @@ func TestPlaceStorefrontOrder(t *testing.T) {
 		in := deliveryInput()
 		in.AddressID = ""
 		in.NewAddress = client.Address{Governorate: "ATLANTIS", City: "x"}
-		_, err := d.svc.PlaceStorefrontOrder(customerClaims, in)
+		_, err := d.svc.PlaceStorefrontOrder(t.Context(), customerClaims, in)
 		requireFieldErr(t, err, "NewAddress.Governorate")
 		requireFieldErr(t, err, "NewAddress.Street")
 		requireFieldErr(t, err, "NewAddress.Phone")
@@ -261,49 +261,49 @@ func TestPlaceStorefrontOrder(t *testing.T) {
 
 	t.Run("governorate not delivered", func(t *testing.T) {
 		d := newDeps(t)
-		d.clients.EXPECT().GetClientByUserID(customerClaims, customerClaims.ID).Return(newClient(), nil)
-		d.repo.EXPECT().GetOrderByCheckoutToken(clientID, token).Return(nil, errs.ErrDocumentNotFound)
-		d.carts.EXPECT().GetMyCart(customerClaims).Return(newCart(), nil)
-		d.prods.EXPECT().ResolveLines(customerClaims, mock.Anything).Return(newLines(), nil)
-		d.shipping.EXPECT().Quote(shipping.Delivery, shipping.Cairo).Return(nil, shipping.ErrNotDeliverable)
+		d.clients.EXPECT().GetClientByUserID(mock.Anything, customerClaims, customerClaims.ID).Return(newClient(), nil)
+		d.repo.EXPECT().GetOrderByCheckoutToken(mock.Anything, clientID, token).Return(nil, errs.ErrDocumentNotFound)
+		d.carts.EXPECT().GetMyCart(mock.Anything, customerClaims).Return(newCart(), nil)
+		d.prods.EXPECT().ResolveLines(mock.Anything, customerClaims, mock.Anything).Return(newLines(), nil)
+		d.shipping.EXPECT().Quote(mock.Anything, shipping.Delivery, shipping.Cairo).Return(nil, shipping.ErrNotDeliverable)
 
-		_, err := d.svc.PlaceStorefrontOrder(customerClaims, deliveryInput())
+		_, err := d.svc.PlaceStorefrontOrder(t.Context(), customerClaims, deliveryInput())
 		assert.ErrorIs(t, err, shipping.ErrNotDeliverable)
 	})
 
 	t.Run("sold out while placing", func(t *testing.T) {
 		d := newDeps(t)
 		expectCheckout(d)
-		d.prods.EXPECT().ReserveStock(mock.Anything).Return(product.ErrOutOfStock)
+		d.prods.EXPECT().ReserveStock(mock.Anything, mock.Anything).Return(product.ErrOutOfStock)
 
-		_, err := d.svc.PlaceStorefrontOrder(customerClaims, deliveryInput())
+		_, err := d.svc.PlaceStorefrontOrder(t.Context(), customerClaims, deliveryInput())
 		assert.ErrorIs(t, err, order.ErrCartChanged)
 	})
 
 	t.Run("failed insert gives the stock back", func(t *testing.T) {
 		d := newDeps(t)
 		expectCheckout(d)
-		d.prods.EXPECT().ReserveStock(mock.Anything).Return(nil)
-		d.counter.EXPECT().NextOrderNumber().Return(uint(1), nil)
+		d.prods.EXPECT().ReserveStock(mock.Anything, mock.Anything).Return(nil)
+		d.counter.EXPECT().NextOrderNumber(mock.Anything).Return(uint(1), nil)
 		boom := errors.New("boom")
-		d.repo.EXPECT().CreateOrder(mock.Anything).Return(nil, boom)
-		d.prods.EXPECT().ReleaseStock(newLines()).Once()
+		d.repo.EXPECT().CreateOrder(mock.Anything, mock.Anything).Return(nil, boom)
+		d.prods.EXPECT().ReleaseStock(mock.Anything, newLines()).Once()
 
-		_, err := d.svc.PlaceStorefrontOrder(customerClaims, deliveryInput())
+		_, err := d.svc.PlaceStorefrontOrder(t.Context(), customerClaims, deliveryInput())
 		assert.ErrorIs(t, err, boom)
 	})
 
 	t.Run("losing a double-submit race returns the winner's order", func(t *testing.T) {
 		d := newDeps(t)
 		expectCheckout(d)
-		d.prods.EXPECT().ReserveStock(mock.Anything).Return(nil)
-		d.counter.EXPECT().NextOrderNumber().Return(uint(1), nil)
-		d.repo.EXPECT().CreateOrder(mock.Anything).Return(nil, errs.ErrDocumentAlreadyExists)
-		d.prods.EXPECT().ReleaseStock(mock.Anything)
+		d.prods.EXPECT().ReserveStock(mock.Anything, mock.Anything).Return(nil)
+		d.counter.EXPECT().NextOrderNumber(mock.Anything).Return(uint(1), nil)
+		d.repo.EXPECT().CreateOrder(mock.Anything, mock.Anything).Return(nil, errs.ErrDocumentAlreadyExists)
+		d.prods.EXPECT().ReleaseStock(mock.Anything, mock.Anything)
 		winner := &order.Order{ID: orderID}
-		d.repo.EXPECT().GetOrderByCheckoutToken(clientID, token).Return(winner, nil).Once()
+		d.repo.EXPECT().GetOrderByCheckoutToken(mock.Anything, clientID, token).Return(winner, nil).Once()
 
-		ord, err := d.svc.PlaceStorefrontOrder(customerClaims, deliveryInput())
+		ord, err := d.svc.PlaceStorefrontOrder(t.Context(), customerClaims, deliveryInput())
 		require.NoError(t, err)
 		assert.Same(t, winner, ord)
 	})
@@ -325,22 +325,22 @@ func storefrontOrder() *order.Order {
 func TestGetMyOrderByRef(t *testing.T) {
 	t.Run("own order", func(t *testing.T) {
 		d := newDeps(t)
-		d.clients.EXPECT().GetClientByUserID(customerClaims, customerClaims.ID).Return(newClient(), nil)
-		d.repo.EXPECT().GetOrderByRef("ABCD1234").Return(storefrontOrder(), nil)
+		d.clients.EXPECT().GetClientByUserID(mock.Anything, customerClaims, customerClaims.ID).Return(newClient(), nil)
+		d.repo.EXPECT().GetOrderByRef(mock.Anything, "ABCD1234").Return(storefrontOrder(), nil)
 
-		ord, err := d.svc.GetMyOrderByRef(customerClaims, "abcd-1234")
+		ord, err := d.svc.GetMyOrderByRef(t.Context(), customerClaims, "abcd-1234")
 		require.NoError(t, err)
 		assert.Equal(t, orderID, ord.ID)
 	})
 
 	t.Run("someone else's order is not found", func(t *testing.T) {
 		d := newDeps(t)
-		d.clients.EXPECT().GetClientByUserID(customerClaims, customerClaims.ID).Return(newClient(), nil)
+		d.clients.EXPECT().GetClientByUserID(mock.Anything, customerClaims, customerClaims.ID).Return(newClient(), nil)
 		other := storefrontOrder()
 		other.ClientID = otherCliID
-		d.repo.EXPECT().GetOrderByRef("ABCD1234").Return(other, nil)
+		d.repo.EXPECT().GetOrderByRef(mock.Anything, "ABCD1234").Return(other, nil)
 
-		_, err := d.svc.GetMyOrderByRef(customerClaims, "ABCD1234")
+		_, err := d.svc.GetMyOrderByRef(t.Context(), customerClaims, "ABCD1234")
 		assert.ErrorIs(t, err, errs.ErrDocumentNotFound)
 	})
 }
@@ -349,17 +349,19 @@ var pngHeader = []byte("\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR")
 
 func TestAddPaymentProof(t *testing.T) {
 	expectOwnOrder := func(d *deps, ord *order.Order) {
-		d.clients.EXPECT().GetClientByUserID(customerClaims, customerClaims.ID).Return(newClient(), nil)
-		d.repo.EXPECT().GetOrderByRef("ABCD1234").Return(ord, nil)
+		d.clients.EXPECT().GetClientByUserID(mock.Anything, customerClaims, customerClaims.ID).Return(newClient(), nil)
+		d.repo.EXPECT().GetOrderByRef(mock.Anything, "ABCD1234").Return(ord, nil)
 	}
 
 	t.Run("stores the file and marks the proof submitted", func(t *testing.T) {
 		d := newDeps(t)
 		expectOwnOrder(d, storefrontOrder())
-		d.repo.EXPECT().UpdateOrderByID(orderID, mock.Anything).RunAndReturn(
-			func(_ string, ord *order.Order, _ ...order.RetrieveOptsFunc) (*order.Order, error) { return ord, nil })
+		d.repo.EXPECT().UpdateOrderByID(mock.Anything, orderID, mock.Anything).RunAndReturn(
+			func(_ context.Context, _ string, ord *order.Order, _ ...order.RetrieveOptsFunc) (*order.Order, error) {
+				return ord, nil
+			})
 
-		ord, err := d.svc.AddPaymentProof(customerClaims, "ABCD1234", bytes.NewReader(pngHeader), " paid via InstaPay ")
+		ord, err := d.svc.AddPaymentProof(t.Context(), customerClaims, "ABCD1234", bytes.NewReader(pngHeader), " paid via InstaPay ")
 		require.NoError(t, err)
 		require.Len(t, ord.PaymentProofs, 1)
 		p := ord.PaymentProofs[0]
@@ -373,7 +375,7 @@ func TestAddPaymentProof(t *testing.T) {
 	t.Run("rejects other file types", func(t *testing.T) {
 		d := newDeps(t)
 		expectOwnOrder(d, storefrontOrder())
-		_, err := d.svc.AddPaymentProof(customerClaims, "ABCD1234", strings.NewReader("<html>hi</html>"), "")
+		_, err := d.svc.AddPaymentProof(t.Context(), customerClaims, "ABCD1234", strings.NewReader("<html>hi</html>"), "")
 		assert.ErrorIs(t, err, order.ErrInvalidProof)
 		assert.Empty(t, d.files.files)
 	})
@@ -383,27 +385,29 @@ func TestAddPaymentProof(t *testing.T) {
 		ord := storefrontOrder()
 		ord.Deposit.Status = order.DepositConfirmed
 		expectOwnOrder(d, ord)
-		_, err := d.svc.AddPaymentProof(customerClaims, "ABCD1234", bytes.NewReader(pngHeader), "")
+		_, err := d.svc.AddPaymentProof(t.Context(), customerClaims, "ABCD1234", bytes.NewReader(pngHeader), "")
 		assert.ErrorIs(t, err, order.ErrDepositClosed)
 	})
 }
 
 func TestDepositActions(t *testing.T) {
-	saved := func(_ string, ord *order.Order, _ ...order.RetrieveOptsFunc) (*order.Order, error) { return ord, nil }
+	saved := func(_ context.Context, _ string, ord *order.Order, _ ...order.RetrieveOptsFunc) (*order.Order, error) {
+		return ord, nil
+	}
 
 	t.Run("staff writers only", func(t *testing.T) {
 		d := newDeps(t)
 		for _, c := range []*jwtadapter.AccessClaims{nil, customerClaims, moderatorClaims} {
-			_, err := d.svc.ConfirmDeposit(c, orderID)
+			_, err := d.svc.ConfirmDeposit(t.Context(), c, orderID)
 			assert.ErrorIs(t, err, errs.ErrForbidden)
-			_, err = d.svc.RejectDepositProof(c, orderID, "")
+			_, err = d.svc.RejectDepositProof(t.Context(), c, orderID, "")
 			assert.ErrorIs(t, err, errs.ErrForbidden)
-			_, err = d.svc.SetDepositPercent(c, orderID, 10)
+			_, err = d.svc.SetDepositPercent(t.Context(), c, orderID, 10)
 			assert.ErrorIs(t, err, errs.ErrForbidden)
 			if c == moderatorClaims {
 				continue // staff can view proofs
 			}
-			_, _, err = d.svc.OpenPaymentProof(c, orderID, "p")
+			_, _, err = d.svc.OpenPaymentProof(t.Context(), c, orderID, "p")
 			assert.ErrorIs(t, err, errs.ErrForbidden)
 		}
 	})
@@ -412,10 +416,10 @@ func TestDepositActions(t *testing.T) {
 		d := newDeps(t)
 		ord := storefrontOrder()
 		ord.Deposit.Status = order.DepositProofSubmitted
-		d.repo.EXPECT().GetOrderByID(orderID).Return(ord, nil)
-		d.repo.EXPECT().UpdateOrderByID(orderID, mock.Anything, mock.Anything).RunAndReturn(saved)
+		d.repo.EXPECT().GetOrderByID(mock.Anything, orderID).Return(ord, nil)
+		d.repo.EXPECT().UpdateOrderByID(mock.Anything, orderID, mock.Anything, mock.Anything).RunAndReturn(saved)
 
-		got, err := d.svc.ConfirmDeposit(adminClaims, orderID)
+		got, err := d.svc.ConfirmDeposit(t.Context(), adminClaims, orderID)
 		require.NoError(t, err)
 		assert.Equal(t, order.DepositConfirmed, got.Deposit.Status)
 		assert.Equal(t, order.StatusConfirmed, got.Status)
@@ -428,8 +432,8 @@ func TestDepositActions(t *testing.T) {
 		d := newDeps(t)
 		ord := storefrontOrder()
 		ord.Deposit.Status = order.DepositConfirmed
-		d.repo.EXPECT().GetOrderByID(orderID).Return(ord, nil)
-		_, err := d.svc.ConfirmDeposit(adminClaims, orderID)
+		d.repo.EXPECT().GetOrderByID(mock.Anything, orderID).Return(ord, nil)
+		_, err := d.svc.ConfirmDeposit(t.Context(), adminClaims, orderID)
 		assert.ErrorIs(t, err, order.ErrDepositClosed)
 	})
 
@@ -437,10 +441,10 @@ func TestDepositActions(t *testing.T) {
 		d := newDeps(t)
 		ord := storefrontOrder()
 		ord.Deposit.Status = order.DepositProofSubmitted
-		d.repo.EXPECT().GetOrderByID(orderID).Return(ord, nil)
-		d.repo.EXPECT().UpdateOrderByID(orderID, mock.Anything, mock.Anything).RunAndReturn(saved)
+		d.repo.EXPECT().GetOrderByID(mock.Anything, orderID).Return(ord, nil)
+		d.repo.EXPECT().UpdateOrderByID(mock.Anything, orderID, mock.Anything, mock.Anything).RunAndReturn(saved)
 
-		got, err := d.svc.RejectDepositProof(craftsmanClaims, orderID, " amount doesn't match ")
+		got, err := d.svc.RejectDepositProof(t.Context(), craftsmanClaims, orderID, " amount doesn't match ")
 		require.NoError(t, err)
 		assert.Equal(t, order.DepositAwaiting, got.Deposit.Status)
 		assert.Equal(t, "amount doesn't match", got.Deposit.RejectionNote)
@@ -448,10 +452,10 @@ func TestDepositActions(t *testing.T) {
 
 	t.Run("override percent", func(t *testing.T) {
 		d := newDeps(t)
-		d.repo.EXPECT().GetOrderByID(orderID).Return(storefrontOrder(), nil)
-		d.repo.EXPECT().UpdateOrderByID(orderID, mock.Anything, mock.Anything).RunAndReturn(saved)
+		d.repo.EXPECT().GetOrderByID(mock.Anything, orderID).Return(storefrontOrder(), nil)
+		d.repo.EXPECT().UpdateOrderByID(mock.Anything, orderID, mock.Anything, mock.Anything).RunAndReturn(saved)
 
-		got, err := d.svc.SetDepositPercent(adminClaims, orderID, 25)
+		got, err := d.svc.SetDepositPercent(t.Context(), adminClaims, orderID, 25)
 		require.NoError(t, err)
 		assert.Equal(t, 150.0, got.Deposit.Amount)
 		assert.Equal(t, 25.0, got.Deposit.Percent)
@@ -460,10 +464,10 @@ func TestDepositActions(t *testing.T) {
 
 	t.Run("override to zero drops the deposit", func(t *testing.T) {
 		d := newDeps(t)
-		d.repo.EXPECT().GetOrderByID(orderID).Return(storefrontOrder(), nil)
-		d.repo.EXPECT().UpdateOrderByID(orderID, mock.Anything, mock.Anything).RunAndReturn(saved)
+		d.repo.EXPECT().GetOrderByID(mock.Anything, orderID).Return(storefrontOrder(), nil)
+		d.repo.EXPECT().UpdateOrderByID(mock.Anything, orderID, mock.Anything, mock.Anything).RunAndReturn(saved)
 
-		got, err := d.svc.SetDepositPercent(adminClaims, orderID, 0)
+		got, err := d.svc.SetDepositPercent(t.Context(), adminClaims, orderID, 0)
 		require.NoError(t, err)
 		assert.False(t, got.Deposit.Required())
 		assert.Equal(t, order.DepositNone, got.Deposit.Status)
@@ -477,13 +481,15 @@ func TestStaffEditKeepsCheckoutDetails(t *testing.T) {
 	curr.ShippingAddress = &newClient().Addresses[0]
 	curr.CheckoutToken = token
 	curr.PaymentProofs = []order.Proof{{ID: "p1"}}
-	d.repo.EXPECT().GetOrderByID(orderID).Return(curr, nil)
-	d.repo.EXPECT().UpdateOrderByID(orderID, mock.Anything).RunAndReturn(
-		func(_ string, ord *order.Order, _ ...order.RetrieveOptsFunc) (*order.Order, error) { return ord, nil })
+	d.repo.EXPECT().GetOrderByID(mock.Anything, orderID).Return(curr, nil)
+	d.repo.EXPECT().UpdateOrderByID(mock.Anything, orderID, mock.Anything).RunAndReturn(
+		func(_ context.Context, _ string, ord *order.Order, _ ...order.RetrieveOptsFunc) (*order.Order, error) {
+			return ord, nil
+		})
 
 	in := newInput()
 	in.Items = []order.Item{{ID: itemID, Quantity: 3, Snapshot: order.ItemSnapshot{VariantID: variantA}}}
-	got, err := d.svc.UpdateOrderByID(adminClaims, orderID, in)
+	got, err := d.svc.UpdateOrderByID(t.Context(), adminClaims, orderID, in)
 	require.NoError(t, err)
 	assert.Equal(t, order.SourceStorefront, got.Source)
 	assert.Equal(t, curr.Deposit, got.Deposit)
@@ -494,25 +500,25 @@ func TestStaffEditKeepsCheckoutDetails(t *testing.T) {
 
 func TestPlaceStorefrontOrderKeepsPersonalization(t *testing.T) {
 	d := newDeps(t)
-	d.clients.EXPECT().GetClientByUserID(customerClaims, customerClaims.ID).Return(newClient(), nil)
-	d.repo.EXPECT().GetOrderByCheckoutToken(clientID, token).Return(nil, errs.ErrDocumentNotFound).Once()
-	d.carts.EXPECT().GetMyCart(customerClaims).Return(&cart.Cart{UserID: customerClaims.ID, Items: []cart.Item{
+	d.clients.EXPECT().GetClientByUserID(mock.Anything, customerClaims, customerClaims.ID).Return(newClient(), nil)
+	d.repo.EXPECT().GetOrderByCheckoutToken(mock.Anything, clientID, token).Return(nil, errs.ErrDocumentNotFound).Once()
+	d.carts.EXPECT().GetMyCart(mock.Anything, customerClaims).Return(&cart.Cart{UserID: customerClaims.ID, Items: []cart.Item{
 		{VariantID: variantA, Quantity: 1, Personalization: map[string]string{"initials": "OE"}},
 	}}, nil)
 	vals := []product.PersonalizationValue{{Key: "initials", Label: "Initials", Value: "OE", Surcharge: 50}}
-	d.prods.EXPECT().ResolveLines(customerClaims, mock.Anything).Return([]product.CheckoutLine{{
+	d.prods.EXPECT().ResolveLines(mock.Anything, customerClaims, mock.Anything).Return([]product.CheckoutLine{{
 		VariantID: variantA, Quantity: 1, ProductID: prodID, ProductName: "Minimal Wallet",
 		Category: product.Bags, VariantName: "Black", SKU: "BAGS007-blk",
 		UnitPrice: 350, Surcharge: 50, Personalization: vals,
 		DepositPercent: 50, StockMode: product.MadeToOrder,
 	}}, nil)
-	d.shipping.EXPECT().Quote(shipping.Delivery, shipping.Cairo).Return(&shipping.Quote{Method: shipping.Delivery, Fee: 50}, nil)
-	d.prods.EXPECT().ReserveStock(mock.Anything).Return(nil)
-	d.counter.EXPECT().NextOrderNumber().Return(uint(9), nil)
-	d.repo.EXPECT().CreateOrder(mock.Anything).RunAndReturn(returnArg)
-	d.carts.EXPECT().Clear(customerClaims).Return(nil)
+	d.shipping.EXPECT().Quote(mock.Anything, shipping.Delivery, shipping.Cairo).Return(&shipping.Quote{Method: shipping.Delivery, Fee: 50}, nil)
+	d.prods.EXPECT().ReserveStock(mock.Anything, mock.Anything).Return(nil)
+	d.counter.EXPECT().NextOrderNumber(mock.Anything).Return(uint(9), nil)
+	d.repo.EXPECT().CreateOrder(mock.Anything, mock.Anything).RunAndReturn(returnArg)
+	d.carts.EXPECT().Clear(mock.Anything, customerClaims).Return(nil)
 
-	ord, err := d.svc.PlaceStorefrontOrder(customerClaims, deliveryInput())
+	ord, err := d.svc.PlaceStorefrontOrder(t.Context(), customerClaims, deliveryInput())
 	require.NoError(t, err)
 	snap := ord.Items[0].Snapshot
 	assert.True(t, snap.Personalized())
@@ -533,13 +539,13 @@ func TestPlaceCustomOrder(t *testing.T) {
 
 	t.Run("one custom item, quoted deposit", func(t *testing.T) {
 		d := newDeps(t)
-		d.clients.EXPECT().GetClientByUserID(customerClaims, customerClaims.ID).Return(newClient(), nil)
-		d.repo.EXPECT().GetOrderByCheckoutToken(clientID, "custom-request:r1").Return(nil, errs.ErrDocumentNotFound)
-		d.shipping.EXPECT().Quote(shipping.Delivery, shipping.Cairo).Return(&shipping.Quote{Method: shipping.Delivery, Fee: 50}, nil)
-		d.counter.EXPECT().NextOrderNumber().Return(uint(12), nil)
-		d.repo.EXPECT().CreateOrder(mock.Anything).RunAndReturn(returnArg)
+		d.clients.EXPECT().GetClientByUserID(mock.Anything, customerClaims, customerClaims.ID).Return(newClient(), nil)
+		d.repo.EXPECT().GetOrderByCheckoutToken(mock.Anything, clientID, "custom-request:r1").Return(nil, errs.ErrDocumentNotFound)
+		d.shipping.EXPECT().Quote(mock.Anything, shipping.Delivery, shipping.Cairo).Return(&shipping.Quote{Method: shipping.Delivery, Fee: 50}, nil)
+		d.counter.EXPECT().NextOrderNumber(mock.Anything).Return(uint(12), nil)
+		d.repo.EXPECT().CreateOrder(mock.Anything, mock.Anything).RunAndReturn(returnArg)
 
-		ord, err := d.svc.PlaceCustomOrder(customerClaims, input())
+		ord, err := d.svc.PlaceCustomOrder(t.Context(), customerClaims, input())
 		require.NoError(t, err)
 		assert.Equal(t, order.SourceCustomRequest, ord.Source)
 		assert.Equal(t, "REQ00001", ord.CustomRequestRef)
@@ -559,21 +565,21 @@ func TestPlaceCustomOrder(t *testing.T) {
 	t.Run("accepting again returns the order", func(t *testing.T) {
 		d := newDeps(t)
 		existing := &order.Order{ID: "o1"}
-		d.clients.EXPECT().GetClientByUserID(customerClaims, customerClaims.ID).Return(newClient(), nil)
-		d.repo.EXPECT().GetOrderByCheckoutToken(clientID, "custom-request:r1").Return(existing, nil)
+		d.clients.EXPECT().GetClientByUserID(mock.Anything, customerClaims, customerClaims.ID).Return(newClient(), nil)
+		d.repo.EXPECT().GetOrderByCheckoutToken(mock.Anything, clientID, "custom-request:r1").Return(existing, nil)
 
-		ord, err := d.svc.PlaceCustomOrder(customerClaims, input())
+		ord, err := d.svc.PlaceCustomOrder(t.Context(), customerClaims, input())
 		require.NoError(t, err)
 		assert.Same(t, existing, ord)
 	})
 
 	t.Run("needs claims, a token and a price", func(t *testing.T) {
 		d := newDeps(t)
-		_, err := d.svc.PlaceCustomOrder(nil, input())
+		_, err := d.svc.PlaceCustomOrder(t.Context(), nil, input())
 		assert.ErrorIs(t, err, errs.ErrForbidden)
 		in := input()
 		in.Price = 0
-		_, err = d.svc.PlaceCustomOrder(customerClaims, in)
+		_, err = d.svc.PlaceCustomOrder(t.Context(), customerClaims, in)
 		assert.ErrorIs(t, err, order.ErrInvalidCheckout)
 	})
 }

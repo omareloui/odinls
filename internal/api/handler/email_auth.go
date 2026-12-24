@@ -18,7 +18,7 @@ import (
 
 func (h *handler) VerifyEmail(w http.ResponseWriter, r *http.Request) (templ.Component, error) {
 	claims := getClaims(r.Context())
-	_, err := h.app.UserService.VerifyEmail(r.URL.Query().Get("token"))
+	_, err := h.app.UserService.VerifyEmail(r.Context(), r.URL.Query().Get("token"))
 	switch {
 	case err == nil:
 		return responder.OK(responder.WithComponent(views.VerifyEmailResult(claims, true)))
@@ -32,12 +32,12 @@ func (h *handler) VerifyEmail(w http.ResponseWriter, r *http.Request) (templ.Com
 func (h *handler) ResendVerification(w http.ResponseWriter, r *http.Request) (templ.Component, error) {
 	claims := getClaims(r.Context())
 	actor := actorFromClaims(claims)
-	usr, err := h.app.UserService.GetUser(actor, claims.ID)
+	usr, err := h.app.UserService.GetUser(r.Context(), actor, claims.ID)
 	if err != nil {
 		return responder.Error(err)
 	}
 
-	err = h.app.UserService.RequestEmailVerification(actor)
+	err = h.app.UserService.RequestEmailVerification(r.Context(), actor)
 	switch {
 	case err == nil:
 		notice := "Sent. Check your inbox for the confirmation link."
@@ -55,7 +55,7 @@ func (h *handler) GetForgotPassword(w http.ResponseWriter, r *http.Request) (tem
 
 func (h *handler) ForgotPassword(w http.ResponseWriter, r *http.Request) (templ.Component, error) {
 	email := r.FormValue("email")
-	if err := h.app.UserService.RequestPasswordReset(email); err != nil {
+	if err := h.app.UserService.RequestPasswordReset(r.Context(), email); err != nil {
 		// Still the same answer: whether the email has an account isn't
 		// for the form to tell.
 		logger.FromCtx(r.Context()).Error("asking for a password reset", zap.Error(err))
@@ -69,7 +69,7 @@ func (h *handler) GetResetPassword(w http.ResponseWriter, r *http.Request) (temp
 	w.Header().Set("Referrer-Policy", "no-referrer")
 
 	token := r.URL.Query().Get("token")
-	err := h.app.UserService.CheckPasswordResetToken(token)
+	err := h.app.UserService.CheckPasswordResetToken(r.Context(), token)
 	switch {
 	case err == nil:
 		return responder.OK(responder.WithComponent(views.ResetPassword(token, new(views.ResetPasswordFormData))))
@@ -87,7 +87,7 @@ func (h *handler) ResetPassword(w http.ResponseWriter, r *http.Request) (templ.C
 	}
 	token := r.FormValue("token")
 
-	usr, err := h.app.UserService.ResetPassword(token, reset)
+	usr, err := h.app.UserService.ResetPassword(r.Context(), token, reset)
 	if err != nil {
 		if errors.Is(err, user.ErrInvalidToken) {
 			return responder.UnprocessableEntity(responder.WithComponent(views.ResetLinkInvalid()))

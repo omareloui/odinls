@@ -19,7 +19,7 @@ func (h *handler) GetUsers(w http.ResponseWriter, r *http.Request) (templ.Compon
 
 	claims := getClaims(ctx)
 
-	users, err := h.app.UserService.GetUsers(actorFromClaims(claims))
+	users, err := h.app.UserService.GetUsers(ctx, actorFromClaims(claims))
 	if err != nil {
 		return responder.Error(err)
 	}
@@ -33,7 +33,7 @@ func (h *handler) GetUser(w http.ResponseWriter, r *http.Request) (templ.Compone
 	l := logger.FromCtx(r.Context())
 
 	id := r.PathValue("id")
-	usr, err := h.app.UserService.GetUser(actorFromClaims(getClaims(r.Context())), id)
+	usr, err := h.app.UserService.GetUser(r.Context(), actorFromClaims(getClaims(r.Context())), id)
 	if err != nil {
 		return responder.Error(err)
 	}
@@ -46,7 +46,7 @@ func (h *handler) GetUser(w http.ResponseWriter, r *http.Request) (templ.Compone
 
 func (h *handler) GetEditUser(w http.ResponseWriter, r *http.Request) (templ.Component, error) {
 	id := r.PathValue("id")
-	usr, err := h.app.UserService.GetUser(actorFromClaims(getClaims(r.Context())), id)
+	usr, err := h.app.UserService.GetUser(r.Context(), actorFromClaims(getClaims(r.Context())), id)
 	if err != nil {
 		return responder.Error(err)
 	}
@@ -75,7 +75,7 @@ func (h *handler) EditUser(w http.ResponseWriter, r *http.Request) (templ.Compon
 	usr.ID = id
 
 	claims := getClaims(r.Context())
-	updated, err := h.app.UserService.UpdateUserByID(actorFromClaims(claims), id, usr)
+	updated, err := h.app.UserService.UpdateUserByID(r.Context(), actorFromClaims(claims), id, usr)
 	if err != nil {
 		opts := &views.EditUserOpts{WithCraftsmanInfo: usr.IsCraftsman()}
 
@@ -112,7 +112,7 @@ func (h *handler) UnsetCraftsman(w http.ResponseWriter, r *http.Request) (templ.
 	id := r.PathValue("id")
 
 	claims := getClaims(r.Context())
-	usr, err := h.app.UserService.UnsetCraftsmanByID(actorFromClaims(claims), id)
+	usr, err := h.app.UserService.UnsetCraftsmanByID(r.Context(), actorFromClaims(claims), id)
 	if err != nil {
 		return responder.Error(err)
 	}

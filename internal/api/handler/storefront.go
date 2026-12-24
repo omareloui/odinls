@@ -24,13 +24,13 @@ func (h *handler) GetLanding(w http.ResponseWriter, r *http.Request) (templ.Comp
 	claims := getClaims(ctx)
 	l := logger.FromCtx(ctx)
 
-	featured, err := h.app.ProductService.GetFeaturedProducts(claims, landingFeatured)
+	featured, err := h.app.ProductService.GetFeaturedProducts(ctx, claims, landingFeatured)
 	if err != nil {
 		l.Error("getting featured products", zap.Error(err))
 		return responder.Error(err)
 	}
 
-	categories, err := h.app.ProductService.GetPublishedCategories(claims)
+	categories, err := h.app.ProductService.GetPublishedCategories(ctx, claims)
 	if err != nil {
 		l.Error("getting published categories", zap.Error(err))
 		return responder.Error(err)
@@ -49,7 +49,7 @@ func (h *handler) GetShop(w http.ResponseWriter, r *http.Request) (templ.Compone
 		return responder.NotFound()
 	}
 
-	prods, total, err := h.app.ProductService.GetPublishedProducts(claims,
+	prods, total, err := h.app.ProductService.GetPublishedProducts(ctx, claims,
 		product.CatalogFilter{Category: q.Category, Query: q.Query},
 		product.Page{Number: q.Page, Size: shopPageSize})
 	if err != nil {
@@ -57,7 +57,7 @@ func (h *handler) GetShop(w http.ResponseWriter, r *http.Request) (templ.Compone
 		return responder.Error(err)
 	}
 
-	categories, err := h.app.ProductService.GetPublishedCategories(claims)
+	categories, err := h.app.ProductService.GetPublishedCategories(ctx, claims)
 	if err != nil {
 		l.Error("getting published categories", zap.Error(err))
 		return responder.Error(err)
@@ -88,7 +88,7 @@ func (h *handler) GetShopProduct(w http.ResponseWriter, r *http.Request) (templ.
 	ctx := r.Context()
 	claims := getClaims(ctx)
 
-	prod, redirect, err := h.app.ProductService.GetPublishedProductBySlug(claims, r.PathValue("slug"))
+	prod, redirect, err := h.app.ProductService.GetPublishedProductBySlug(ctx, claims, r.PathValue("slug"))
 	if err != nil {
 		return responder.Error(err)
 	}

@@ -85,7 +85,7 @@ func depositFor(subtotal, amount float64) Deposit {
 	}
 }
 
-func (s *orderService) PlaceStorefrontOrder(claims *jwtadapter.AccessClaims, in *CheckoutInput) (*Order, error) {
+func (s *orderService) PlaceStorefrontOrder(ctx context.Context, claims *jwtadapter.AccessClaims, in *CheckoutInput) (*Order, error) {
 	if claims == nil || claims.ID == "" {
 		return nil, errs.ErrForbidden
 	}
@@ -94,19 +94,19 @@ func (s *orderService) PlaceStorefrontOrder(claims *jwtadapter.AccessClaims, in 
 		return nil, ErrInvalidCheckout
 	}
 
-	cli, err := s.clients.GetClientByUserID(claims, claims.ID)
+	cli, err := s.clients.GetClientByUserID(ctx, claims, claims.ID)
 	if err != nil {
 		return nil, err
 	}
 
 	// A repeated submit returns the order the first one placed.
-	if existing, err := s.repo.GetOrderByCheckoutToken(cli.ID, in.Token); err == nil {
+	if existing, err := s.repo.GetOrderByCheckoutToken(ctx, cli.ID, in.Token); err == nil {
 		return existing, nil
 	} else if !errors.Is(err, errs.ErrDocumentNotFound) {
 		return nil, err
 	}
 
-	c, err := s.carts.GetMyCart(claims)
+	c, err := s.carts.GetMyCart(ctx, claims)
 	if err != nil {
 		return nil, err
 	}
@@ -114,7 +114,7 @@ func (s *orderService) PlaceStorefrontOrder(claims *jwtadapter.AccessClaims, in 
 		return nil, ErrCartEmpty
 	}
 
-	lines, err := s.productService.ResolveLines(claims, c.LineRequests())
+	lines, err := s.productService.ResolveLines(ctx, claims, c.LineRequests())
 	if err != nil {
 		return nil, err
 	}
@@ -124,42 +124,42 @@ func (s *orderService) PlaceStorefrontOrder(claims *jwtadapter.AccessClaims, in 
 		}
 	}
 
-	ord, err := s.buildStorefrontOrder(claims, cli, lines, in)
+	ord, err := s.buildStorefrontOrder(ctx, claims, cli, lines, in)
 	if err != nil {
 		return nil, err
 	}
 
-	if err := s.productService.ReserveStock(lines); err != nil {
+	if err := s.productService.ReserveStock(ctx, lines); err != nil {
 		if errors.Is(err, product.ErrOutOfStock) {
 			return nil, ErrCartChanged
 		}
 		return nil, err
 	}
 
-	created, err := s.insertStorefrontOrder(ord)
+	created, err := s.insertStorefrontOrder(ctx, ord)
 	if err != nil {
-		s.productService.ReleaseStock(lines)
+		s.productService.ReleaseStock(ctx, lines)
 		// Lost a race with a concurrent submit of the same checkout.
 		if errors.Is(err, errs.ErrDocumentAlreadyExists) {
-			if existing, gerr := s.repo.GetOrderByCheckoutToken(cli.ID, in.Token); gerr == nil {
+			if existing, gerr := s.repo.GetOrderByCheckoutToken(ctx, cli.ID, in.Token); gerr == nil {
 				return existing, nil
 			}
 		}
 		return nil, err
 	}
 
-	if err := s.carts.Clear(claims); err != nil {
-		logger.FromCtx(context.Background()).Error("clearing the cart after checkout",
+	if err := s.carts.Clear(ctx, claims); err != nil {
+		logger.FromCtx(ctx).Error("clearing the cart after checkout",
 			zap.String("user", claims.ID), zap.String("order", created.ID), zap.Error(err))
 	}
-	s.publish(Placed{Order: created})
+	s.publish(ctx, Placed{Order: created})
 	return created, nil
 }
 
 // buildStorefrontOrder makes the order for lines and the checkout choices,
 // validating the shipping option and address.
-func (s *orderService) buildStorefrontOrder(claims *jwtadapter.AccessClaims, cli *client.Client, lines []product.CheckoutLine, in *CheckoutInput) (*Order, error) {
-	ord, err := s.newCustomerOrder(claims, cli, in, SourceStorefront)
+func (s *orderService) buildStorefrontOrder(ctx context.Context, claims *jwtadapter.AccessClaims, cli *client.Client, lines []product.CheckoutLine, in *CheckoutInput) (*Order, error) {
+	ord, err := s.newCustomerOrder(ctx, claims, cli, in, SourceStorefront)
 	if err != nil {
 		return nil, err
 	}
@@ -192,7 +192,7 @@ func (s *orderService) buildStorefrontOrder(claims *jwtadapter.AccessClaims, cli
 // newCustomerOrder starts a customer's order from their checkout choices:
 // it validates them and sets the customer, shipping method, address and
 // fee. Items and the deposit are the caller's.
-func (s *orderService) newCustomerOrder(claims *jwtadapter.AccessClaims, cli *client.Client, in *CheckoutInput, source SourceEnum) (*Order, error) {
+func (s *orderService) newCustomerOrder(ctx context.Context, claims *jwtadapter.AccessClaims, cli *client.Client, in *CheckoutInput, source SourceEnum) (*Order, error) {
 	if err := s.sanitizer.SanitizeStruct(in); err != nil {
 		return nil, errs.ErrSanitizer
 	}
@@ -224,7 +224,7 @@ func (s *orderService) newCustomerOrder(claims *jwtadapter.AccessClaims, cli *cl
 		gov = addr.Governorate
 	}
 
-	quote, err := s.shipping.Quote(in.ShippingMethod, gov)
+	quote, err := s.shipping.Quote(ctx, in.ShippingMethod, gov)
 	if err != nil {
 		return nil, err
 	}
@@ -280,8 +280,8 @@ func (s *orderService) checkoutAddress(cli *client.Client, in *CheckoutInput) (*
 	return &addr, nil
 }
 
-func (s *orderService) insertStorefrontOrder(ord *Order) (*Order, error) {
-	num, err := s.counterService.NextOrderNumber()
+func (s *orderService) insertStorefrontOrder(ctx context.Context, ord *Order) (*Order, error) {
+	num, err := s.counterService.NextOrderNumber(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -289,30 +289,30 @@ func (s *orderService) insertStorefrontOrder(ord *Order) (*Order, error) {
 	if ord.Ref, err = nanoid.Generate(refAlphabet, refSize); err != nil {
 		return nil, err
 	}
-	return s.repo.CreateOrder(ord)
+	return s.repo.CreateOrder(ctx, ord)
 }
 
 // myClient is the signed-in user's client.
-func (s *orderService) myClient(claims *jwtadapter.AccessClaims) (*client.Client, error) {
+func (s *orderService) myClient(ctx context.Context, claims *jwtadapter.AccessClaims) (*client.Client, error) {
 	if claims == nil || claims.ID == "" {
 		return nil, errs.ErrForbidden
 	}
-	return s.clients.GetClientByUserID(claims, claims.ID)
+	return s.clients.GetClientByUserID(ctx, claims, claims.ID)
 }
 
-func (s *orderService) GetMyOrders(claims *jwtadapter.AccessClaims) ([]Order, error) {
-	cli, err := s.myClient(claims)
+func (s *orderService) GetMyOrders(ctx context.Context, claims *jwtadapter.AccessClaims) ([]Order, error) {
+	cli, err := s.myClient(ctx, claims)
 	if errors.Is(err, errs.ErrDocumentNotFound) {
 		return []Order{}, nil
 	}
 	if err != nil {
 		return nil, err
 	}
-	return s.repo.GetOrdersByClientID(cli.ID)
+	return s.repo.GetOrdersByClientID(ctx, cli.ID)
 }
 
-func (s *orderService) GetMyOrderByRef(claims *jwtadapter.AccessClaims, ref string) (*Order, error) {
-	cli, err := s.myClient(claims)
+func (s *orderService) GetMyOrderByRef(ctx context.Context, claims *jwtadapter.AccessClaims, ref string) (*Order, error) {
+	cli, err := s.myClient(ctx, claims)
 	if err != nil {
 		if errors.Is(err, errs.ErrDocumentNotFound) {
 			return nil, errs.ErrDocumentNotFound
@@ -323,7 +323,7 @@ func (s *orderService) GetMyOrderByRef(claims *jwtadapter.AccessClaims, ref stri
 	if ref == "" || len(ref) > refSize {
 		return nil, errs.ErrDocumentNotFound
 	}
-	ord, err := s.repo.GetOrderByRef(ref)
+	ord, err := s.repo.GetOrderByRef(ctx, ref)
 	if err != nil {
 		return nil, err
 	}

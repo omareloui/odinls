@@ -35,6 +35,6 @@ func (MessagePosted) EventName() string { return "customrequest.message_posted" 
 func (Closed) EventName() string        { return "customrequest.closed" }
 func (Accepted) EventName() string      { return "customrequest.accepted" }
 
-func (s *service) publish(e events.Event) {
-	s.events.Publish(context.Background(), e)
+func (s *service) publish(ctx context.Context, e events.Event) {
+	s.events.Publish(ctx, e)
 }

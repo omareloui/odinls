@@ -1,6 +1,7 @@
 package mongo
 
 import (
+	"context"
 	"errors"
 
 	"github.com/omareloui/odinls/internal/application/core/order"
@@ -33,10 +34,10 @@ func assignItemIDs(ord *order.Order) {
 	}
 }
 
-func (r *repository) GetOrders(options ...order.RetrieveOptsFunc) ([]order.Order, error) {
+func (r *repository) GetOrders(ctx context.Context, options ...order.RetrieveOptsFunc) ([]order.Order, error) {
 	opts := order.ParseRetrieveOpts(options...)
 
-	ctx, cancel := r.newCtx()
+	ctx, cancel := context.WithTimeout(ctx, r.timeout)
 	defer cancel()
 
 	match := bson.M{}
@@ -55,10 +56,10 @@ func (r *repository) GetOrders(options ...order.RetrieveOptsFunc) ([]order.Order
 	}, r.orderOptsToPopulateOpts(opts)...)
 }
 
-func (r *repository) GetOrderByRef(ref string, options ...order.RetrieveOptsFunc) (*order.Order, error) {
+func (r *repository) GetOrderByRef(ctx context.Context, ref string, options ...order.RetrieveOptsFunc) (*order.Order, error) {
 	opts := order.ParseRetrieveOpts(options...)
 
-	ctx, cancel := r.newCtx()
+	ctx, cancel := context.WithTimeout(ctx, r.timeout)
 	defer cancel()
 
 	docs, err := PopulateAggregation[order.Order](ctx, r.ordersColl, bson.A{
@@ -74,13 +75,13 @@ func (r *repository) GetOrderByRef(ref string, options ...order.RetrieveOptsFunc
 	return &docs[0], nil
 }
 
-func (r *repository) GetOrderByCheckoutToken(clientID, token string) (*order.Order, error) {
+func (r *repository) GetOrderByCheckoutToken(ctx context.Context, clientID, token string) (*order.Order, error) {
 	objID, err := primitive.ObjectIDFromHex(clientID)
 	if err != nil {
 		return nil, errs.ErrInvalidID
 	}
 
-	ctx, cancel := r.newCtx()
+	ctx, cancel := context.WithTimeout(ctx, r.timeout)
 	defer cancel()
 
 	ord := new(order.Order)
@@ -94,13 +95,13 @@ func (r *repository) GetOrderByCheckoutToken(clientID, token string) (*order.Ord
 	return ord, nil
 }
 
-func (r *repository) GetOrdersByClientID(clientID string) ([]order.Order, error) {
+func (r *repository) GetOrdersByClientID(ctx context.Context, clientID string) ([]order.Order, error) {
 	objID, err := primitive.ObjectIDFromHex(clientID)
 	if err != nil {
 		return nil, errs.ErrInvalidID
 	}
 
-	ctx, cancel := r.newCtx()
+	ctx, cancel := context.WithTimeout(ctx, r.timeout)
 	defer cancel()
 
 	return PopulateAggregation[order.Order](ctx, r.ordersColl, bson.A{
@@ -109,17 +110,17 @@ func (r *repository) GetOrdersByClientID(clientID string) ([]order.Order, error)
 	})
 }
 
-func (r *repository) GetOrderByID(id string, options ...order.RetrieveOptsFunc) (*order.Order, error) {
+func (r *repository) GetOrderByID(ctx context.Context, id string, options ...order.RetrieveOptsFunc) (*order.Order, error) {
 	opts := order.ParseRetrieveOpts(options...)
 
-	ctx, cancel := r.newCtx()
+	ctx, cancel := context.WithTimeout(ctx, r.timeout)
 	defer cancel()
 
 	return PopulateAggregationByID[order.Order](ctx, r.ordersColl, id, r.orderOptsToPopulateOpts(opts)...)
 }
 
-func (r *repository) CreateOrder(ord *order.Order, options ...order.RetrieveOptsFunc) (*order.Order, error) {
-	ctx, cancel := r.newCtx()
+func (r *repository) CreateOrder(ctx context.Context, ord *order.Order, options ...order.RetrieveOptsFunc) (*order.Order, error) {
+	ctx, cancel := context.WithTimeout(ctx, r.timeout)
 	defer cancel()
 
 	assignItemIDs(ord)
@@ -130,11 +131,11 @@ func (r *repository) CreateOrder(ord *order.Order, options ...order.RetrieveOpts
 		return nil, err
 	}
 
-	return r.GetOrderByID(res.ID, options...)
+	return r.GetOrderByID(ctx, res.ID, options...)
 }
 
-func (r *repository) UpdateOrderByID(id string, ord *order.Order, options ...order.RetrieveOptsFunc) (*order.Order, error) {
-	ctx, cancel := r.newCtx()
+func (r *repository) UpdateOrderByID(ctx context.Context, id string, ord *order.Order, options ...order.RetrieveOptsFunc) (*order.Order, error) {
+	ctx, cancel := context.WithTimeout(ctx, r.timeout)
 	defer cancel()
 
 	assignItemIDs(ord)
@@ -144,7 +145,7 @@ func (r *repository) UpdateOrderByID(id string, ord *order.Order, options ...ord
 	if err != nil {
 		return nil, err
 	}
-	return r.GetOrderByID(id, options...)
+	return r.GetOrderByID(ctx, id, options...)
 }
 
 func (r *repository) orderOptsToPopulateOpts(opts *order.RetrieveOpts) []populateOpts {
@@ -173,13 +174,13 @@ func (r *repository) orderOptsToPopulateOpts(opts *order.RetrieveOpts) []populat
 	}
 }
 
-func (r *repository) GetOrdersByCraftsmanID(craftsmanID string) ([]order.Order, error) {
+func (r *repository) GetOrdersByCraftsmanID(ctx context.Context, craftsmanID string) ([]order.Order, error) {
 	objID, err := primitive.ObjectIDFromHex(craftsmanID)
 	if err != nil {
 		return nil, errs.ErrInvalidID
 	}
 
-	ctx, cancel := r.newCtx()
+	ctx, cancel := context.WithTimeout(ctx, r.timeout)
 	defer cancel()
 
 	return PopulateAggregation[order.Order](ctx, r.ordersColl, bson.A{

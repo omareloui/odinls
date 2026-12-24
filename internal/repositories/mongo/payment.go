@@ -1,6 +1,8 @@
 package mongo
 
 import (
+	"context"
+
 	"github.com/omareloui/odinls/internal/application/core/payment"
 	"github.com/omareloui/odinls/internal/errs"
 	"github.com/omareloui/odinls/internal/repositories/mongo/bsonutils"
@@ -13,27 +15,27 @@ var paymentObjectIDKeys = []bsonutils.OptsFunc{
 	bsonutils.WithObjectID("order"),
 }
 
-func (r *repository) CreatePayment(p *payment.Payment) (*payment.Payment, error) {
-	ctx, cancel := r.newCtx()
+func (r *repository) CreatePayment(ctx context.Context, p *payment.Payment) (*payment.Payment, error) {
+	ctx, cancel := context.WithTimeout(ctx, r.timeout)
 	defer cancel()
 
 	return InsertStruct(ctx, r.paymentsColl, p, paymentObjectIDKeys...)
 }
 
-func (r *repository) GetPaymentByID(id string) (*payment.Payment, error) {
-	ctx, cancel := r.newCtx()
+func (r *repository) GetPaymentByID(ctx context.Context, id string) (*payment.Payment, error) {
+	ctx, cancel := context.WithTimeout(ctx, r.timeout)
 	defer cancel()
 
 	return GetByID[payment.Payment](ctx, r.paymentsColl, id)
 }
 
-func (r *repository) GetPaymentsByOrderID(orderID string) ([]payment.Payment, error) {
+func (r *repository) GetPaymentsByOrderID(ctx context.Context, orderID string) ([]payment.Payment, error) {
 	objID, err := primitive.ObjectIDFromHex(orderID)
 	if err != nil {
 		return nil, errs.ErrInvalidID
 	}
 
-	ctx, cancel := r.newCtx()
+	ctx, cancel := context.WithTimeout(ctx, r.timeout)
 	defer cancel()
 
 	cur, err := r.paymentsColl.Find(ctx, bson.M{"order": objID},
@@ -48,8 +50,8 @@ func (r *repository) GetPaymentsByOrderID(orderID string) ([]payment.Payment, er
 	return out, nil
 }
 
-func (r *repository) UpdatePayment(p *payment.Payment) (*payment.Payment, error) {
-	ctx, cancel := r.newCtx()
+func (r *repository) UpdatePayment(ctx context.Context, p *payment.Payment) (*payment.Payment, error) {
+	ctx, cancel := context.WithTimeout(ctx, r.timeout)
 	defer cancel()
 
 	return UpdateStructByID(ctx, r.paymentsColl, p.ID, p, paymentObjectIDKeys...)

@@ -99,12 +99,12 @@ func newDeps(t *testing.T) *deps {
 	return d
 }
 
-func returnCreated(r *customrequest.CustomRequest) (*customrequest.CustomRequest, error) {
+func returnCreated(_ context.Context, r *customrequest.CustomRequest) (*customrequest.CustomRequest, error) {
 	r.ID = reqID
 	return r, nil
 }
 
-func returnUpdated(r *customrequest.CustomRequest, _ time.Time) (*customrequest.CustomRequest, error) {
+func returnUpdated(_ context.Context, r *customrequest.CustomRequest, _ time.Time) (*customrequest.CustomRequest, error) {
 	r.UpdatedAt = time.Now()
 	return r, nil
 }
@@ -147,16 +147,16 @@ func requested() *customrequest.CustomRequest {
 func TestSubmitRequest(t *testing.T) {
 	t.Run("needs claims", func(t *testing.T) {
 		d := newDeps(t)
-		_, err := d.svc.SubmitRequest(nil, validInput(), nil)
+		_, err := d.svc.SubmitRequest(t.Context(), nil, validInput(), nil)
 		assert.ErrorIs(t, err, errs.ErrForbidden)
 	})
 
 	t.Run("saves the request and its images", func(t *testing.T) {
 		d := newDeps(t)
-		d.clients.EXPECT().GetClientByUserID(customer, customer.ID).Return(&client.Client{ID: clientID}, nil)
-		d.repo.EXPECT().CreateRequest(mock.Anything).RunAndReturn(returnCreated)
+		d.clients.EXPECT().GetClientByUserID(mock.Anything, customer, customer.ID).Return(&client.Client{ID: clientID}, nil)
+		d.repo.EXPECT().CreateRequest(mock.Anything, mock.Anything).RunAndReturn(returnCreated)
 
-		req, err := d.svc.SubmitRequest(customer, validInput(), []io.Reader{bytes.NewReader(pngBytes)})
+		req, err := d.svc.SubmitRequest(t.Context(), customer, validInput(), []io.Reader{bytes.NewReader(pngBytes)})
 		require.NoError(t, err)
 		assert.Equal(t, customrequest.StatusRequested, req.Status)
 		assert.Equal(t, customer.ID, req.UserID)
@@ -173,7 +173,7 @@ func TestSubmitRequest(t *testing.T) {
 	t.Run("rejects a bad request", func(t *testing.T) {
 		d := newDeps(t)
 		in := &customrequest.RequestInput{Category: "SPACESHIPS", Description: "too short", DesiredDate: time.Now().Add(-time.Hour)}
-		_, err := d.svc.SubmitRequest(customer, in, nil)
+		_, err := d.svc.SubmitRequest(t.Context(), customer, in, nil)
 		var verr *formmap.ValidationError
 		require.ErrorAs(t, err, &verr)
 		assert.Contains(t, verr.Errors, "Category")
@@ -183,9 +183,9 @@ func TestSubmitRequest(t *testing.T) {
 
 	t.Run("rejects non images and cleans up", func(t *testing.T) {
 		d := newDeps(t)
-		d.clients.EXPECT().GetClientByUserID(customer, customer.ID).Return(&client.Client{ID: clientID}, nil)
+		d.clients.EXPECT().GetClientByUserID(mock.Anything, customer, customer.ID).Return(&client.Client{ID: clientID}, nil)
 
-		_, err := d.svc.SubmitRequest(customer, validInput(), []io.Reader{
+		_, err := d.svc.SubmitRequest(t.Context(), customer, validInput(), []io.Reader{
 			bytes.NewReader(pngBytes), strings.NewReader("<html>not an image</html>"),
 		})
 		assert.ErrorIs(t, err, customrequest.ErrInvalidImage)
@@ -195,7 +195,7 @@ func TestSubmitRequest(t *testing.T) {
 	t.Run("too many images", func(t *testing.T) {
 		d := newDeps(t)
 		imgs := make([]io.Reader, customrequest.MaxImages+1)
-		_, err := d.svc.SubmitRequest(customer, validInput(), imgs)
+		_, err := d.svc.SubmitRequest(t.Context(), customer, validInput(), imgs)
 		assert.ErrorIs(t, err, customrequest.ErrTooManyImages)
 	})
 }
@@ -203,19 +203,19 @@ func TestSubmitRequest(t *testing.T) {
 func TestGetMyRequestByRef(t *testing.T) {
 	t.Run("others' requests are not found", func(t *testing.T) {
 		d := newDeps(t)
-		d.repo.EXPECT().GetRequestByRef(ref).Return(requested(), nil)
-		_, err := d.svc.GetMyRequestByRef(stranger, "ab12-cd34")
+		d.repo.EXPECT().GetRequestByRef(mock.Anything, ref).Return(requested(), nil)
+		_, err := d.svc.GetMyRequestByRef(t.Context(), stranger, "ab12-cd34")
 		assert.ErrorIs(t, err, errs.ErrDocumentNotFound)
 	})
 
 	t.Run("an expired quote is saved as expired", func(t *testing.T) {
 		d := newDeps(t)
-		d.repo.EXPECT().GetRequestByRef(ref).Return(quoted(-time.Minute), nil)
-		d.repo.EXPECT().UpdateRequest(mock.MatchedBy(func(r *customrequest.CustomRequest) bool {
+		d.repo.EXPECT().GetRequestByRef(mock.Anything, ref).Return(quoted(-time.Minute), nil)
+		d.repo.EXPECT().UpdateRequest(mock.Anything, mock.MatchedBy(func(r *customrequest.CustomRequest) bool {
 			return r.Status == customrequest.StatusExpired
 		}), mock.Anything).RunAndReturn(returnUpdated)
 
-		req, err := d.svc.GetMyRequestByRef(customer, ref)
+		req, err := d.svc.GetMyRequestByRef(t.Context(), customer, ref)
 		require.NoError(t, err)
 		assert.Equal(t, customrequest.StatusExpired, req.Status)
 	})
@@ -228,16 +228,16 @@ func TestSendQuote(t *testing.T) {
 
 	t.Run("staff only", func(t *testing.T) {
 		d := newDeps(t)
-		_, err := d.svc.SendQuote(customer, reqID, validQuote())
+		_, err := d.svc.SendQuote(t.Context(), customer, reqID, validQuote())
 		assert.ErrorIs(t, err, errs.ErrForbidden)
 	})
 
 	t.Run("quotes a request", func(t *testing.T) {
 		d := newDeps(t)
-		d.repo.EXPECT().GetRequestByID(reqID).Return(requested(), nil)
-		d.repo.EXPECT().UpdateRequest(mock.Anything, mock.Anything).RunAndReturn(returnUpdated)
+		d.repo.EXPECT().GetRequestByID(mock.Anything, reqID).Return(requested(), nil)
+		d.repo.EXPECT().UpdateRequest(mock.Anything, mock.Anything, mock.Anything).RunAndReturn(returnUpdated)
 
-		req, err := d.svc.SendQuote(admin, reqID, validQuote())
+		req, err := d.svc.SendQuote(t.Context(), admin, reqID, validQuote())
 		require.NoError(t, err)
 		assert.Equal(t, customrequest.StatusQuoted, req.Status)
 		require.NotNil(t, req.Quote)
@@ -250,10 +250,10 @@ func TestSendQuote(t *testing.T) {
 
 	t.Run("requotes an expired quote", func(t *testing.T) {
 		d := newDeps(t)
-		d.repo.EXPECT().GetRequestByID(reqID).Return(quoted(-time.Minute), nil)
-		d.repo.EXPECT().UpdateRequest(mock.Anything, mock.Anything).RunAndReturn(returnUpdated)
+		d.repo.EXPECT().GetRequestByID(mock.Anything, reqID).Return(quoted(-time.Minute), nil)
+		d.repo.EXPECT().UpdateRequest(mock.Anything, mock.Anything, mock.Anything).RunAndReturn(returnUpdated)
 
-		req, err := d.svc.SendQuote(admin, reqID, validQuote())
+		req, err := d.svc.SendQuote(t.Context(), admin, reqID, validQuote())
 		require.NoError(t, err)
 		assert.Equal(t, customrequest.StatusQuoted, req.Status)
 	})
@@ -263,7 +263,7 @@ func TestSendQuote(t *testing.T) {
 		q := validQuote()
 		q.DepositPercent = 20
 		q.ValidUntil = time.Now().Add(-time.Hour)
-		_, err := d.svc.SendQuote(admin, reqID, q)
+		_, err := d.svc.SendQuote(t.Context(), admin, reqID, q)
 		var verr *formmap.ValidationError
 		require.ErrorAs(t, err, &verr)
 		assert.Contains(t, verr.Errors, "DepositPercent")
@@ -274,8 +274,8 @@ func TestSendQuote(t *testing.T) {
 		d := newDeps(t)
 		r := quoted(time.Hour)
 		r.Status = customrequest.StatusAccepted
-		d.repo.EXPECT().GetRequestByID(reqID).Return(r, nil)
-		_, err := d.svc.SendQuote(admin, reqID, validQuote())
+		d.repo.EXPECT().GetRequestByID(mock.Anything, reqID).Return(r, nil)
+		_, err := d.svc.SendQuote(t.Context(), admin, reqID, validQuote())
 		assert.ErrorIs(t, err, customrequest.ErrClosed)
 	})
 }
@@ -285,16 +285,16 @@ func TestAcceptQuote(t *testing.T) {
 
 	t.Run("places the order", func(t *testing.T) {
 		d := newDeps(t)
-		d.repo.EXPECT().GetRequestByRef(ref).Return(quoted(time.Hour), nil)
-		d.orders.EXPECT().PlaceCustomOrder(customer, mock.MatchedBy(func(in *order.CustomOrderInput) bool {
+		d.repo.EXPECT().GetRequestByRef(mock.Anything, ref).Return(quoted(time.Hour), nil)
+		d.orders.EXPECT().PlaceCustomOrder(mock.Anything, customer, mock.MatchedBy(func(in *order.CustomOrderInput) bool {
 			return in.Checkout.Token == "custom-request:"+reqID &&
 				in.Checkout.ShippingMethod == shipping.Pickup &&
 				in.Price == 1200 && in.DepositPercent == 50 && in.LeadTimeDays == 10 &&
 				in.RequestRef == ref && in.Name == "Custom Wallets"
 		})).Return(&order.Order{ID: "o1", Ref: "ORDREF01"}, nil)
-		d.repo.EXPECT().UpdateRequest(mock.Anything, mock.Anything).RunAndReturn(returnUpdated)
+		d.repo.EXPECT().UpdateRequest(mock.Anything, mock.Anything, mock.Anything).RunAndReturn(returnUpdated)
 
-		req, ord, err := d.svc.AcceptQuote(customer, ref, checkout)
+		req, ord, err := d.svc.AcceptQuote(t.Context(), customer, ref, checkout)
 		require.NoError(t, err)
 		assert.Equal(t, "o1", ord.ID)
 		assert.Equal(t, customrequest.StatusAccepted, req.Status)
@@ -305,23 +305,23 @@ func TestAcceptQuote(t *testing.T) {
 
 	t.Run("expired quote", func(t *testing.T) {
 		d := newDeps(t)
-		d.repo.EXPECT().GetRequestByRef(ref).Return(quoted(-time.Minute), nil)
-		d.repo.EXPECT().UpdateRequest(mock.Anything, mock.Anything).RunAndReturn(returnUpdated)
-		_, _, err := d.svc.AcceptQuote(customer, ref, checkout)
+		d.repo.EXPECT().GetRequestByRef(mock.Anything, ref).Return(quoted(-time.Minute), nil)
+		d.repo.EXPECT().UpdateRequest(mock.Anything, mock.Anything, mock.Anything).RunAndReturn(returnUpdated)
+		_, _, err := d.svc.AcceptQuote(t.Context(), customer, ref, checkout)
 		assert.ErrorIs(t, err, customrequest.ErrQuoteExpired)
 	})
 
 	t.Run("nothing to accept yet", func(t *testing.T) {
 		d := newDeps(t)
-		d.repo.EXPECT().GetRequestByRef(ref).Return(requested(), nil)
-		_, _, err := d.svc.AcceptQuote(customer, ref, checkout)
+		d.repo.EXPECT().GetRequestByRef(mock.Anything, ref).Return(requested(), nil)
+		_, _, err := d.svc.AcceptQuote(t.Context(), customer, ref, checkout)
 		assert.ErrorIs(t, err, customrequest.ErrClosed)
 	})
 
 	t.Run("not someone else's", func(t *testing.T) {
 		d := newDeps(t)
-		d.repo.EXPECT().GetRequestByRef(ref).Return(quoted(time.Hour), nil)
-		_, _, err := d.svc.AcceptQuote(stranger, ref, checkout)
+		d.repo.EXPECT().GetRequestByRef(mock.Anything, ref).Return(quoted(time.Hour), nil)
+		_, _, err := d.svc.AcceptQuote(t.Context(), stranger, ref, checkout)
 		assert.ErrorIs(t, err, errs.ErrDocumentNotFound)
 	})
 }
@@ -329,10 +329,10 @@ func TestAcceptQuote(t *testing.T) {
 func TestWithdrawAndDecline(t *testing.T) {
 	t.Run("declining a quote", func(t *testing.T) {
 		d := newDeps(t)
-		d.repo.EXPECT().GetRequestByRef(ref).Return(quoted(time.Hour), nil)
-		d.repo.EXPECT().UpdateRequest(mock.Anything, mock.Anything).RunAndReturn(returnUpdated)
+		d.repo.EXPECT().GetRequestByRef(mock.Anything, ref).Return(quoted(time.Hour), nil)
+		d.repo.EXPECT().UpdateRequest(mock.Anything, mock.Anything, mock.Anything).RunAndReturn(returnUpdated)
 
-		req, err := d.svc.WithdrawMyRequest(customer, ref, " too pricey ")
+		req, err := d.svc.WithdrawMyRequest(t.Context(), customer, ref, " too pricey ")
 		require.NoError(t, err)
 		assert.Equal(t, customrequest.StatusDeclined, req.Status)
 		assert.Equal(t, customrequest.ClosedByCustomer, req.ClosedBy)
@@ -342,10 +342,10 @@ func TestWithdrawAndDecline(t *testing.T) {
 
 	t.Run("canceling before a quote", func(t *testing.T) {
 		d := newDeps(t)
-		d.repo.EXPECT().GetRequestByRef(ref).Return(requested(), nil)
-		d.repo.EXPECT().UpdateRequest(mock.Anything, mock.Anything).RunAndReturn(returnUpdated)
+		d.repo.EXPECT().GetRequestByRef(mock.Anything, ref).Return(requested(), nil)
+		d.repo.EXPECT().UpdateRequest(mock.Anything, mock.Anything, mock.Anything).RunAndReturn(returnUpdated)
 
-		req, err := d.svc.WithdrawMyRequest(customer, ref, "")
+		req, err := d.svc.WithdrawMyRequest(t.Context(), customer, ref, "")
 		require.NoError(t, err)
 		assert.Equal(t, customrequest.StatusCanceled, req.Status)
 	})
@@ -354,22 +354,22 @@ func TestWithdrawAndDecline(t *testing.T) {
 		d := newDeps(t)
 		r := quoted(time.Hour)
 		r.Status = customrequest.StatusAccepted
-		d.repo.EXPECT().GetRequestByRef(ref).Return(r, nil)
-		_, err := d.svc.WithdrawMyRequest(customer, ref, "")
+		d.repo.EXPECT().GetRequestByRef(mock.Anything, ref).Return(r, nil)
+		_, err := d.svc.WithdrawMyRequest(t.Context(), customer, ref, "")
 		assert.ErrorIs(t, err, customrequest.ErrClosed)
 	})
 
 	t.Run("staff decline", func(t *testing.T) {
 		d := newDeps(t)
-		d.repo.EXPECT().GetRequestByID(reqID).Return(requested(), nil)
-		d.repo.EXPECT().UpdateRequest(mock.Anything, mock.Anything).RunAndReturn(returnUpdated)
+		d.repo.EXPECT().GetRequestByID(mock.Anything, reqID).Return(requested(), nil)
+		d.repo.EXPECT().UpdateRequest(mock.Anything, mock.Anything, mock.Anything).RunAndReturn(returnUpdated)
 
-		req, err := d.svc.DeclineRequest(admin, reqID, "We don't work with that leather")
+		req, err := d.svc.DeclineRequest(t.Context(), admin, reqID, "We don't work with that leather")
 		require.NoError(t, err)
 		assert.Equal(t, customrequest.StatusDeclined, req.Status)
 		assert.Equal(t, customrequest.ClosedByStaff, req.ClosedBy)
 
-		_, err = d.svc.DeclineRequest(customer, reqID, "")
+		_, err = d.svc.DeclineRequest(t.Context(), customer, reqID, "")
 		assert.ErrorIs(t, err, errs.ErrForbidden)
 	})
 }
@@ -377,12 +377,12 @@ func TestWithdrawAndDecline(t *testing.T) {
 func TestMessages(t *testing.T) {
 	t.Run("customer message", func(t *testing.T) {
 		d := newDeps(t)
-		d.repo.EXPECT().GetRequestByRef(ref).Return(requested(), nil)
-		d.repo.EXPECT().AddRequestMessage(reqID, mock.MatchedBy(func(m customrequest.Message) bool {
+		d.repo.EXPECT().GetRequestByRef(mock.Anything, ref).Return(requested(), nil)
+		d.repo.EXPECT().AddRequestMessage(mock.Anything, reqID, mock.MatchedBy(func(m customrequest.Message) bool {
 			return !m.FromStaff && m.Body == "Any update?" && m.AuthorID == customer.ID && m.ID != ""
 		})).Return(requested(), nil)
 
-		_, err := d.svc.PostMyMessage(customer, ref, "  Any update?  ")
+		_, err := d.svc.PostMyMessage(t.Context(), customer, ref, "  Any update?  ")
 		require.NoError(t, err)
 		require.Len(t, d.events.Events(), 1)
 		ev := d.events.Events()[0].(customrequest.MessagePosted)
@@ -391,23 +391,23 @@ func TestMessages(t *testing.T) {
 
 	t.Run("staff message", func(t *testing.T) {
 		d := newDeps(t)
-		d.repo.EXPECT().GetRequestByID(reqID).Return(requested(), nil)
-		d.repo.EXPECT().AddRequestMessage(reqID, mock.MatchedBy(func(m customrequest.Message) bool { return m.FromStaff })).
+		d.repo.EXPECT().GetRequestByID(mock.Anything, reqID).Return(requested(), nil)
+		d.repo.EXPECT().AddRequestMessage(mock.Anything, reqID, mock.MatchedBy(func(m customrequest.Message) bool { return m.FromStaff })).
 			Return(requested(), nil)
-		_, err := d.svc.PostStaffMessage(admin, reqID, "Sketch attached soon")
+		_, err := d.svc.PostStaffMessage(t.Context(), admin, reqID, "Sketch attached soon")
 		require.NoError(t, err)
 	})
 
 	t.Run("empty or closed", func(t *testing.T) {
 		d := newDeps(t)
-		d.repo.EXPECT().GetRequestByRef(ref).Return(requested(), nil).Once()
-		_, err := d.svc.PostMyMessage(customer, ref, "   ")
+		d.repo.EXPECT().GetRequestByRef(mock.Anything, ref).Return(requested(), nil).Once()
+		_, err := d.svc.PostMyMessage(t.Context(), customer, ref, "   ")
 		assert.ErrorIs(t, err, customrequest.ErrEmptyMessage)
 
 		r := requested()
 		r.Status = customrequest.StatusCanceled
-		d.repo.EXPECT().GetRequestByRef(ref).Return(r, nil).Once()
-		_, err = d.svc.PostMyMessage(customer, ref, "hello")
+		d.repo.EXPECT().GetRequestByRef(mock.Anything, ref).Return(r, nil).Once()
+		_, err = d.svc.PostMyMessage(t.Context(), customer, ref, "hello")
 		assert.ErrorIs(t, err, customrequest.ErrClosed)
 	})
 }
@@ -416,15 +416,15 @@ func TestGetRequestsStatusFilter(t *testing.T) {
 	d := newDeps(t)
 	live, stale := quoted(time.Hour), quoted(-time.Minute)
 	stale.ID = "665dbe5ac352603c7e73fa11"
-	d.repo.EXPECT().GetRequests(customrequest.StatusQuoted).Return([]customrequest.CustomRequest{*live, *stale}, nil)
-	d.repo.EXPECT().UpdateRequest(mock.Anything, mock.Anything).RunAndReturn(returnUpdated)
+	d.repo.EXPECT().GetRequests(mock.Anything, customrequest.StatusQuoted).Return([]customrequest.CustomRequest{*live, *stale}, nil)
+	d.repo.EXPECT().UpdateRequest(mock.Anything, mock.Anything, mock.Anything).RunAndReturn(returnUpdated)
 
-	reqs, err := d.svc.GetRequests(admin, customrequest.StatusQuoted)
+	reqs, err := d.svc.GetRequests(t.Context(), admin, customrequest.StatusQuoted)
 	require.NoError(t, err)
 	require.Len(t, reqs, 1, "quotes that ran out aren't quoted anymore")
 	assert.Equal(t, reqID, reqs[0].ID)
 
-	_, err = d.svc.GetRequests(customer, "")
+	_, err = d.svc.GetRequests(t.Context(), customer, "")
 	assert.ErrorIs(t, err, errs.ErrForbidden)
 }
 
@@ -433,16 +433,16 @@ func TestReferenceImages(t *testing.T) {
 	r := requested()
 	r.ReferenceImages = []customrequest.Attachment{{ID: "img1", FileKey: "requests/x/img1.png", ContentType: "image/png"}}
 	d.files.files["requests/x/img1.png"] = pngBytes
-	d.repo.EXPECT().GetRequestByRef(ref).Return(r, nil)
+	d.repo.EXPECT().GetRequestByRef(mock.Anything, ref).Return(r, nil)
 
-	f, att, err := d.svc.OpenMyImage(customer, ref, "img1")
+	f, att, err := d.svc.OpenMyImage(t.Context(), customer, ref, "img1")
 	require.NoError(t, err)
 	defer f.Close()
 	assert.Equal(t, "image/png", att.ContentType)
 
-	_, _, err = d.svc.OpenMyImage(stranger, ref, "img1")
+	_, _, err = d.svc.OpenMyImage(t.Context(), stranger, ref, "img1")
 	assert.ErrorIs(t, err, errs.ErrDocumentNotFound)
 
-	_, _, err = d.svc.OpenImage(customer, reqID, "img1")
+	_, _, err = d.svc.OpenImage(t.Context(), customer, reqID, "img1")
 	assert.ErrorIs(t, err, errs.ErrForbidden)
 }

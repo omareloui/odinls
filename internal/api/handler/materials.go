@@ -16,12 +16,12 @@ func (h *handler) GetMaterials(w http.ResponseWriter, r *http.Request) (templ.Co
 	ctx := r.Context()
 	claims := getClaims(ctx)
 
-	materials, err := h.app.MaterialService.GetMaterials(claims)
+	materials, err := h.app.MaterialService.GetMaterials(ctx, claims)
 	if err != nil {
 		return responder.Error(err)
 	}
 
-	suppliers, err := h.app.SupplierService.GetSuppliers(claims)
+	suppliers, err := h.app.SupplierService.GetSuppliers(ctx, claims)
 	if err != nil {
 		return responder.Error(err)
 	}
@@ -43,11 +43,11 @@ func (h *handler) CreateMaterial(w http.ResponseWriter, r *http.Request) (templ.
 	}
 
 	l.Debug("creating a material", zap.Any("material", mat))
-	mat, err = h.app.MaterialService.CreateMaterial(claims, mat)
+	mat, err = h.app.MaterialService.CreateMaterial(ctx, claims, mat)
 	if err != nil {
 		l.Error("creating a material", zap.Error(err), zap.Any("material", mat))
 
-		suppliers, supErr := h.app.SupplierService.GetSuppliers(claims)
+		suppliers, supErr := h.app.SupplierService.GetSuppliers(ctx, claims)
 		if supErr != nil {
 			return responder.Error(supErr)
 		}
@@ -57,7 +57,7 @@ func (h *handler) CreateMaterial(w http.ResponseWriter, r *http.Request) (templ.
 		return responder.Error(err, responder.WithComponentIfValidationErr(views.CreateMaterialForm(fd, suppliers)))
 	}
 
-	suppliers, err := h.app.SupplierService.GetSuppliers(claims)
+	suppliers, err := h.app.SupplierService.GetSuppliers(ctx, claims)
 	if err != nil {
 		return responder.Error(err)
 	}
@@ -69,7 +69,7 @@ func (h *handler) CreateMaterial(w http.ResponseWriter, r *http.Request) (templ.
 func (h *handler) GetMaterial(w http.ResponseWriter, r *http.Request) (templ.Component, error) {
 	id := r.PathValue("id")
 	claims := getClaims(r.Context())
-	c, err := h.app.MaterialService.GetMaterialByID(claims, id)
+	c, err := h.app.MaterialService.GetMaterialByID(r.Context(), claims, id)
 	if err != nil {
 		return responder.Error(err)
 	}
@@ -80,12 +80,12 @@ func (h *handler) GetEditMaterial(w http.ResponseWriter, r *http.Request) (templ
 	id := r.PathValue("id")
 	claims := getClaims(r.Context())
 
-	mat, err := h.app.MaterialService.GetMaterialByID(claims, id)
+	mat, err := h.app.MaterialService.GetMaterialByID(r.Context(), claims, id)
 	if err != nil {
 		return responder.Error(err)
 	}
 
-	suppliers, err := h.app.SupplierService.GetSuppliers(claims)
+	suppliers, err := h.app.SupplierService.GetSuppliers(r.Context(), claims)
 	if err != nil {
 		return responder.Error(err)
 	}
@@ -105,9 +105,9 @@ func (h *handler) EditMaterial(w http.ResponseWriter, r *http.Request) (templ.Co
 		return responder.BadRequest()
 	}
 
-	mat, err = h.app.MaterialService.UpdateMaterialByID(claims, id, mat)
+	mat, err = h.app.MaterialService.UpdateMaterialByID(r.Context(), claims, id, mat)
 	if err != nil {
-		suppliers, supErr := h.app.SupplierService.GetSuppliers(claims)
+		suppliers, supErr := h.app.SupplierService.GetSuppliers(r.Context(), claims)
 		if supErr != nil {
 			return responder.Error(supErr)
 		}

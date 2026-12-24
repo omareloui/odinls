@@ -52,8 +52,8 @@ func (_m *MockPaymentService) EXPECT() *MockPaymentService_Expecter {
 }
 
 // GetMyPayment provides a mock function for the type MockPaymentService
-func (_mock *MockPaymentService) GetMyPayment(claims *jwtadapter.AccessClaims, orderRef string, paymentID string) (*payment.Payment, error) {
-	ret := _mock.Called(claims, orderRef, paymentID)
+func (_mock *MockPaymentService) GetMyPayment(ctx context.Context, claims *jwtadapter.AccessClaims, orderRef string, paymentID string) (*payment.Payment, error) {
+	ret := _mock.Called(ctx, claims, orderRef, paymentID)
 
 	if len(ret) == 0 {
 		panic("no return value specified for GetMyPayment")
@@ -61,18 +61,18 @@ func (_mock *MockPaymentService) GetMyPayment(claims *jwtadapter.AccessClaims, o
 
 	var r0 *payment.Payment
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(*jwtadapter.AccessClaims, string, string) (*payment.Payment, error)); ok {
-		return returnFunc(claims, orderRef, paymentID)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *jwtadapter.AccessClaims, string, string) (*payment.Payment, error)); ok {
+		return returnFunc(ctx, claims, orderRef, paymentID)
 	}
-	if returnFunc, ok := ret.Get(0).(func(*jwtadapter.AccessClaims, string, string) *payment.Payment); ok {
-		r0 = returnFunc(claims, orderRef, paymentID)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *jwtadapter.AccessClaims, string, string) *payment.Payment); ok {
+		r0 = returnFunc(ctx, claims, orderRef, paymentID)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).(*payment.Payment)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(*jwtadapter.AccessClaims, string, string) error); ok {
-		r1 = returnFunc(claims, orderRef, paymentID)
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *jwtadapter.AccessClaims, string, string) error); ok {
+		r1 = returnFunc(ctx, claims, orderRef, paymentID)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -85,22 +85,102 @@ type MockPaymentService_GetMyPayment_Call struct {
 }
 
 // GetMyPayment is a helper method to define mock.On call
+//   - ctx context.Context
 //   - claims *jwtadapter.AccessClaims
 //   - orderRef string
 //   - paymentID string
-func (_e *MockPaymentService_Expecter) GetMyPayment(claims any, orderRef any, paymentID any) *MockPaymentService_GetMyPayment_Call {
-	return &MockPaymentService_GetMyPayment_Call{Call: _e.mock.On("GetMyPayment", claims, orderRef, paymentID)}
+func (_e *MockPaymentService_Expecter) GetMyPayment(ctx any, claims any, orderRef any, paymentID any) *MockPaymentService_GetMyPayment_Call {
+	return &MockPaymentService_GetMyPayment_Call{Call: _e.mock.On("GetMyPayment", ctx, claims, orderRef, paymentID)}
 }
 
-func (_c *MockPaymentService_GetMyPayment_Call) Run(run func(claims *jwtadapter.AccessClaims, orderRef string, paymentID string)) *MockPaymentService_GetMyPayment_Call {
+func (_c *MockPaymentService_GetMyPayment_Call) Run(run func(ctx context.Context, claims *jwtadapter.AccessClaims, orderRef string, paymentID string)) *MockPaymentService_GetMyPayment_Call {
 	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 *jwtadapter.AccessClaims
+		var arg0 context.Context
 		if args[0] != nil {
-			arg0 = args[0].(*jwtadapter.AccessClaims)
+			arg0 = args[0].(context.Context)
 		}
-		var arg1 string
+		var arg1 *jwtadapter.AccessClaims
 		if args[1] != nil {
-			arg1 = args[1].(string)
+			arg1 = args[1].(*jwtadapter.AccessClaims)
+		}
+		var arg2 string
+		if args[2] != nil {
+			arg2 = args[2].(string)
+		}
+		var arg3 string
+		if args[3] != nil {
+			arg3 = args[3].(string)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+			arg3,
+		)
+	})
+	return _c
+}
+
+func (_c *MockPaymentService_GetMyPayment_Call) Return(payment1 *payment.Payment, err error) *MockPaymentService_GetMyPayment_Call {
+	_c.Call.Return(payment1, err)
+	return _c
+}
+
+func (_c *MockPaymentService_GetMyPayment_Call) RunAndReturn(run func(ctx context.Context, claims *jwtadapter.AccessClaims, orderRef string, paymentID string) (*payment.Payment, error)) *MockPaymentService_GetMyPayment_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// GetOrderPayments provides a mock function for the type MockPaymentService
+func (_mock *MockPaymentService) GetOrderPayments(ctx context.Context, claims *jwtadapter.AccessClaims, orderID string) ([]payment.Payment, error) {
+	ret := _mock.Called(ctx, claims, orderID)
+
+	if len(ret) == 0 {
+		panic("no return value specified for GetOrderPayments")
+	}
+
+	var r0 []payment.Payment
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *jwtadapter.AccessClaims, string) ([]payment.Payment, error)); ok {
+		return returnFunc(ctx, claims, orderID)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *jwtadapter.AccessClaims, string) []payment.Payment); ok {
+		r0 = returnFunc(ctx, claims, orderID)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).([]payment.Payment)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *jwtadapter.AccessClaims, string) error); ok {
+		r1 = returnFunc(ctx, claims, orderID)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockPaymentService_GetOrderPayments_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GetOrderPayments'
+type MockPaymentService_GetOrderPayments_Call struct {
+	*mock.Call
+}
+
+// GetOrderPayments is a helper method to define mock.On call
+//   - ctx context.Context
+//   - claims *jwtadapter.AccessClaims
+//   - orderID string
+func (_e *MockPaymentService_Expecter) GetOrderPayments(ctx any, claims any, orderID any) *MockPaymentService_GetOrderPayments_Call {
+	return &MockPaymentService_GetOrderPayments_Call{Call: _e.mock.On("GetOrderPayments", ctx, claims, orderID)}
+}
+
+func (_c *MockPaymentService_GetOrderPayments_Call) Run(run func(ctx context.Context, claims *jwtadapter.AccessClaims, orderID string)) *MockPaymentService_GetOrderPayments_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 *jwtadapter.AccessClaims
+		if args[1] != nil {
+			arg1 = args[1].(*jwtadapter.AccessClaims)
 		}
 		var arg2 string
 		if args[2] != nil {
@@ -115,80 +195,12 @@ func (_c *MockPaymentService_GetMyPayment_Call) Run(run func(claims *jwtadapter.
 	return _c
 }
 
-func (_c *MockPaymentService_GetMyPayment_Call) Return(payment1 *payment.Payment, err error) *MockPaymentService_GetMyPayment_Call {
-	_c.Call.Return(payment1, err)
-	return _c
-}
-
-func (_c *MockPaymentService_GetMyPayment_Call) RunAndReturn(run func(claims *jwtadapter.AccessClaims, orderRef string, paymentID string) (*payment.Payment, error)) *MockPaymentService_GetMyPayment_Call {
-	_c.Call.Return(run)
-	return _c
-}
-
-// GetOrderPayments provides a mock function for the type MockPaymentService
-func (_mock *MockPaymentService) GetOrderPayments(claims *jwtadapter.AccessClaims, orderID string) ([]payment.Payment, error) {
-	ret := _mock.Called(claims, orderID)
-
-	if len(ret) == 0 {
-		panic("no return value specified for GetOrderPayments")
-	}
-
-	var r0 []payment.Payment
-	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(*jwtadapter.AccessClaims, string) ([]payment.Payment, error)); ok {
-		return returnFunc(claims, orderID)
-	}
-	if returnFunc, ok := ret.Get(0).(func(*jwtadapter.AccessClaims, string) []payment.Payment); ok {
-		r0 = returnFunc(claims, orderID)
-	} else {
-		if ret.Get(0) != nil {
-			r0 = ret.Get(0).([]payment.Payment)
-		}
-	}
-	if returnFunc, ok := ret.Get(1).(func(*jwtadapter.AccessClaims, string) error); ok {
-		r1 = returnFunc(claims, orderID)
-	} else {
-		r1 = ret.Error(1)
-	}
-	return r0, r1
-}
-
-// MockPaymentService_GetOrderPayments_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GetOrderPayments'
-type MockPaymentService_GetOrderPayments_Call struct {
-	*mock.Call
-}
-
-// GetOrderPayments is a helper method to define mock.On call
-//   - claims *jwtadapter.AccessClaims
-//   - orderID string
-func (_e *MockPaymentService_Expecter) GetOrderPayments(claims any, orderID any) *MockPaymentService_GetOrderPayments_Call {
-	return &MockPaymentService_GetOrderPayments_Call{Call: _e.mock.On("GetOrderPayments", claims, orderID)}
-}
-
-func (_c *MockPaymentService_GetOrderPayments_Call) Run(run func(claims *jwtadapter.AccessClaims, orderID string)) *MockPaymentService_GetOrderPayments_Call {
-	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 *jwtadapter.AccessClaims
-		if args[0] != nil {
-			arg0 = args[0].(*jwtadapter.AccessClaims)
-		}
-		var arg1 string
-		if args[1] != nil {
-			arg1 = args[1].(string)
-		}
-		run(
-			arg0,
-			arg1,
-		)
-	})
-	return _c
-}
-
 func (_c *MockPaymentService_GetOrderPayments_Call) Return(payments []payment.Payment, err error) *MockPaymentService_GetOrderPayments_Call {
 	_c.Call.Return(payments, err)
 	return _c
 }
 
-func (_c *MockPaymentService_GetOrderPayments_Call) RunAndReturn(run func(claims *jwtadapter.AccessClaims, orderID string) ([]payment.Payment, error)) *MockPaymentService_GetOrderPayments_Call {
+func (_c *MockPaymentService_GetOrderPayments_Call) RunAndReturn(run func(ctx context.Context, claims *jwtadapter.AccessClaims, orderID string) ([]payment.Payment, error)) *MockPaymentService_GetOrderPayments_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -303,16 +315,16 @@ func (_c *MockPaymentService_HandleWebhook_Call) RunAndReturn(run func(ctx conte
 }
 
 // Providers provides a mock function for the type MockPaymentService
-func (_mock *MockPaymentService) Providers() []payment.ProviderEnum {
-	ret := _mock.Called()
+func (_mock *MockPaymentService) Providers(ctx context.Context) []payment.ProviderEnum {
+	ret := _mock.Called(ctx)
 
 	if len(ret) == 0 {
 		panic("no return value specified for Providers")
 	}
 
 	var r0 []payment.ProviderEnum
-	if returnFunc, ok := ret.Get(0).(func() []payment.ProviderEnum); ok {
-		r0 = returnFunc()
+	if returnFunc, ok := ret.Get(0).(func(context.Context) []payment.ProviderEnum); ok {
+		r0 = returnFunc(ctx)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).([]payment.ProviderEnum)
@@ -327,13 +339,20 @@ type MockPaymentService_Providers_Call struct {
 }
 
 // Providers is a helper method to define mock.On call
-func (_e *MockPaymentService_Expecter) Providers() *MockPaymentService_Providers_Call {
-	return &MockPaymentService_Providers_Call{Call: _e.mock.On("Providers")}
+//   - ctx context.Context
+func (_e *MockPaymentService_Expecter) Providers(ctx any) *MockPaymentService_Providers_Call {
+	return &MockPaymentService_Providers_Call{Call: _e.mock.On("Providers", ctx)}
 }
 
-func (_c *MockPaymentService_Providers_Call) Run(run func()) *MockPaymentService_Providers_Call {
+func (_c *MockPaymentService_Providers_Call) Run(run func(ctx context.Context)) *MockPaymentService_Providers_Call {
 	_c.Call.Run(func(args mock.Arguments) {
-		run()
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		run(
+			arg0,
+		)
 	})
 	return _c
 }
@@ -343,14 +362,14 @@ func (_c *MockPaymentService_Providers_Call) Return(providerEnums []payment.Prov
 	return _c
 }
 
-func (_c *MockPaymentService_Providers_Call) RunAndReturn(run func() []payment.ProviderEnum) *MockPaymentService_Providers_Call {
+func (_c *MockPaymentService_Providers_Call) RunAndReturn(run func(ctx context.Context) []payment.ProviderEnum) *MockPaymentService_Providers_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // RefundOrder provides a mock function for the type MockPaymentService
-func (_mock *MockPaymentService) RefundOrder(claims *jwtadapter.AccessClaims, orderID string) (*order.Order, error) {
-	ret := _mock.Called(claims, orderID)
+func (_mock *MockPaymentService) RefundOrder(ctx context.Context, claims *jwtadapter.AccessClaims, orderID string) (*order.Order, error) {
+	ret := _mock.Called(ctx, claims, orderID)
 
 	if len(ret) == 0 {
 		panic("no return value specified for RefundOrder")
@@ -358,18 +377,18 @@ func (_mock *MockPaymentService) RefundOrder(claims *jwtadapter.AccessClaims, or
 
 	var r0 *order.Order
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(*jwtadapter.AccessClaims, string) (*order.Order, error)); ok {
-		return returnFunc(claims, orderID)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *jwtadapter.AccessClaims, string) (*order.Order, error)); ok {
+		return returnFunc(ctx, claims, orderID)
 	}
-	if returnFunc, ok := ret.Get(0).(func(*jwtadapter.AccessClaims, string) *order.Order); ok {
-		r0 = returnFunc(claims, orderID)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *jwtadapter.AccessClaims, string) *order.Order); ok {
+		r0 = returnFunc(ctx, claims, orderID)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).(*order.Order)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(*jwtadapter.AccessClaims, string) error); ok {
-		r1 = returnFunc(claims, orderID)
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *jwtadapter.AccessClaims, string) error); ok {
+		r1 = returnFunc(ctx, claims, orderID)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -382,25 +401,31 @@ type MockPaymentService_RefundOrder_Call struct {
 }
 
 // RefundOrder is a helper method to define mock.On call
+//   - ctx context.Context
 //   - claims *jwtadapter.AccessClaims
 //   - orderID string
-func (_e *MockPaymentService_Expecter) RefundOrder(claims any, orderID any) *MockPaymentService_RefundOrder_Call {
-	return &MockPaymentService_RefundOrder_Call{Call: _e.mock.On("RefundOrder", claims, orderID)}
+func (_e *MockPaymentService_Expecter) RefundOrder(ctx any, claims any, orderID any) *MockPaymentService_RefundOrder_Call {
+	return &MockPaymentService_RefundOrder_Call{Call: _e.mock.On("RefundOrder", ctx, claims, orderID)}
 }
 
-func (_c *MockPaymentService_RefundOrder_Call) Run(run func(claims *jwtadapter.AccessClaims, orderID string)) *MockPaymentService_RefundOrder_Call {
+func (_c *MockPaymentService_RefundOrder_Call) Run(run func(ctx context.Context, claims *jwtadapter.AccessClaims, orderID string)) *MockPaymentService_RefundOrder_Call {
 	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 *jwtadapter.AccessClaims
+		var arg0 context.Context
 		if args[0] != nil {
-			arg0 = args[0].(*jwtadapter.AccessClaims)
+			arg0 = args[0].(context.Context)
 		}
-		var arg1 string
+		var arg1 *jwtadapter.AccessClaims
 		if args[1] != nil {
-			arg1 = args[1].(string)
+			arg1 = args[1].(*jwtadapter.AccessClaims)
+		}
+		var arg2 string
+		if args[2] != nil {
+			arg2 = args[2].(string)
 		}
 		run(
 			arg0,
 			arg1,
+			arg2,
 		)
 	})
 	return _c
@@ -411,22 +436,22 @@ func (_c *MockPaymentService_RefundOrder_Call) Return(order1 *order.Order, err e
 	return _c
 }
 
-func (_c *MockPaymentService_RefundOrder_Call) RunAndReturn(run func(claims *jwtadapter.AccessClaims, orderID string) (*order.Order, error)) *MockPaymentService_RefundOrder_Call {
+func (_c *MockPaymentService_RefundOrder_Call) RunAndReturn(run func(ctx context.Context, claims *jwtadapter.AccessClaims, orderID string) (*order.Order, error)) *MockPaymentService_RefundOrder_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // Sandbox provides a mock function for the type MockPaymentService
-func (_mock *MockPaymentService) Sandbox() bool {
-	ret := _mock.Called()
+func (_mock *MockPaymentService) Sandbox(ctx context.Context) bool {
+	ret := _mock.Called(ctx)
 
 	if len(ret) == 0 {
 		panic("no return value specified for Sandbox")
 	}
 
 	var r0 bool
-	if returnFunc, ok := ret.Get(0).(func() bool); ok {
-		r0 = returnFunc()
+	if returnFunc, ok := ret.Get(0).(func(context.Context) bool); ok {
+		r0 = returnFunc(ctx)
 	} else {
 		r0 = ret.Get(0).(bool)
 	}
@@ -439,13 +464,20 @@ type MockPaymentService_Sandbox_Call struct {
 }
 
 // Sandbox is a helper method to define mock.On call
-func (_e *MockPaymentService_Expecter) Sandbox() *MockPaymentService_Sandbox_Call {
-	return &MockPaymentService_Sandbox_Call{Call: _e.mock.On("Sandbox")}
+//   - ctx context.Context
+func (_e *MockPaymentService_Expecter) Sandbox(ctx any) *MockPaymentService_Sandbox_Call {
+	return &MockPaymentService_Sandbox_Call{Call: _e.mock.On("Sandbox", ctx)}
 }
 
-func (_c *MockPaymentService_Sandbox_Call) Run(run func()) *MockPaymentService_Sandbox_Call {
+func (_c *MockPaymentService_Sandbox_Call) Run(run func(ctx context.Context)) *MockPaymentService_Sandbox_Call {
 	_c.Call.Run(func(args mock.Arguments) {
-		run()
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		run(
+			arg0,
+		)
 	})
 	return _c
 }
@@ -455,14 +487,14 @@ func (_c *MockPaymentService_Sandbox_Call) Return(b bool) *MockPaymentService_Sa
 	return _c
 }
 
-func (_c *MockPaymentService_Sandbox_Call) RunAndReturn(run func() bool) *MockPaymentService_Sandbox_Call {
+func (_c *MockPaymentService_Sandbox_Call) RunAndReturn(run func(ctx context.Context) bool) *MockPaymentService_Sandbox_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // StartMyPayment provides a mock function for the type MockPaymentService
-func (_mock *MockPaymentService) StartMyPayment(claims *jwtadapter.AccessClaims, orderRef string, provider payment.ProviderEnum, purpose order.PaymentPurposeEnum) (*payment.Payment, error) {
-	ret := _mock.Called(claims, orderRef, provider, purpose)
+func (_mock *MockPaymentService) StartMyPayment(ctx context.Context, claims *jwtadapter.AccessClaims, orderRef string, provider payment.ProviderEnum, purpose order.PaymentPurposeEnum) (*payment.Payment, error) {
+	ret := _mock.Called(ctx, claims, orderRef, provider, purpose)
 
 	if len(ret) == 0 {
 		panic("no return value specified for StartMyPayment")
@@ -470,18 +502,18 @@ func (_mock *MockPaymentService) StartMyPayment(claims *jwtadapter.AccessClaims,
 
 	var r0 *payment.Payment
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(*jwtadapter.AccessClaims, string, payment.ProviderEnum, order.PaymentPurposeEnum) (*payment.Payment, error)); ok {
-		return returnFunc(claims, orderRef, provider, purpose)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *jwtadapter.AccessClaims, string, payment.ProviderEnum, order.PaymentPurposeEnum) (*payment.Payment, error)); ok {
+		return returnFunc(ctx, claims, orderRef, provider, purpose)
 	}
-	if returnFunc, ok := ret.Get(0).(func(*jwtadapter.AccessClaims, string, payment.ProviderEnum, order.PaymentPurposeEnum) *payment.Payment); ok {
-		r0 = returnFunc(claims, orderRef, provider, purpose)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *jwtadapter.AccessClaims, string, payment.ProviderEnum, order.PaymentPurposeEnum) *payment.Payment); ok {
+		r0 = returnFunc(ctx, claims, orderRef, provider, purpose)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).(*payment.Payment)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(*jwtadapter.AccessClaims, string, payment.ProviderEnum, order.PaymentPurposeEnum) error); ok {
-		r1 = returnFunc(claims, orderRef, provider, purpose)
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *jwtadapter.AccessClaims, string, payment.ProviderEnum, order.PaymentPurposeEnum) error); ok {
+		r1 = returnFunc(ctx, claims, orderRef, provider, purpose)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -494,37 +526,43 @@ type MockPaymentService_StartMyPayment_Call struct {
 }
 
 // StartMyPayment is a helper method to define mock.On call
+//   - ctx context.Context
 //   - claims *jwtadapter.AccessClaims
 //   - orderRef string
 //   - provider payment.ProviderEnum
 //   - purpose order.PaymentPurposeEnum
-func (_e *MockPaymentService_Expecter) StartMyPayment(claims any, orderRef any, provider any, purpose any) *MockPaymentService_StartMyPayment_Call {
-	return &MockPaymentService_StartMyPayment_Call{Call: _e.mock.On("StartMyPayment", claims, orderRef, provider, purpose)}
+func (_e *MockPaymentService_Expecter) StartMyPayment(ctx any, claims any, orderRef any, provider any, purpose any) *MockPaymentService_StartMyPayment_Call {
+	return &MockPaymentService_StartMyPayment_Call{Call: _e.mock.On("StartMyPayment", ctx, claims, orderRef, provider, purpose)}
 }
 
-func (_c *MockPaymentService_StartMyPayment_Call) Run(run func(claims *jwtadapter.AccessClaims, orderRef string, provider payment.ProviderEnum, purpose order.PaymentPurposeEnum)) *MockPaymentService_StartMyPayment_Call {
+func (_c *MockPaymentService_StartMyPayment_Call) Run(run func(ctx context.Context, claims *jwtadapter.AccessClaims, orderRef string, provider payment.ProviderEnum, purpose order.PaymentPurposeEnum)) *MockPaymentService_StartMyPayment_Call {
 	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 *jwtadapter.AccessClaims
+		var arg0 context.Context
 		if args[0] != nil {
-			arg0 = args[0].(*jwtadapter.AccessClaims)
+			arg0 = args[0].(context.Context)
 		}
-		var arg1 string
+		var arg1 *jwtadapter.AccessClaims
 		if args[1] != nil {
-			arg1 = args[1].(string)
+			arg1 = args[1].(*jwtadapter.AccessClaims)
 		}
-		var arg2 payment.ProviderEnum
+		var arg2 string
 		if args[2] != nil {
-			arg2 = args[2].(payment.ProviderEnum)
+			arg2 = args[2].(string)
 		}
-		var arg3 order.PaymentPurposeEnum
+		var arg3 payment.ProviderEnum
 		if args[3] != nil {
-			arg3 = args[3].(order.PaymentPurposeEnum)
+			arg3 = args[3].(payment.ProviderEnum)
+		}
+		var arg4 order.PaymentPurposeEnum
+		if args[4] != nil {
+			arg4 = args[4].(order.PaymentPurposeEnum)
 		}
 		run(
 			arg0,
 			arg1,
 			arg2,
 			arg3,
+			arg4,
 		)
 	})
 	return _c
@@ -535,7 +573,7 @@ func (_c *MockPaymentService_StartMyPayment_Call) Return(payment1 *payment.Payme
 	return _c
 }
 
-func (_c *MockPaymentService_StartMyPayment_Call) RunAndReturn(run func(claims *jwtadapter.AccessClaims, orderRef string, provider payment.ProviderEnum, purpose order.PaymentPurposeEnum) (*payment.Payment, error)) *MockPaymentService_StartMyPayment_Call {
+func (_c *MockPaymentService_StartMyPayment_Call) RunAndReturn(run func(ctx context.Context, claims *jwtadapter.AccessClaims, orderRef string, provider payment.ProviderEnum, purpose order.PaymentPurposeEnum) (*payment.Payment, error)) *MockPaymentService_StartMyPayment_Call {
 	_c.Call.Return(run)
 	return _c
 }

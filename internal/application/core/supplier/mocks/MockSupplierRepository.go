@@ -5,6 +5,8 @@
 package supplier_mock
 
 import (
+	"context"
+
 	"github.com/omareloui/odinls/internal/application/core/supplier"
 	mock "github.com/stretchr/testify/mock"
 )
@@ -46,8 +48,8 @@ func (_m *MockSupplierRepository) EXPECT() *MockSupplierRepository_Expecter {
 }
 
 // CreateSupplier provides a mock function for the type MockSupplierRepository
-func (_mock *MockSupplierRepository) CreateSupplier(supplier1 *supplier.Supplier) (*supplier.Supplier, error) {
-	ret := _mock.Called(supplier1)
+func (_mock *MockSupplierRepository) CreateSupplier(ctx context.Context, supplier1 *supplier.Supplier) (*supplier.Supplier, error) {
+	ret := _mock.Called(ctx, supplier1)
 
 	if len(ret) == 0 {
 		panic("no return value specified for CreateSupplier")
@@ -55,18 +57,18 @@ func (_mock *MockSupplierRepository) CreateSupplier(supplier1 *supplier.Supplier
 
 	var r0 *supplier.Supplier
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(*supplier.Supplier) (*supplier.Supplier, error)); ok {
-		return returnFunc(supplier1)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *supplier.Supplier) (*supplier.Supplier, error)); ok {
+		return returnFunc(ctx, supplier1)
 	}
-	if returnFunc, ok := ret.Get(0).(func(*supplier.Supplier) *supplier.Supplier); ok {
-		r0 = returnFunc(supplier1)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *supplier.Supplier) *supplier.Supplier); ok {
+		r0 = returnFunc(ctx, supplier1)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).(*supplier.Supplier)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(*supplier.Supplier) error); ok {
-		r1 = returnFunc(supplier1)
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *supplier.Supplier) error); ok {
+		r1 = returnFunc(ctx, supplier1)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -79,196 +81,17 @@ type MockSupplierRepository_CreateSupplier_Call struct {
 }
 
 // CreateSupplier is a helper method to define mock.On call
+//   - ctx context.Context
 //   - supplier1 *supplier.Supplier
-func (_e *MockSupplierRepository_Expecter) CreateSupplier(supplier1 any) *MockSupplierRepository_CreateSupplier_Call {
-	return &MockSupplierRepository_CreateSupplier_Call{Call: _e.mock.On("CreateSupplier", supplier1)}
+func (_e *MockSupplierRepository_Expecter) CreateSupplier(ctx any, supplier1 any) *MockSupplierRepository_CreateSupplier_Call {
+	return &MockSupplierRepository_CreateSupplier_Call{Call: _e.mock.On("CreateSupplier", ctx, supplier1)}
 }
 
-func (_c *MockSupplierRepository_CreateSupplier_Call) Run(run func(supplier1 *supplier.Supplier)) *MockSupplierRepository_CreateSupplier_Call {
+func (_c *MockSupplierRepository_CreateSupplier_Call) Run(run func(ctx context.Context, supplier1 *supplier.Supplier)) *MockSupplierRepository_CreateSupplier_Call {
 	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 *supplier.Supplier
+		var arg0 context.Context
 		if args[0] != nil {
-			arg0 = args[0].(*supplier.Supplier)
-		}
-		run(
-			arg0,
-		)
-	})
-	return _c
-}
-
-func (_c *MockSupplierRepository_CreateSupplier_Call) Return(supplier11 *supplier.Supplier, err error) *MockSupplierRepository_CreateSupplier_Call {
-	_c.Call.Return(supplier11, err)
-	return _c
-}
-
-func (_c *MockSupplierRepository_CreateSupplier_Call) RunAndReturn(run func(supplier1 *supplier.Supplier) (*supplier.Supplier, error)) *MockSupplierRepository_CreateSupplier_Call {
-	_c.Call.Return(run)
-	return _c
-}
-
-// GetSupplierByID provides a mock function for the type MockSupplierRepository
-func (_mock *MockSupplierRepository) GetSupplierByID(id string) (*supplier.Supplier, error) {
-	ret := _mock.Called(id)
-
-	if len(ret) == 0 {
-		panic("no return value specified for GetSupplierByID")
-	}
-
-	var r0 *supplier.Supplier
-	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(string) (*supplier.Supplier, error)); ok {
-		return returnFunc(id)
-	}
-	if returnFunc, ok := ret.Get(0).(func(string) *supplier.Supplier); ok {
-		r0 = returnFunc(id)
-	} else {
-		if ret.Get(0) != nil {
-			r0 = ret.Get(0).(*supplier.Supplier)
-		}
-	}
-	if returnFunc, ok := ret.Get(1).(func(string) error); ok {
-		r1 = returnFunc(id)
-	} else {
-		r1 = ret.Error(1)
-	}
-	return r0, r1
-}
-
-// MockSupplierRepository_GetSupplierByID_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GetSupplierByID'
-type MockSupplierRepository_GetSupplierByID_Call struct {
-	*mock.Call
-}
-
-// GetSupplierByID is a helper method to define mock.On call
-//   - id string
-func (_e *MockSupplierRepository_Expecter) GetSupplierByID(id any) *MockSupplierRepository_GetSupplierByID_Call {
-	return &MockSupplierRepository_GetSupplierByID_Call{Call: _e.mock.On("GetSupplierByID", id)}
-}
-
-func (_c *MockSupplierRepository_GetSupplierByID_Call) Run(run func(id string)) *MockSupplierRepository_GetSupplierByID_Call {
-	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 string
-		if args[0] != nil {
-			arg0 = args[0].(string)
-		}
-		run(
-			arg0,
-		)
-	})
-	return _c
-}
-
-func (_c *MockSupplierRepository_GetSupplierByID_Call) Return(supplier1 *supplier.Supplier, err error) *MockSupplierRepository_GetSupplierByID_Call {
-	_c.Call.Return(supplier1, err)
-	return _c
-}
-
-func (_c *MockSupplierRepository_GetSupplierByID_Call) RunAndReturn(run func(id string) (*supplier.Supplier, error)) *MockSupplierRepository_GetSupplierByID_Call {
-	_c.Call.Return(run)
-	return _c
-}
-
-// GetSuppliers provides a mock function for the type MockSupplierRepository
-func (_mock *MockSupplierRepository) GetSuppliers() ([]supplier.Supplier, error) {
-	ret := _mock.Called()
-
-	if len(ret) == 0 {
-		panic("no return value specified for GetSuppliers")
-	}
-
-	var r0 []supplier.Supplier
-	var r1 error
-	if returnFunc, ok := ret.Get(0).(func() ([]supplier.Supplier, error)); ok {
-		return returnFunc()
-	}
-	if returnFunc, ok := ret.Get(0).(func() []supplier.Supplier); ok {
-		r0 = returnFunc()
-	} else {
-		if ret.Get(0) != nil {
-			r0 = ret.Get(0).([]supplier.Supplier)
-		}
-	}
-	if returnFunc, ok := ret.Get(1).(func() error); ok {
-		r1 = returnFunc()
-	} else {
-		r1 = ret.Error(1)
-	}
-	return r0, r1
-}
-
-// MockSupplierRepository_GetSuppliers_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GetSuppliers'
-type MockSupplierRepository_GetSuppliers_Call struct {
-	*mock.Call
-}
-
-// GetSuppliers is a helper method to define mock.On call
-func (_e *MockSupplierRepository_Expecter) GetSuppliers() *MockSupplierRepository_GetSuppliers_Call {
-	return &MockSupplierRepository_GetSuppliers_Call{Call: _e.mock.On("GetSuppliers")}
-}
-
-func (_c *MockSupplierRepository_GetSuppliers_Call) Run(run func()) *MockSupplierRepository_GetSuppliers_Call {
-	_c.Call.Run(func(args mock.Arguments) {
-		run()
-	})
-	return _c
-}
-
-func (_c *MockSupplierRepository_GetSuppliers_Call) Return(suppliers []supplier.Supplier, err error) *MockSupplierRepository_GetSuppliers_Call {
-	_c.Call.Return(suppliers, err)
-	return _c
-}
-
-func (_c *MockSupplierRepository_GetSuppliers_Call) RunAndReturn(run func() ([]supplier.Supplier, error)) *MockSupplierRepository_GetSuppliers_Call {
-	_c.Call.Return(run)
-	return _c
-}
-
-// UpdateSupplierByID provides a mock function for the type MockSupplierRepository
-func (_mock *MockSupplierRepository) UpdateSupplierByID(id string, supplier1 *supplier.Supplier) (*supplier.Supplier, error) {
-	ret := _mock.Called(id, supplier1)
-
-	if len(ret) == 0 {
-		panic("no return value specified for UpdateSupplierByID")
-	}
-
-	var r0 *supplier.Supplier
-	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(string, *supplier.Supplier) (*supplier.Supplier, error)); ok {
-		return returnFunc(id, supplier1)
-	}
-	if returnFunc, ok := ret.Get(0).(func(string, *supplier.Supplier) *supplier.Supplier); ok {
-		r0 = returnFunc(id, supplier1)
-	} else {
-		if ret.Get(0) != nil {
-			r0 = ret.Get(0).(*supplier.Supplier)
-		}
-	}
-	if returnFunc, ok := ret.Get(1).(func(string, *supplier.Supplier) error); ok {
-		r1 = returnFunc(id, supplier1)
-	} else {
-		r1 = ret.Error(1)
-	}
-	return r0, r1
-}
-
-// MockSupplierRepository_UpdateSupplierByID_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'UpdateSupplierByID'
-type MockSupplierRepository_UpdateSupplierByID_Call struct {
-	*mock.Call
-}
-
-// UpdateSupplierByID is a helper method to define mock.On call
-//   - id string
-//   - supplier1 *supplier.Supplier
-func (_e *MockSupplierRepository_Expecter) UpdateSupplierByID(id any, supplier1 any) *MockSupplierRepository_UpdateSupplierByID_Call {
-	return &MockSupplierRepository_UpdateSupplierByID_Call{Call: _e.mock.On("UpdateSupplierByID", id, supplier1)}
-}
-
-func (_c *MockSupplierRepository_UpdateSupplierByID_Call) Run(run func(id string, supplier1 *supplier.Supplier)) *MockSupplierRepository_UpdateSupplierByID_Call {
-	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 string
-		if args[0] != nil {
-			arg0 = args[0].(string)
+			arg0 = args[0].(context.Context)
 		}
 		var arg1 *supplier.Supplier
 		if args[1] != nil {
@@ -282,12 +105,216 @@ func (_c *MockSupplierRepository_UpdateSupplierByID_Call) Run(run func(id string
 	return _c
 }
 
+func (_c *MockSupplierRepository_CreateSupplier_Call) Return(supplier11 *supplier.Supplier, err error) *MockSupplierRepository_CreateSupplier_Call {
+	_c.Call.Return(supplier11, err)
+	return _c
+}
+
+func (_c *MockSupplierRepository_CreateSupplier_Call) RunAndReturn(run func(ctx context.Context, supplier1 *supplier.Supplier) (*supplier.Supplier, error)) *MockSupplierRepository_CreateSupplier_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// GetSupplierByID provides a mock function for the type MockSupplierRepository
+func (_mock *MockSupplierRepository) GetSupplierByID(ctx context.Context, id string) (*supplier.Supplier, error) {
+	ret := _mock.Called(ctx, id)
+
+	if len(ret) == 0 {
+		panic("no return value specified for GetSupplierByID")
+	}
+
+	var r0 *supplier.Supplier
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string) (*supplier.Supplier, error)); ok {
+		return returnFunc(ctx, id)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string) *supplier.Supplier); ok {
+		r0 = returnFunc(ctx, id)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*supplier.Supplier)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, string) error); ok {
+		r1 = returnFunc(ctx, id)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockSupplierRepository_GetSupplierByID_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GetSupplierByID'
+type MockSupplierRepository_GetSupplierByID_Call struct {
+	*mock.Call
+}
+
+// GetSupplierByID is a helper method to define mock.On call
+//   - ctx context.Context
+//   - id string
+func (_e *MockSupplierRepository_Expecter) GetSupplierByID(ctx any, id any) *MockSupplierRepository_GetSupplierByID_Call {
+	return &MockSupplierRepository_GetSupplierByID_Call{Call: _e.mock.On("GetSupplierByID", ctx, id)}
+}
+
+func (_c *MockSupplierRepository_GetSupplierByID_Call) Run(run func(ctx context.Context, id string)) *MockSupplierRepository_GetSupplierByID_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 string
+		if args[1] != nil {
+			arg1 = args[1].(string)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockSupplierRepository_GetSupplierByID_Call) Return(supplier1 *supplier.Supplier, err error) *MockSupplierRepository_GetSupplierByID_Call {
+	_c.Call.Return(supplier1, err)
+	return _c
+}
+
+func (_c *MockSupplierRepository_GetSupplierByID_Call) RunAndReturn(run func(ctx context.Context, id string) (*supplier.Supplier, error)) *MockSupplierRepository_GetSupplierByID_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// GetSuppliers provides a mock function for the type MockSupplierRepository
+func (_mock *MockSupplierRepository) GetSuppliers(ctx context.Context) ([]supplier.Supplier, error) {
+	ret := _mock.Called(ctx)
+
+	if len(ret) == 0 {
+		panic("no return value specified for GetSuppliers")
+	}
+
+	var r0 []supplier.Supplier
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context) ([]supplier.Supplier, error)); ok {
+		return returnFunc(ctx)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context) []supplier.Supplier); ok {
+		r0 = returnFunc(ctx)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).([]supplier.Supplier)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context) error); ok {
+		r1 = returnFunc(ctx)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockSupplierRepository_GetSuppliers_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GetSuppliers'
+type MockSupplierRepository_GetSuppliers_Call struct {
+	*mock.Call
+}
+
+// GetSuppliers is a helper method to define mock.On call
+//   - ctx context.Context
+func (_e *MockSupplierRepository_Expecter) GetSuppliers(ctx any) *MockSupplierRepository_GetSuppliers_Call {
+	return &MockSupplierRepository_GetSuppliers_Call{Call: _e.mock.On("GetSuppliers", ctx)}
+}
+
+func (_c *MockSupplierRepository_GetSuppliers_Call) Run(run func(ctx context.Context)) *MockSupplierRepository_GetSuppliers_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		run(
+			arg0,
+		)
+	})
+	return _c
+}
+
+func (_c *MockSupplierRepository_GetSuppliers_Call) Return(suppliers []supplier.Supplier, err error) *MockSupplierRepository_GetSuppliers_Call {
+	_c.Call.Return(suppliers, err)
+	return _c
+}
+
+func (_c *MockSupplierRepository_GetSuppliers_Call) RunAndReturn(run func(ctx context.Context) ([]supplier.Supplier, error)) *MockSupplierRepository_GetSuppliers_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// UpdateSupplierByID provides a mock function for the type MockSupplierRepository
+func (_mock *MockSupplierRepository) UpdateSupplierByID(ctx context.Context, id string, supplier1 *supplier.Supplier) (*supplier.Supplier, error) {
+	ret := _mock.Called(ctx, id, supplier1)
+
+	if len(ret) == 0 {
+		panic("no return value specified for UpdateSupplierByID")
+	}
+
+	var r0 *supplier.Supplier
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, *supplier.Supplier) (*supplier.Supplier, error)); ok {
+		return returnFunc(ctx, id, supplier1)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, *supplier.Supplier) *supplier.Supplier); ok {
+		r0 = returnFunc(ctx, id, supplier1)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*supplier.Supplier)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, string, *supplier.Supplier) error); ok {
+		r1 = returnFunc(ctx, id, supplier1)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockSupplierRepository_UpdateSupplierByID_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'UpdateSupplierByID'
+type MockSupplierRepository_UpdateSupplierByID_Call struct {
+	*mock.Call
+}
+
+// UpdateSupplierByID is a helper method to define mock.On call
+//   - ctx context.Context
+//   - id string
+//   - supplier1 *supplier.Supplier
+func (_e *MockSupplierRepository_Expecter) UpdateSupplierByID(ctx any, id any, supplier1 any) *MockSupplierRepository_UpdateSupplierByID_Call {
+	return &MockSupplierRepository_UpdateSupplierByID_Call{Call: _e.mock.On("UpdateSupplierByID", ctx, id, supplier1)}
+}
+
+func (_c *MockSupplierRepository_UpdateSupplierByID_Call) Run(run func(ctx context.Context, id string, supplier1 *supplier.Supplier)) *MockSupplierRepository_UpdateSupplierByID_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 string
+		if args[1] != nil {
+			arg1 = args[1].(string)
+		}
+		var arg2 *supplier.Supplier
+		if args[2] != nil {
+			arg2 = args[2].(*supplier.Supplier)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
 func (_c *MockSupplierRepository_UpdateSupplierByID_Call) Return(supplier11 *supplier.Supplier, err error) *MockSupplierRepository_UpdateSupplierByID_Call {
 	_c.Call.Return(supplier11, err)
 	return _c
 }
 
-func (_c *MockSupplierRepository_UpdateSupplierByID_Call) RunAndReturn(run func(id string, supplier1 *supplier.Supplier) (*supplier.Supplier, error)) *MockSupplierRepository_UpdateSupplierByID_Call {
+func (_c *MockSupplierRepository_UpdateSupplierByID_Call) RunAndReturn(run func(ctx context.Context, id string, supplier1 *supplier.Supplier) (*supplier.Supplier, error)) *MockSupplierRepository_UpdateSupplierByID_Call {
 	_c.Call.Return(run)
 	return _c
 }

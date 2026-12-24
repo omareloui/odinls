@@ -1,6 +1,8 @@
 package client
 
 import (
+	"context"
+
 	jwtadapter "github.com/omareloui/odinls/internal/adapters/jwt"
 	"github.com/omareloui/odinls/internal/errs"
 	"github.com/omareloui/odinls/internal/interfaces"
@@ -20,31 +22,31 @@ func NewClientService(clientRepository ClientRepository, validator interfaces.Va
 	}
 }
 
-func (s *clientService) GetClients(claims *jwtadapter.AccessClaims) ([]Client, error) {
+func (s *clientService) GetClients(ctx context.Context, claims *jwtadapter.AccessClaims) ([]Client, error) {
 	if claims == nil || !claims.IsStaff() {
 		return nil, errs.ErrForbidden
 	}
 
-	return s.repo.GetClients()
+	return s.repo.GetClients(ctx)
 }
 
-func (s *clientService) GetClientByID(claims *jwtadapter.AccessClaims, id string) (*Client, error) {
+func (s *clientService) GetClientByID(ctx context.Context, claims *jwtadapter.AccessClaims, id string) (*Client, error) {
 	if claims == nil || !claims.IsStaff() {
 		return nil, errs.ErrForbidden
 	}
 
-	return s.repo.GetClientByID(id)
+	return s.repo.GetClientByID(ctx, id)
 }
 
-func (s *clientService) GetClientByUserID(claims *jwtadapter.AccessClaims, userID string) (*Client, error) {
+func (s *clientService) GetClientByUserID(ctx context.Context, claims *jwtadapter.AccessClaims, userID string) (*Client, error) {
 	if claims == nil || userID == "" || (claims.ID != userID && !claims.IsStaff()) {
 		return nil, errs.ErrForbidden
 	}
 
-	return s.repo.GetClientByUserID(userID)
+	return s.repo.GetClientByUserID(ctx, userID)
 }
 
-func (s *clientService) CreateClient(claims *jwtadapter.AccessClaims, client *Client) (*Client, error) {
+func (s *clientService) CreateClient(ctx context.Context, claims *jwtadapter.AccessClaims, client *Client) (*Client, error) {
 	if !canWrite(claims) {
 		return nil, errs.ErrForbidden
 	}
@@ -58,10 +60,10 @@ func (s *clientService) CreateClient(claims *jwtadapter.AccessClaims, client *Cl
 		return nil, err
 	}
 
-	return s.repo.CreateClient(client)
+	return s.repo.CreateClient(ctx, client)
 }
 
-func (s *clientService) UpdateClientByID(claims *jwtadapter.AccessClaims, id string, client *Client) (*Client, error) {
+func (s *clientService) UpdateClientByID(ctx context.Context, claims *jwtadapter.AccessClaims, id string, client *Client) (*Client, error) {
 	if !canWrite(claims) {
 		return nil, errs.ErrForbidden
 	}
@@ -75,7 +77,7 @@ func (s *clientService) UpdateClientByID(claims *jwtadapter.AccessClaims, id str
 		return nil, err
 	}
 
-	return s.repo.UpdateClientByID(id, client)
+	return s.repo.UpdateClientByID(ctx, id, client)
 }
 
 // canWrite reports whether the claims can create or update clients: admins

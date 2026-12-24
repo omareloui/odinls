@@ -1,6 +1,7 @@
 package settings
 
 import (
+	"context"
 	"errors"
 	"strings"
 	"sync"
@@ -30,7 +31,7 @@ func NewSettingsService(repo SettingsRepository, validator interfaces.Validator,
 	return &settingsService{repo: repo, validator: validator, sanitizer: sanitizer, now: time.Now}
 }
 
-func (s *settingsService) GetStoreSettings(_ *jwtadapter.AccessClaims) (*StoreSettings, error) {
+func (s *settingsService) GetStoreSettings(ctx context.Context, _ *jwtadapter.AccessClaims) (*StoreSettings, error) {
 	s.mu.RLock()
 	if s.cached != nil && s.now().Sub(s.cachedAt) < cacheTTL {
 		out := *s.cached
@@ -39,7 +40,7 @@ func (s *settingsService) GetStoreSettings(_ *jwtadapter.AccessClaims) (*StoreSe
 	}
 	s.mu.RUnlock()
 
-	st, err := s.repo.GetStoreSettings()
+	st, err := s.repo.GetStoreSettings(ctx)
 	if errors.Is(err, errs.ErrDocumentNotFound) {
 		st, err = &StoreSettings{ID: StoreDocID}, nil
 	}
@@ -52,7 +53,7 @@ func (s *settingsService) GetStoreSettings(_ *jwtadapter.AccessClaims) (*StoreSe
 	return &out, nil
 }
 
-func (s *settingsService) UpdateStoreSettings(claims *jwtadapter.AccessClaims, st *StoreSettings) (*StoreSettings, error) {
+func (s *settingsService) UpdateStoreSettings(ctx context.Context, claims *jwtadapter.AccessClaims, st *StoreSettings) (*StoreSettings, error) {
 	if claims == nil || !claims.Role.IsAdmin() {
 		return nil, errs.ErrForbidden
 	}
@@ -69,7 +70,7 @@ func (s *settingsService) UpdateStoreSettings(claims *jwtadapter.AccessClaims, s
 	st.ID = StoreDocID
 	st.UpdatedAt = s.now()
 
-	saved, err := s.repo.UpsertStoreSettings(st)
+	saved, err := s.repo.UpsertStoreSettings(ctx, st)
 	if err != nil {
 		return nil, err
 	}

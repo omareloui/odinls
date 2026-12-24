@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"context"
 	"errors"
 	"net/http"
 
@@ -21,7 +22,7 @@ import (
 
 func (h *handler) GetAccount(w http.ResponseWriter, r *http.Request) (templ.Component, error) {
 	claims := getClaims(r.Context())
-	usr, err := h.app.UserService.GetUser(actorFromClaims(claims), claims.ID)
+	usr, err := h.app.UserService.GetUser(r.Context(), actorFromClaims(claims), claims.ID)
 	if err != nil {
 		return responder.Error(err)
 	}
@@ -40,14 +41,14 @@ func (h *handler) EditAccount(w http.ResponseWriter, r *http.Request) (templ.Com
 		return responder.BadRequest()
 	}
 
-	updated, err := h.app.UserService.UpdateProfile(actorFromClaims(claims), claims.ID, p)
+	updated, err := h.app.UserService.UpdateProfile(ctx, actorFromClaims(claims), claims.ID, p)
 	if err != nil {
 		fd := new(views.ProfileFormData)
 		h.fm.MapToForm(p, err, fd)
 		return responder.Error(err, responder.WithComponentIfValidationErr(views.ProfileForm(fd, false)))
 	}
 
-	if _, err := h.app.ClientService.SyncClientName(updated); err != nil {
+	if _, err := h.app.ClientService.SyncClientName(ctx, updated); err != nil {
 		logger.FromCtx(ctx).Error("syncing the client name", zap.String("user_id", updated.ID), zap.Error(err))
 	}
 	// The name is in the access token.
@@ -62,7 +63,7 @@ func (h *handler) EditAccount(w http.ResponseWriter, r *http.Request) (templ.Com
 
 func (h *handler) GetAccountPassword(w http.ResponseWriter, r *http.Request) (templ.Component, error) {
 	claims := getClaims(r.Context())
-	usr, err := h.app.UserService.GetUser(actorFromClaims(claims), claims.ID)
+	usr, err := h.app.UserService.GetUser(r.Context(), actorFromClaims(claims), claims.ID)
 	if err != nil {
 		return responder.Error(err)
 	}
@@ -73,7 +74,7 @@ func (h *handler) EditAccountPassword(w http.ResponseWriter, r *http.Request) (t
 	claims := getClaims(r.Context())
 	actor := actorFromClaims(claims)
 
-	usr, err := h.app.UserService.GetUser(actor, claims.ID)
+	usr, err := h.app.UserService.GetUser(r.Context(), actor, claims.ID)
 	if err != nil {
 		return responder.Error(err)
 	}
@@ -84,7 +85,7 @@ func (h *handler) EditAccountPassword(w http.ResponseWriter, r *http.Request) (t
 		return responder.BadRequest()
 	}
 
-	if _, err := h.app.UserService.ChangePassword(actor, claims.ID, c); err != nil {
+	if _, err := h.app.UserService.ChangePassword(r.Context(), actor, claims.ID, c); err != nil {
 		fd := new(views.PasswordFormData)
 		h.fm.MapToForm(c, err, fd)
 		// Never echo passwords back.
@@ -101,7 +102,7 @@ func (h *handler) EditAccountPassword(w http.ResponseWriter, r *http.Request) (t
 
 func (h *handler) GetAccountAddresses(w http.ResponseWriter, r *http.Request) (templ.Component, error) {
 	claims := getClaims(r.Context())
-	cli, err := h.ownClient(claims)
+	cli, err := h.ownClient(r.Context(), claims)
 	if err != nil {
 		return responder.Error(err)
 	}
@@ -111,7 +112,7 @@ func (h *handler) GetAccountAddresses(w http.ResponseWriter, r *http.Request) (t
 
 func (h *handler) CreateAccountAddress(w http.ResponseWriter, r *http.Request) (templ.Component, error) {
 	claims := getClaims(r.Context())
-	cli, err := h.ownClient(claims)
+	cli, err := h.ownClient(r.Context(), claims)
 	if err != nil {
 		return responder.Error(err)
 	}
@@ -121,7 +122,7 @@ func (h *handler) CreateAccountAddress(w http.ResponseWriter, r *http.Request) (
 		return responder.BadRequest()
 	}
 
-	updated, err := h.app.ClientService.AddAddress(claims, cli.ID, addr)
+	updated, err := h.app.ClientService.AddAddress(r.Context(), claims, cli.ID, addr)
 	if err != nil {
 		form := views.AddressForm{Data: new(views.AddressFormData), Open: true}
 		h.fm.MapToForm(addr, err, form.Data)
@@ -137,7 +138,7 @@ func (h *handler) CreateAccountAddress(w http.ResponseWriter, r *http.Request) (
 
 func (h *handler) GetEditAccountAddress(w http.ResponseWriter, r *http.Request) (templ.Component, error) {
 	claims := getClaims(r.Context())
-	cli, err := h.ownClient(claims)
+	cli, err := h.ownClient(r.Context(), claims)
 	if err != nil {
 		return responder.Error(err)
 	}
@@ -155,7 +156,7 @@ func (h *handler) GetEditAccountAddress(w http.ResponseWriter, r *http.Request) 
 
 func (h *handler) EditAccountAddress(w http.ResponseWriter, r *http.Request) (templ.Component, error) {
 	claims := getClaims(r.Context())
-	cli, err := h.ownClient(claims)
+	cli, err := h.ownClient(r.Context(), claims)
 	if err != nil {
 		return responder.Error(err)
 	}
@@ -166,7 +167,7 @@ func (h *handler) EditAccountAddress(w http.ResponseWriter, r *http.Request) (te
 		return responder.BadRequest()
 	}
 
-	updated, err := h.app.ClientService.UpdateAddress(claims, cli.ID, id, addr)
+	updated, err := h.app.ClientService.UpdateAddress(r.Context(), claims, cli.ID, id, addr)
 	if err != nil {
 		fd := new(views.AddressFormData)
 		h.fm.MapToForm(addr, err, fd)
@@ -178,12 +179,12 @@ func (h *handler) EditAccountAddress(w http.ResponseWriter, r *http.Request) (te
 
 func (h *handler) DeleteAccountAddress(w http.ResponseWriter, r *http.Request) (templ.Component, error) {
 	claims := getClaims(r.Context())
-	cli, err := h.ownClient(claims)
+	cli, err := h.ownClient(r.Context(), claims)
 	if err != nil {
 		return responder.Error(err)
 	}
 
-	updated, err := h.app.ClientService.DeleteAddress(claims, cli.ID, r.PathValue("id"))
+	updated, err := h.app.ClientService.DeleteAddress(r.Context(), claims, cli.ID, r.PathValue("id"))
 	if err != nil {
 		return responder.Error(err)
 	}
@@ -192,12 +193,12 @@ func (h *handler) DeleteAccountAddress(w http.ResponseWriter, r *http.Request) (
 
 func (h *handler) SetDefaultAccountAddress(w http.ResponseWriter, r *http.Request) (templ.Component, error) {
 	claims := getClaims(r.Context())
-	cli, err := h.ownClient(claims)
+	cli, err := h.ownClient(r.Context(), claims)
 	if err != nil {
 		return responder.Error(err)
 	}
 
-	updated, err := h.app.ClientService.SetDefaultAddress(claims, cli.ID, r.PathValue("id"))
+	updated, err := h.app.ClientService.SetDefaultAddress(r.Context(), claims, cli.ID, r.PathValue("id"))
 	if err != nil {
 		return responder.Error(err)
 	}
@@ -206,12 +207,12 @@ func (h *handler) SetDefaultAccountAddress(w http.ResponseWriter, r *http.Reques
 
 // ownClient returns the signed-in user's client, creating it if needed (e.g.
 // for accounts made before clients were linked on sign-up).
-func (h *handler) ownClient(claims *jwtadapter.AccessClaims) (*client.Client, error) {
-	usr, err := h.app.UserService.GetUser(actorFromClaims(claims), claims.ID)
+func (h *handler) ownClient(ctx context.Context, claims *jwtadapter.AccessClaims) (*client.Client, error) {
+	usr, err := h.app.UserService.GetUser(ctx, actorFromClaims(claims), claims.ID)
 	if err != nil {
 		return nil, err
 	}
-	return h.app.ClientService.EnsureClientForUser(usr)
+	return h.app.ClientService.EnsureClientForUser(ctx, usr)
 }
 
 // addressBook answers an address change with the whole address book (the

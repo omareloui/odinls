@@ -5,6 +5,8 @@
 package payment_mock
 
 import (
+	"context"
+
 	"github.com/omareloui/odinls/internal/application/core/payment"
 	mock "github.com/stretchr/testify/mock"
 )
@@ -46,8 +48,8 @@ func (_m *MockPaymentRepository) EXPECT() *MockPaymentRepository_Expecter {
 }
 
 // CreatePayment provides a mock function for the type MockPaymentRepository
-func (_mock *MockPaymentRepository) CreatePayment(p *payment.Payment) (*payment.Payment, error) {
-	ret := _mock.Called(p)
+func (_mock *MockPaymentRepository) CreatePayment(ctx context.Context, p *payment.Payment) (*payment.Payment, error) {
+	ret := _mock.Called(ctx, p)
 
 	if len(ret) == 0 {
 		panic("no return value specified for CreatePayment")
@@ -55,18 +57,18 @@ func (_mock *MockPaymentRepository) CreatePayment(p *payment.Payment) (*payment.
 
 	var r0 *payment.Payment
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(*payment.Payment) (*payment.Payment, error)); ok {
-		return returnFunc(p)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *payment.Payment) (*payment.Payment, error)); ok {
+		return returnFunc(ctx, p)
 	}
-	if returnFunc, ok := ret.Get(0).(func(*payment.Payment) *payment.Payment); ok {
-		r0 = returnFunc(p)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *payment.Payment) *payment.Payment); ok {
+		r0 = returnFunc(ctx, p)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).(*payment.Payment)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(*payment.Payment) error); ok {
-		r1 = returnFunc(p)
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *payment.Payment) error); ok {
+		r1 = returnFunc(ctx, p)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -79,19 +81,25 @@ type MockPaymentRepository_CreatePayment_Call struct {
 }
 
 // CreatePayment is a helper method to define mock.On call
+//   - ctx context.Context
 //   - p *payment.Payment
-func (_e *MockPaymentRepository_Expecter) CreatePayment(p any) *MockPaymentRepository_CreatePayment_Call {
-	return &MockPaymentRepository_CreatePayment_Call{Call: _e.mock.On("CreatePayment", p)}
+func (_e *MockPaymentRepository_Expecter) CreatePayment(ctx any, p any) *MockPaymentRepository_CreatePayment_Call {
+	return &MockPaymentRepository_CreatePayment_Call{Call: _e.mock.On("CreatePayment", ctx, p)}
 }
 
-func (_c *MockPaymentRepository_CreatePayment_Call) Run(run func(p *payment.Payment)) *MockPaymentRepository_CreatePayment_Call {
+func (_c *MockPaymentRepository_CreatePayment_Call) Run(run func(ctx context.Context, p *payment.Payment)) *MockPaymentRepository_CreatePayment_Call {
 	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 *payment.Payment
+		var arg0 context.Context
 		if args[0] != nil {
-			arg0 = args[0].(*payment.Payment)
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 *payment.Payment
+		if args[1] != nil {
+			arg1 = args[1].(*payment.Payment)
 		}
 		run(
 			arg0,
+			arg1,
 		)
 	})
 	return _c
@@ -102,14 +110,14 @@ func (_c *MockPaymentRepository_CreatePayment_Call) Return(payment1 *payment.Pay
 	return _c
 }
 
-func (_c *MockPaymentRepository_CreatePayment_Call) RunAndReturn(run func(p *payment.Payment) (*payment.Payment, error)) *MockPaymentRepository_CreatePayment_Call {
+func (_c *MockPaymentRepository_CreatePayment_Call) RunAndReturn(run func(ctx context.Context, p *payment.Payment) (*payment.Payment, error)) *MockPaymentRepository_CreatePayment_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // GetPaymentByID provides a mock function for the type MockPaymentRepository
-func (_mock *MockPaymentRepository) GetPaymentByID(id string) (*payment.Payment, error) {
-	ret := _mock.Called(id)
+func (_mock *MockPaymentRepository) GetPaymentByID(ctx context.Context, id string) (*payment.Payment, error) {
+	ret := _mock.Called(ctx, id)
 
 	if len(ret) == 0 {
 		panic("no return value specified for GetPaymentByID")
@@ -117,18 +125,18 @@ func (_mock *MockPaymentRepository) GetPaymentByID(id string) (*payment.Payment,
 
 	var r0 *payment.Payment
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(string) (*payment.Payment, error)); ok {
-		return returnFunc(id)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string) (*payment.Payment, error)); ok {
+		return returnFunc(ctx, id)
 	}
-	if returnFunc, ok := ret.Get(0).(func(string) *payment.Payment); ok {
-		r0 = returnFunc(id)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string) *payment.Payment); ok {
+		r0 = returnFunc(ctx, id)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).(*payment.Payment)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(string) error); ok {
-		r1 = returnFunc(id)
+	if returnFunc, ok := ret.Get(1).(func(context.Context, string) error); ok {
+		r1 = returnFunc(ctx, id)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -141,19 +149,25 @@ type MockPaymentRepository_GetPaymentByID_Call struct {
 }
 
 // GetPaymentByID is a helper method to define mock.On call
+//   - ctx context.Context
 //   - id string
-func (_e *MockPaymentRepository_Expecter) GetPaymentByID(id any) *MockPaymentRepository_GetPaymentByID_Call {
-	return &MockPaymentRepository_GetPaymentByID_Call{Call: _e.mock.On("GetPaymentByID", id)}
+func (_e *MockPaymentRepository_Expecter) GetPaymentByID(ctx any, id any) *MockPaymentRepository_GetPaymentByID_Call {
+	return &MockPaymentRepository_GetPaymentByID_Call{Call: _e.mock.On("GetPaymentByID", ctx, id)}
 }
 
-func (_c *MockPaymentRepository_GetPaymentByID_Call) Run(run func(id string)) *MockPaymentRepository_GetPaymentByID_Call {
+func (_c *MockPaymentRepository_GetPaymentByID_Call) Run(run func(ctx context.Context, id string)) *MockPaymentRepository_GetPaymentByID_Call {
 	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 string
+		var arg0 context.Context
 		if args[0] != nil {
-			arg0 = args[0].(string)
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 string
+		if args[1] != nil {
+			arg1 = args[1].(string)
 		}
 		run(
 			arg0,
+			arg1,
 		)
 	})
 	return _c
@@ -164,14 +178,14 @@ func (_c *MockPaymentRepository_GetPaymentByID_Call) Return(payment1 *payment.Pa
 	return _c
 }
 
-func (_c *MockPaymentRepository_GetPaymentByID_Call) RunAndReturn(run func(id string) (*payment.Payment, error)) *MockPaymentRepository_GetPaymentByID_Call {
+func (_c *MockPaymentRepository_GetPaymentByID_Call) RunAndReturn(run func(ctx context.Context, id string) (*payment.Payment, error)) *MockPaymentRepository_GetPaymentByID_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // GetPaymentsByOrderID provides a mock function for the type MockPaymentRepository
-func (_mock *MockPaymentRepository) GetPaymentsByOrderID(orderID string) ([]payment.Payment, error) {
-	ret := _mock.Called(orderID)
+func (_mock *MockPaymentRepository) GetPaymentsByOrderID(ctx context.Context, orderID string) ([]payment.Payment, error) {
+	ret := _mock.Called(ctx, orderID)
 
 	if len(ret) == 0 {
 		panic("no return value specified for GetPaymentsByOrderID")
@@ -179,18 +193,18 @@ func (_mock *MockPaymentRepository) GetPaymentsByOrderID(orderID string) ([]paym
 
 	var r0 []payment.Payment
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(string) ([]payment.Payment, error)); ok {
-		return returnFunc(orderID)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string) ([]payment.Payment, error)); ok {
+		return returnFunc(ctx, orderID)
 	}
-	if returnFunc, ok := ret.Get(0).(func(string) []payment.Payment); ok {
-		r0 = returnFunc(orderID)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string) []payment.Payment); ok {
+		r0 = returnFunc(ctx, orderID)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).([]payment.Payment)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(string) error); ok {
-		r1 = returnFunc(orderID)
+	if returnFunc, ok := ret.Get(1).(func(context.Context, string) error); ok {
+		r1 = returnFunc(ctx, orderID)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -203,19 +217,25 @@ type MockPaymentRepository_GetPaymentsByOrderID_Call struct {
 }
 
 // GetPaymentsByOrderID is a helper method to define mock.On call
+//   - ctx context.Context
 //   - orderID string
-func (_e *MockPaymentRepository_Expecter) GetPaymentsByOrderID(orderID any) *MockPaymentRepository_GetPaymentsByOrderID_Call {
-	return &MockPaymentRepository_GetPaymentsByOrderID_Call{Call: _e.mock.On("GetPaymentsByOrderID", orderID)}
+func (_e *MockPaymentRepository_Expecter) GetPaymentsByOrderID(ctx any, orderID any) *MockPaymentRepository_GetPaymentsByOrderID_Call {
+	return &MockPaymentRepository_GetPaymentsByOrderID_Call{Call: _e.mock.On("GetPaymentsByOrderID", ctx, orderID)}
 }
 
-func (_c *MockPaymentRepository_GetPaymentsByOrderID_Call) Run(run func(orderID string)) *MockPaymentRepository_GetPaymentsByOrderID_Call {
+func (_c *MockPaymentRepository_GetPaymentsByOrderID_Call) Run(run func(ctx context.Context, orderID string)) *MockPaymentRepository_GetPaymentsByOrderID_Call {
 	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 string
+		var arg0 context.Context
 		if args[0] != nil {
-			arg0 = args[0].(string)
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 string
+		if args[1] != nil {
+			arg1 = args[1].(string)
 		}
 		run(
 			arg0,
+			arg1,
 		)
 	})
 	return _c
@@ -226,14 +246,14 @@ func (_c *MockPaymentRepository_GetPaymentsByOrderID_Call) Return(payments []pay
 	return _c
 }
 
-func (_c *MockPaymentRepository_GetPaymentsByOrderID_Call) RunAndReturn(run func(orderID string) ([]payment.Payment, error)) *MockPaymentRepository_GetPaymentsByOrderID_Call {
+func (_c *MockPaymentRepository_GetPaymentsByOrderID_Call) RunAndReturn(run func(ctx context.Context, orderID string) ([]payment.Payment, error)) *MockPaymentRepository_GetPaymentsByOrderID_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // UpdatePayment provides a mock function for the type MockPaymentRepository
-func (_mock *MockPaymentRepository) UpdatePayment(p *payment.Payment) (*payment.Payment, error) {
-	ret := _mock.Called(p)
+func (_mock *MockPaymentRepository) UpdatePayment(ctx context.Context, p *payment.Payment) (*payment.Payment, error) {
+	ret := _mock.Called(ctx, p)
 
 	if len(ret) == 0 {
 		panic("no return value specified for UpdatePayment")
@@ -241,18 +261,18 @@ func (_mock *MockPaymentRepository) UpdatePayment(p *payment.Payment) (*payment.
 
 	var r0 *payment.Payment
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(*payment.Payment) (*payment.Payment, error)); ok {
-		return returnFunc(p)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *payment.Payment) (*payment.Payment, error)); ok {
+		return returnFunc(ctx, p)
 	}
-	if returnFunc, ok := ret.Get(0).(func(*payment.Payment) *payment.Payment); ok {
-		r0 = returnFunc(p)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *payment.Payment) *payment.Payment); ok {
+		r0 = returnFunc(ctx, p)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).(*payment.Payment)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(*payment.Payment) error); ok {
-		r1 = returnFunc(p)
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *payment.Payment) error); ok {
+		r1 = returnFunc(ctx, p)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -265,19 +285,25 @@ type MockPaymentRepository_UpdatePayment_Call struct {
 }
 
 // UpdatePayment is a helper method to define mock.On call
+//   - ctx context.Context
 //   - p *payment.Payment
-func (_e *MockPaymentRepository_Expecter) UpdatePayment(p any) *MockPaymentRepository_UpdatePayment_Call {
-	return &MockPaymentRepository_UpdatePayment_Call{Call: _e.mock.On("UpdatePayment", p)}
+func (_e *MockPaymentRepository_Expecter) UpdatePayment(ctx any, p any) *MockPaymentRepository_UpdatePayment_Call {
+	return &MockPaymentRepository_UpdatePayment_Call{Call: _e.mock.On("UpdatePayment", ctx, p)}
 }
 
-func (_c *MockPaymentRepository_UpdatePayment_Call) Run(run func(p *payment.Payment)) *MockPaymentRepository_UpdatePayment_Call {
+func (_c *MockPaymentRepository_UpdatePayment_Call) Run(run func(ctx context.Context, p *payment.Payment)) *MockPaymentRepository_UpdatePayment_Call {
 	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 *payment.Payment
+		var arg0 context.Context
 		if args[0] != nil {
-			arg0 = args[0].(*payment.Payment)
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 *payment.Payment
+		if args[1] != nil {
+			arg1 = args[1].(*payment.Payment)
 		}
 		run(
 			arg0,
+			arg1,
 		)
 	})
 	return _c
@@ -288,7 +314,7 @@ func (_c *MockPaymentRepository_UpdatePayment_Call) Return(payment1 *payment.Pay
 	return _c
 }
 
-func (_c *MockPaymentRepository_UpdatePayment_Call) RunAndReturn(run func(p *payment.Payment) (*payment.Payment, error)) *MockPaymentRepository_UpdatePayment_Call {
+func (_c *MockPaymentRepository_UpdatePayment_Call) RunAndReturn(run func(ctx context.Context, p *payment.Payment) (*payment.Payment, error)) *MockPaymentRepository_UpdatePayment_Call {
 	_c.Call.Return(run)
 	return _c
 }

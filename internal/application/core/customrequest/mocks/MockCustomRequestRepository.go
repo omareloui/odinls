@@ -5,6 +5,7 @@
 package customrequest_mock
 
 import (
+	"context"
 	"time"
 
 	"github.com/omareloui/odinls/internal/application/core/customrequest"
@@ -48,8 +49,8 @@ func (_m *MockCustomRequestRepository) EXPECT() *MockCustomRequestRepository_Exp
 }
 
 // AddRequestMessage provides a mock function for the type MockCustomRequestRepository
-func (_mock *MockCustomRequestRepository) AddRequestMessage(id string, m customrequest.Message) (*customrequest.CustomRequest, error) {
-	ret := _mock.Called(id, m)
+func (_mock *MockCustomRequestRepository) AddRequestMessage(ctx context.Context, id string, m customrequest.Message) (*customrequest.CustomRequest, error) {
+	ret := _mock.Called(ctx, id, m)
 
 	if len(ret) == 0 {
 		panic("no return value specified for AddRequestMessage")
@@ -57,18 +58,18 @@ func (_mock *MockCustomRequestRepository) AddRequestMessage(id string, m customr
 
 	var r0 *customrequest.CustomRequest
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(string, customrequest.Message) (*customrequest.CustomRequest, error)); ok {
-		return returnFunc(id, m)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, customrequest.Message) (*customrequest.CustomRequest, error)); ok {
+		return returnFunc(ctx, id, m)
 	}
-	if returnFunc, ok := ret.Get(0).(func(string, customrequest.Message) *customrequest.CustomRequest); ok {
-		r0 = returnFunc(id, m)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, customrequest.Message) *customrequest.CustomRequest); ok {
+		r0 = returnFunc(ctx, id, m)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).(*customrequest.CustomRequest)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(string, customrequest.Message) error); ok {
-		r1 = returnFunc(id, m)
+	if returnFunc, ok := ret.Get(1).(func(context.Context, string, customrequest.Message) error); ok {
+		r1 = returnFunc(ctx, id, m)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -81,25 +82,31 @@ type MockCustomRequestRepository_AddRequestMessage_Call struct {
 }
 
 // AddRequestMessage is a helper method to define mock.On call
+//   - ctx context.Context
 //   - id string
 //   - m customrequest.Message
-func (_e *MockCustomRequestRepository_Expecter) AddRequestMessage(id any, m any) *MockCustomRequestRepository_AddRequestMessage_Call {
-	return &MockCustomRequestRepository_AddRequestMessage_Call{Call: _e.mock.On("AddRequestMessage", id, m)}
+func (_e *MockCustomRequestRepository_Expecter) AddRequestMessage(ctx any, id any, m any) *MockCustomRequestRepository_AddRequestMessage_Call {
+	return &MockCustomRequestRepository_AddRequestMessage_Call{Call: _e.mock.On("AddRequestMessage", ctx, id, m)}
 }
 
-func (_c *MockCustomRequestRepository_AddRequestMessage_Call) Run(run func(id string, m customrequest.Message)) *MockCustomRequestRepository_AddRequestMessage_Call {
+func (_c *MockCustomRequestRepository_AddRequestMessage_Call) Run(run func(ctx context.Context, id string, m customrequest.Message)) *MockCustomRequestRepository_AddRequestMessage_Call {
 	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 string
+		var arg0 context.Context
 		if args[0] != nil {
-			arg0 = args[0].(string)
+			arg0 = args[0].(context.Context)
 		}
-		var arg1 customrequest.Message
+		var arg1 string
 		if args[1] != nil {
-			arg1 = args[1].(customrequest.Message)
+			arg1 = args[1].(string)
+		}
+		var arg2 customrequest.Message
+		if args[2] != nil {
+			arg2 = args[2].(customrequest.Message)
 		}
 		run(
 			arg0,
 			arg1,
+			arg2,
 		)
 	})
 	return _c
@@ -110,14 +117,14 @@ func (_c *MockCustomRequestRepository_AddRequestMessage_Call) Return(customReque
 	return _c
 }
 
-func (_c *MockCustomRequestRepository_AddRequestMessage_Call) RunAndReturn(run func(id string, m customrequest.Message) (*customrequest.CustomRequest, error)) *MockCustomRequestRepository_AddRequestMessage_Call {
+func (_c *MockCustomRequestRepository_AddRequestMessage_Call) RunAndReturn(run func(ctx context.Context, id string, m customrequest.Message) (*customrequest.CustomRequest, error)) *MockCustomRequestRepository_AddRequestMessage_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // CreateRequest provides a mock function for the type MockCustomRequestRepository
-func (_mock *MockCustomRequestRepository) CreateRequest(r *customrequest.CustomRequest) (*customrequest.CustomRequest, error) {
-	ret := _mock.Called(r)
+func (_mock *MockCustomRequestRepository) CreateRequest(ctx context.Context, r *customrequest.CustomRequest) (*customrequest.CustomRequest, error) {
+	ret := _mock.Called(ctx, r)
 
 	if len(ret) == 0 {
 		panic("no return value specified for CreateRequest")
@@ -125,18 +132,18 @@ func (_mock *MockCustomRequestRepository) CreateRequest(r *customrequest.CustomR
 
 	var r0 *customrequest.CustomRequest
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(*customrequest.CustomRequest) (*customrequest.CustomRequest, error)); ok {
-		return returnFunc(r)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *customrequest.CustomRequest) (*customrequest.CustomRequest, error)); ok {
+		return returnFunc(ctx, r)
 	}
-	if returnFunc, ok := ret.Get(0).(func(*customrequest.CustomRequest) *customrequest.CustomRequest); ok {
-		r0 = returnFunc(r)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *customrequest.CustomRequest) *customrequest.CustomRequest); ok {
+		r0 = returnFunc(ctx, r)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).(*customrequest.CustomRequest)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(*customrequest.CustomRequest) error); ok {
-		r1 = returnFunc(r)
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *customrequest.CustomRequest) error); ok {
+		r1 = returnFunc(ctx, r)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -149,19 +156,25 @@ type MockCustomRequestRepository_CreateRequest_Call struct {
 }
 
 // CreateRequest is a helper method to define mock.On call
+//   - ctx context.Context
 //   - r *customrequest.CustomRequest
-func (_e *MockCustomRequestRepository_Expecter) CreateRequest(r any) *MockCustomRequestRepository_CreateRequest_Call {
-	return &MockCustomRequestRepository_CreateRequest_Call{Call: _e.mock.On("CreateRequest", r)}
+func (_e *MockCustomRequestRepository_Expecter) CreateRequest(ctx any, r any) *MockCustomRequestRepository_CreateRequest_Call {
+	return &MockCustomRequestRepository_CreateRequest_Call{Call: _e.mock.On("CreateRequest", ctx, r)}
 }
 
-func (_c *MockCustomRequestRepository_CreateRequest_Call) Run(run func(r *customrequest.CustomRequest)) *MockCustomRequestRepository_CreateRequest_Call {
+func (_c *MockCustomRequestRepository_CreateRequest_Call) Run(run func(ctx context.Context, r *customrequest.CustomRequest)) *MockCustomRequestRepository_CreateRequest_Call {
 	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 *customrequest.CustomRequest
+		var arg0 context.Context
 		if args[0] != nil {
-			arg0 = args[0].(*customrequest.CustomRequest)
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 *customrequest.CustomRequest
+		if args[1] != nil {
+			arg1 = args[1].(*customrequest.CustomRequest)
 		}
 		run(
 			arg0,
+			arg1,
 		)
 	})
 	return _c
@@ -172,14 +185,14 @@ func (_c *MockCustomRequestRepository_CreateRequest_Call) Return(customRequest *
 	return _c
 }
 
-func (_c *MockCustomRequestRepository_CreateRequest_Call) RunAndReturn(run func(r *customrequest.CustomRequest) (*customrequest.CustomRequest, error)) *MockCustomRequestRepository_CreateRequest_Call {
+func (_c *MockCustomRequestRepository_CreateRequest_Call) RunAndReturn(run func(ctx context.Context, r *customrequest.CustomRequest) (*customrequest.CustomRequest, error)) *MockCustomRequestRepository_CreateRequest_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // GetRequestByID provides a mock function for the type MockCustomRequestRepository
-func (_mock *MockCustomRequestRepository) GetRequestByID(id string) (*customrequest.CustomRequest, error) {
-	ret := _mock.Called(id)
+func (_mock *MockCustomRequestRepository) GetRequestByID(ctx context.Context, id string) (*customrequest.CustomRequest, error) {
+	ret := _mock.Called(ctx, id)
 
 	if len(ret) == 0 {
 		panic("no return value specified for GetRequestByID")
@@ -187,18 +200,18 @@ func (_mock *MockCustomRequestRepository) GetRequestByID(id string) (*customrequ
 
 	var r0 *customrequest.CustomRequest
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(string) (*customrequest.CustomRequest, error)); ok {
-		return returnFunc(id)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string) (*customrequest.CustomRequest, error)); ok {
+		return returnFunc(ctx, id)
 	}
-	if returnFunc, ok := ret.Get(0).(func(string) *customrequest.CustomRequest); ok {
-		r0 = returnFunc(id)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string) *customrequest.CustomRequest); ok {
+		r0 = returnFunc(ctx, id)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).(*customrequest.CustomRequest)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(string) error); ok {
-		r1 = returnFunc(id)
+	if returnFunc, ok := ret.Get(1).(func(context.Context, string) error); ok {
+		r1 = returnFunc(ctx, id)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -211,19 +224,25 @@ type MockCustomRequestRepository_GetRequestByID_Call struct {
 }
 
 // GetRequestByID is a helper method to define mock.On call
+//   - ctx context.Context
 //   - id string
-func (_e *MockCustomRequestRepository_Expecter) GetRequestByID(id any) *MockCustomRequestRepository_GetRequestByID_Call {
-	return &MockCustomRequestRepository_GetRequestByID_Call{Call: _e.mock.On("GetRequestByID", id)}
+func (_e *MockCustomRequestRepository_Expecter) GetRequestByID(ctx any, id any) *MockCustomRequestRepository_GetRequestByID_Call {
+	return &MockCustomRequestRepository_GetRequestByID_Call{Call: _e.mock.On("GetRequestByID", ctx, id)}
 }
 
-func (_c *MockCustomRequestRepository_GetRequestByID_Call) Run(run func(id string)) *MockCustomRequestRepository_GetRequestByID_Call {
+func (_c *MockCustomRequestRepository_GetRequestByID_Call) Run(run func(ctx context.Context, id string)) *MockCustomRequestRepository_GetRequestByID_Call {
 	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 string
+		var arg0 context.Context
 		if args[0] != nil {
-			arg0 = args[0].(string)
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 string
+		if args[1] != nil {
+			arg1 = args[1].(string)
 		}
 		run(
 			arg0,
+			arg1,
 		)
 	})
 	return _c
@@ -234,14 +253,14 @@ func (_c *MockCustomRequestRepository_GetRequestByID_Call) Return(customRequest 
 	return _c
 }
 
-func (_c *MockCustomRequestRepository_GetRequestByID_Call) RunAndReturn(run func(id string) (*customrequest.CustomRequest, error)) *MockCustomRequestRepository_GetRequestByID_Call {
+func (_c *MockCustomRequestRepository_GetRequestByID_Call) RunAndReturn(run func(ctx context.Context, id string) (*customrequest.CustomRequest, error)) *MockCustomRequestRepository_GetRequestByID_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // GetRequestByRef provides a mock function for the type MockCustomRequestRepository
-func (_mock *MockCustomRequestRepository) GetRequestByRef(ref string) (*customrequest.CustomRequest, error) {
-	ret := _mock.Called(ref)
+func (_mock *MockCustomRequestRepository) GetRequestByRef(ctx context.Context, ref string) (*customrequest.CustomRequest, error) {
+	ret := _mock.Called(ctx, ref)
 
 	if len(ret) == 0 {
 		panic("no return value specified for GetRequestByRef")
@@ -249,18 +268,18 @@ func (_mock *MockCustomRequestRepository) GetRequestByRef(ref string) (*customre
 
 	var r0 *customrequest.CustomRequest
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(string) (*customrequest.CustomRequest, error)); ok {
-		return returnFunc(ref)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string) (*customrequest.CustomRequest, error)); ok {
+		return returnFunc(ctx, ref)
 	}
-	if returnFunc, ok := ret.Get(0).(func(string) *customrequest.CustomRequest); ok {
-		r0 = returnFunc(ref)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string) *customrequest.CustomRequest); ok {
+		r0 = returnFunc(ctx, ref)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).(*customrequest.CustomRequest)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(string) error); ok {
-		r1 = returnFunc(ref)
+	if returnFunc, ok := ret.Get(1).(func(context.Context, string) error); ok {
+		r1 = returnFunc(ctx, ref)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -273,19 +292,25 @@ type MockCustomRequestRepository_GetRequestByRef_Call struct {
 }
 
 // GetRequestByRef is a helper method to define mock.On call
+//   - ctx context.Context
 //   - ref string
-func (_e *MockCustomRequestRepository_Expecter) GetRequestByRef(ref any) *MockCustomRequestRepository_GetRequestByRef_Call {
-	return &MockCustomRequestRepository_GetRequestByRef_Call{Call: _e.mock.On("GetRequestByRef", ref)}
+func (_e *MockCustomRequestRepository_Expecter) GetRequestByRef(ctx any, ref any) *MockCustomRequestRepository_GetRequestByRef_Call {
+	return &MockCustomRequestRepository_GetRequestByRef_Call{Call: _e.mock.On("GetRequestByRef", ctx, ref)}
 }
 
-func (_c *MockCustomRequestRepository_GetRequestByRef_Call) Run(run func(ref string)) *MockCustomRequestRepository_GetRequestByRef_Call {
+func (_c *MockCustomRequestRepository_GetRequestByRef_Call) Run(run func(ctx context.Context, ref string)) *MockCustomRequestRepository_GetRequestByRef_Call {
 	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 string
+		var arg0 context.Context
 		if args[0] != nil {
-			arg0 = args[0].(string)
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 string
+		if args[1] != nil {
+			arg1 = args[1].(string)
 		}
 		run(
 			arg0,
+			arg1,
 		)
 	})
 	return _c
@@ -296,14 +321,14 @@ func (_c *MockCustomRequestRepository_GetRequestByRef_Call) Return(customRequest
 	return _c
 }
 
-func (_c *MockCustomRequestRepository_GetRequestByRef_Call) RunAndReturn(run func(ref string) (*customrequest.CustomRequest, error)) *MockCustomRequestRepository_GetRequestByRef_Call {
+func (_c *MockCustomRequestRepository_GetRequestByRef_Call) RunAndReturn(run func(ctx context.Context, ref string) (*customrequest.CustomRequest, error)) *MockCustomRequestRepository_GetRequestByRef_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // GetRequests provides a mock function for the type MockCustomRequestRepository
-func (_mock *MockCustomRequestRepository) GetRequests(status customrequest.StatusEnum) ([]customrequest.CustomRequest, error) {
-	ret := _mock.Called(status)
+func (_mock *MockCustomRequestRepository) GetRequests(ctx context.Context, status customrequest.StatusEnum) ([]customrequest.CustomRequest, error) {
+	ret := _mock.Called(ctx, status)
 
 	if len(ret) == 0 {
 		panic("no return value specified for GetRequests")
@@ -311,18 +336,18 @@ func (_mock *MockCustomRequestRepository) GetRequests(status customrequest.Statu
 
 	var r0 []customrequest.CustomRequest
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(customrequest.StatusEnum) ([]customrequest.CustomRequest, error)); ok {
-		return returnFunc(status)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, customrequest.StatusEnum) ([]customrequest.CustomRequest, error)); ok {
+		return returnFunc(ctx, status)
 	}
-	if returnFunc, ok := ret.Get(0).(func(customrequest.StatusEnum) []customrequest.CustomRequest); ok {
-		r0 = returnFunc(status)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, customrequest.StatusEnum) []customrequest.CustomRequest); ok {
+		r0 = returnFunc(ctx, status)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).([]customrequest.CustomRequest)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(customrequest.StatusEnum) error); ok {
-		r1 = returnFunc(status)
+	if returnFunc, ok := ret.Get(1).(func(context.Context, customrequest.StatusEnum) error); ok {
+		r1 = returnFunc(ctx, status)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -335,19 +360,25 @@ type MockCustomRequestRepository_GetRequests_Call struct {
 }
 
 // GetRequests is a helper method to define mock.On call
+//   - ctx context.Context
 //   - status customrequest.StatusEnum
-func (_e *MockCustomRequestRepository_Expecter) GetRequests(status any) *MockCustomRequestRepository_GetRequests_Call {
-	return &MockCustomRequestRepository_GetRequests_Call{Call: _e.mock.On("GetRequests", status)}
+func (_e *MockCustomRequestRepository_Expecter) GetRequests(ctx any, status any) *MockCustomRequestRepository_GetRequests_Call {
+	return &MockCustomRequestRepository_GetRequests_Call{Call: _e.mock.On("GetRequests", ctx, status)}
 }
 
-func (_c *MockCustomRequestRepository_GetRequests_Call) Run(run func(status customrequest.StatusEnum)) *MockCustomRequestRepository_GetRequests_Call {
+func (_c *MockCustomRequestRepository_GetRequests_Call) Run(run func(ctx context.Context, status customrequest.StatusEnum)) *MockCustomRequestRepository_GetRequests_Call {
 	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 customrequest.StatusEnum
+		var arg0 context.Context
 		if args[0] != nil {
-			arg0 = args[0].(customrequest.StatusEnum)
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 customrequest.StatusEnum
+		if args[1] != nil {
+			arg1 = args[1].(customrequest.StatusEnum)
 		}
 		run(
 			arg0,
+			arg1,
 		)
 	})
 	return _c
@@ -358,14 +389,14 @@ func (_c *MockCustomRequestRepository_GetRequests_Call) Return(customRequests []
 	return _c
 }
 
-func (_c *MockCustomRequestRepository_GetRequests_Call) RunAndReturn(run func(status customrequest.StatusEnum) ([]customrequest.CustomRequest, error)) *MockCustomRequestRepository_GetRequests_Call {
+func (_c *MockCustomRequestRepository_GetRequests_Call) RunAndReturn(run func(ctx context.Context, status customrequest.StatusEnum) ([]customrequest.CustomRequest, error)) *MockCustomRequestRepository_GetRequests_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // GetRequestsByUserID provides a mock function for the type MockCustomRequestRepository
-func (_mock *MockCustomRequestRepository) GetRequestsByUserID(userID string) ([]customrequest.CustomRequest, error) {
-	ret := _mock.Called(userID)
+func (_mock *MockCustomRequestRepository) GetRequestsByUserID(ctx context.Context, userID string) ([]customrequest.CustomRequest, error) {
+	ret := _mock.Called(ctx, userID)
 
 	if len(ret) == 0 {
 		panic("no return value specified for GetRequestsByUserID")
@@ -373,18 +404,18 @@ func (_mock *MockCustomRequestRepository) GetRequestsByUserID(userID string) ([]
 
 	var r0 []customrequest.CustomRequest
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(string) ([]customrequest.CustomRequest, error)); ok {
-		return returnFunc(userID)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string) ([]customrequest.CustomRequest, error)); ok {
+		return returnFunc(ctx, userID)
 	}
-	if returnFunc, ok := ret.Get(0).(func(string) []customrequest.CustomRequest); ok {
-		r0 = returnFunc(userID)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string) []customrequest.CustomRequest); ok {
+		r0 = returnFunc(ctx, userID)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).([]customrequest.CustomRequest)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(string) error); ok {
-		r1 = returnFunc(userID)
+	if returnFunc, ok := ret.Get(1).(func(context.Context, string) error); ok {
+		r1 = returnFunc(ctx, userID)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -397,19 +428,25 @@ type MockCustomRequestRepository_GetRequestsByUserID_Call struct {
 }
 
 // GetRequestsByUserID is a helper method to define mock.On call
+//   - ctx context.Context
 //   - userID string
-func (_e *MockCustomRequestRepository_Expecter) GetRequestsByUserID(userID any) *MockCustomRequestRepository_GetRequestsByUserID_Call {
-	return &MockCustomRequestRepository_GetRequestsByUserID_Call{Call: _e.mock.On("GetRequestsByUserID", userID)}
+func (_e *MockCustomRequestRepository_Expecter) GetRequestsByUserID(ctx any, userID any) *MockCustomRequestRepository_GetRequestsByUserID_Call {
+	return &MockCustomRequestRepository_GetRequestsByUserID_Call{Call: _e.mock.On("GetRequestsByUserID", ctx, userID)}
 }
 
-func (_c *MockCustomRequestRepository_GetRequestsByUserID_Call) Run(run func(userID string)) *MockCustomRequestRepository_GetRequestsByUserID_Call {
+func (_c *MockCustomRequestRepository_GetRequestsByUserID_Call) Run(run func(ctx context.Context, userID string)) *MockCustomRequestRepository_GetRequestsByUserID_Call {
 	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 string
+		var arg0 context.Context
 		if args[0] != nil {
-			arg0 = args[0].(string)
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 string
+		if args[1] != nil {
+			arg1 = args[1].(string)
 		}
 		run(
 			arg0,
+			arg1,
 		)
 	})
 	return _c
@@ -420,14 +457,14 @@ func (_c *MockCustomRequestRepository_GetRequestsByUserID_Call) Return(customReq
 	return _c
 }
 
-func (_c *MockCustomRequestRepository_GetRequestsByUserID_Call) RunAndReturn(run func(userID string) ([]customrequest.CustomRequest, error)) *MockCustomRequestRepository_GetRequestsByUserID_Call {
+func (_c *MockCustomRequestRepository_GetRequestsByUserID_Call) RunAndReturn(run func(ctx context.Context, userID string) ([]customrequest.CustomRequest, error)) *MockCustomRequestRepository_GetRequestsByUserID_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // UpdateRequest provides a mock function for the type MockCustomRequestRepository
-func (_mock *MockCustomRequestRepository) UpdateRequest(r *customrequest.CustomRequest, prevUpdatedAt time.Time) (*customrequest.CustomRequest, error) {
-	ret := _mock.Called(r, prevUpdatedAt)
+func (_mock *MockCustomRequestRepository) UpdateRequest(ctx context.Context, r *customrequest.CustomRequest, prevUpdatedAt time.Time) (*customrequest.CustomRequest, error) {
+	ret := _mock.Called(ctx, r, prevUpdatedAt)
 
 	if len(ret) == 0 {
 		panic("no return value specified for UpdateRequest")
@@ -435,18 +472,18 @@ func (_mock *MockCustomRequestRepository) UpdateRequest(r *customrequest.CustomR
 
 	var r0 *customrequest.CustomRequest
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(*customrequest.CustomRequest, time.Time) (*customrequest.CustomRequest, error)); ok {
-		return returnFunc(r, prevUpdatedAt)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *customrequest.CustomRequest, time.Time) (*customrequest.CustomRequest, error)); ok {
+		return returnFunc(ctx, r, prevUpdatedAt)
 	}
-	if returnFunc, ok := ret.Get(0).(func(*customrequest.CustomRequest, time.Time) *customrequest.CustomRequest); ok {
-		r0 = returnFunc(r, prevUpdatedAt)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *customrequest.CustomRequest, time.Time) *customrequest.CustomRequest); ok {
+		r0 = returnFunc(ctx, r, prevUpdatedAt)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).(*customrequest.CustomRequest)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(*customrequest.CustomRequest, time.Time) error); ok {
-		r1 = returnFunc(r, prevUpdatedAt)
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *customrequest.CustomRequest, time.Time) error); ok {
+		r1 = returnFunc(ctx, r, prevUpdatedAt)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -459,25 +496,31 @@ type MockCustomRequestRepository_UpdateRequest_Call struct {
 }
 
 // UpdateRequest is a helper method to define mock.On call
+//   - ctx context.Context
 //   - r *customrequest.CustomRequest
 //   - prevUpdatedAt time.Time
-func (_e *MockCustomRequestRepository_Expecter) UpdateRequest(r any, prevUpdatedAt any) *MockCustomRequestRepository_UpdateRequest_Call {
-	return &MockCustomRequestRepository_UpdateRequest_Call{Call: _e.mock.On("UpdateRequest", r, prevUpdatedAt)}
+func (_e *MockCustomRequestRepository_Expecter) UpdateRequest(ctx any, r any, prevUpdatedAt any) *MockCustomRequestRepository_UpdateRequest_Call {
+	return &MockCustomRequestRepository_UpdateRequest_Call{Call: _e.mock.On("UpdateRequest", ctx, r, prevUpdatedAt)}
 }
 
-func (_c *MockCustomRequestRepository_UpdateRequest_Call) Run(run func(r *customrequest.CustomRequest, prevUpdatedAt time.Time)) *MockCustomRequestRepository_UpdateRequest_Call {
+func (_c *MockCustomRequestRepository_UpdateRequest_Call) Run(run func(ctx context.Context, r *customrequest.CustomRequest, prevUpdatedAt time.Time)) *MockCustomRequestRepository_UpdateRequest_Call {
 	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 *customrequest.CustomRequest
+		var arg0 context.Context
 		if args[0] != nil {
-			arg0 = args[0].(*customrequest.CustomRequest)
+			arg0 = args[0].(context.Context)
 		}
-		var arg1 time.Time
+		var arg1 *customrequest.CustomRequest
 		if args[1] != nil {
-			arg1 = args[1].(time.Time)
+			arg1 = args[1].(*customrequest.CustomRequest)
+		}
+		var arg2 time.Time
+		if args[2] != nil {
+			arg2 = args[2].(time.Time)
 		}
 		run(
 			arg0,
 			arg1,
+			arg2,
 		)
 	})
 	return _c
@@ -488,7 +531,7 @@ func (_c *MockCustomRequestRepository_UpdateRequest_Call) Return(customRequest *
 	return _c
 }
 
-func (_c *MockCustomRequestRepository_UpdateRequest_Call) RunAndReturn(run func(r *customrequest.CustomRequest, prevUpdatedAt time.Time) (*customrequest.CustomRequest, error)) *MockCustomRequestRepository_UpdateRequest_Call {
+func (_c *MockCustomRequestRepository_UpdateRequest_Call) RunAndReturn(run func(ctx context.Context, r *customrequest.CustomRequest, prevUpdatedAt time.Time) (*customrequest.CustomRequest, error)) *MockCustomRequestRepository_UpdateRequest_Call {
 	_c.Call.Return(run)
 	return _c
 }

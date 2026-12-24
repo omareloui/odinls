@@ -11,9 +11,7 @@ import (
 	"go.mongodb.org/mongo-driver/mongo"
 	"go.mongodb.org/mongo-driver/mongo/options"
 	"go.mongodb.org/mongo-driver/mongo/readpref"
-	"go.uber.org/zap"
 
-	"github.com/omareloui/odinls/internal/logger"
 	r "github.com/omareloui/odinls/internal/repositories"
 )
 
@@ -52,11 +50,6 @@ type repository struct {
 	userTokensColl     *mongo.Collection
 	customRequestsColl *mongo.Collection
 	paymentsColl       *mongo.Collection
-}
-
-func (r *repository) newCtx() (context.Context, context.CancelFunc) {
-	l := logger.Get().With(zap.String("space", "REPOSITORY"))
-	return context.WithTimeout(logger.WithContext(context.Background(), l), r.timeout)
 }
 
 func newMongoClient(mongoURL string, mongoTimeout int) (*mongo.Client, error) {

@@ -5,6 +5,8 @@
 package cart_mock
 
 import (
+	"context"
+
 	"github.com/omareloui/odinls/internal/adapters/jwt"
 	"github.com/omareloui/odinls/internal/application/core/cart"
 	mock "github.com/stretchr/testify/mock"
@@ -47,8 +49,8 @@ func (_m *MockCartService) EXPECT() *MockCartService_Expecter {
 }
 
 // AddItem provides a mock function for the type MockCartService
-func (_mock *MockCartService) AddItem(claims *jwtadapter.AccessClaims, variantID string, qty int, personalization map[string]string) (*cart.Cart, error) {
-	ret := _mock.Called(claims, variantID, qty, personalization)
+func (_mock *MockCartService) AddItem(ctx context.Context, claims *jwtadapter.AccessClaims, variantID string, qty int, personalization map[string]string) (*cart.Cart, error) {
+	ret := _mock.Called(ctx, claims, variantID, qty, personalization)
 
 	if len(ret) == 0 {
 		panic("no return value specified for AddItem")
@@ -56,18 +58,18 @@ func (_mock *MockCartService) AddItem(claims *jwtadapter.AccessClaims, variantID
 
 	var r0 *cart.Cart
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(*jwtadapter.AccessClaims, string, int, map[string]string) (*cart.Cart, error)); ok {
-		return returnFunc(claims, variantID, qty, personalization)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *jwtadapter.AccessClaims, string, int, map[string]string) (*cart.Cart, error)); ok {
+		return returnFunc(ctx, claims, variantID, qty, personalization)
 	}
-	if returnFunc, ok := ret.Get(0).(func(*jwtadapter.AccessClaims, string, int, map[string]string) *cart.Cart); ok {
-		r0 = returnFunc(claims, variantID, qty, personalization)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *jwtadapter.AccessClaims, string, int, map[string]string) *cart.Cart); ok {
+		r0 = returnFunc(ctx, claims, variantID, qty, personalization)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).(*cart.Cart)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(*jwtadapter.AccessClaims, string, int, map[string]string) error); ok {
-		r1 = returnFunc(claims, variantID, qty, personalization)
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *jwtadapter.AccessClaims, string, int, map[string]string) error); ok {
+		r1 = returnFunc(ctx, claims, variantID, qty, personalization)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -80,37 +82,43 @@ type MockCartService_AddItem_Call struct {
 }
 
 // AddItem is a helper method to define mock.On call
+//   - ctx context.Context
 //   - claims *jwtadapter.AccessClaims
 //   - variantID string
 //   - qty int
 //   - personalization map[string]string
-func (_e *MockCartService_Expecter) AddItem(claims any, variantID any, qty any, personalization any) *MockCartService_AddItem_Call {
-	return &MockCartService_AddItem_Call{Call: _e.mock.On("AddItem", claims, variantID, qty, personalization)}
+func (_e *MockCartService_Expecter) AddItem(ctx any, claims any, variantID any, qty any, personalization any) *MockCartService_AddItem_Call {
+	return &MockCartService_AddItem_Call{Call: _e.mock.On("AddItem", ctx, claims, variantID, qty, personalization)}
 }
 
-func (_c *MockCartService_AddItem_Call) Run(run func(claims *jwtadapter.AccessClaims, variantID string, qty int, personalization map[string]string)) *MockCartService_AddItem_Call {
+func (_c *MockCartService_AddItem_Call) Run(run func(ctx context.Context, claims *jwtadapter.AccessClaims, variantID string, qty int, personalization map[string]string)) *MockCartService_AddItem_Call {
 	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 *jwtadapter.AccessClaims
+		var arg0 context.Context
 		if args[0] != nil {
-			arg0 = args[0].(*jwtadapter.AccessClaims)
+			arg0 = args[0].(context.Context)
 		}
-		var arg1 string
+		var arg1 *jwtadapter.AccessClaims
 		if args[1] != nil {
-			arg1 = args[1].(string)
+			arg1 = args[1].(*jwtadapter.AccessClaims)
 		}
-		var arg2 int
+		var arg2 string
 		if args[2] != nil {
-			arg2 = args[2].(int)
+			arg2 = args[2].(string)
 		}
-		var arg3 map[string]string
+		var arg3 int
 		if args[3] != nil {
-			arg3 = args[3].(map[string]string)
+			arg3 = args[3].(int)
+		}
+		var arg4 map[string]string
+		if args[4] != nil {
+			arg4 = args[4].(map[string]string)
 		}
 		run(
 			arg0,
 			arg1,
 			arg2,
 			arg3,
+			arg4,
 		)
 	})
 	return _c
@@ -121,22 +129,22 @@ func (_c *MockCartService_AddItem_Call) Return(cart1 *cart.Cart, err error) *Moc
 	return _c
 }
 
-func (_c *MockCartService_AddItem_Call) RunAndReturn(run func(claims *jwtadapter.AccessClaims, variantID string, qty int, personalization map[string]string) (*cart.Cart, error)) *MockCartService_AddItem_Call {
+func (_c *MockCartService_AddItem_Call) RunAndReturn(run func(ctx context.Context, claims *jwtadapter.AccessClaims, variantID string, qty int, personalization map[string]string) (*cart.Cart, error)) *MockCartService_AddItem_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // Clear provides a mock function for the type MockCartService
-func (_mock *MockCartService) Clear(claims *jwtadapter.AccessClaims) error {
-	ret := _mock.Called(claims)
+func (_mock *MockCartService) Clear(ctx context.Context, claims *jwtadapter.AccessClaims) error {
+	ret := _mock.Called(ctx, claims)
 
 	if len(ret) == 0 {
 		panic("no return value specified for Clear")
 	}
 
 	var r0 error
-	if returnFunc, ok := ret.Get(0).(func(*jwtadapter.AccessClaims) error); ok {
-		r0 = returnFunc(claims)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *jwtadapter.AccessClaims) error); ok {
+		r0 = returnFunc(ctx, claims)
 	} else {
 		r0 = ret.Error(0)
 	}
@@ -149,19 +157,25 @@ type MockCartService_Clear_Call struct {
 }
 
 // Clear is a helper method to define mock.On call
+//   - ctx context.Context
 //   - claims *jwtadapter.AccessClaims
-func (_e *MockCartService_Expecter) Clear(claims any) *MockCartService_Clear_Call {
-	return &MockCartService_Clear_Call{Call: _e.mock.On("Clear", claims)}
+func (_e *MockCartService_Expecter) Clear(ctx any, claims any) *MockCartService_Clear_Call {
+	return &MockCartService_Clear_Call{Call: _e.mock.On("Clear", ctx, claims)}
 }
 
-func (_c *MockCartService_Clear_Call) Run(run func(claims *jwtadapter.AccessClaims)) *MockCartService_Clear_Call {
+func (_c *MockCartService_Clear_Call) Run(run func(ctx context.Context, claims *jwtadapter.AccessClaims)) *MockCartService_Clear_Call {
 	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 *jwtadapter.AccessClaims
+		var arg0 context.Context
 		if args[0] != nil {
-			arg0 = args[0].(*jwtadapter.AccessClaims)
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 *jwtadapter.AccessClaims
+		if args[1] != nil {
+			arg1 = args[1].(*jwtadapter.AccessClaims)
 		}
 		run(
 			arg0,
+			arg1,
 		)
 	})
 	return _c
@@ -172,14 +186,14 @@ func (_c *MockCartService_Clear_Call) Return(err error) *MockCartService_Clear_C
 	return _c
 }
 
-func (_c *MockCartService_Clear_Call) RunAndReturn(run func(claims *jwtadapter.AccessClaims) error) *MockCartService_Clear_Call {
+func (_c *MockCartService_Clear_Call) RunAndReturn(run func(ctx context.Context, claims *jwtadapter.AccessClaims) error) *MockCartService_Clear_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // GetMyCart provides a mock function for the type MockCartService
-func (_mock *MockCartService) GetMyCart(claims *jwtadapter.AccessClaims) (*cart.Cart, error) {
-	ret := _mock.Called(claims)
+func (_mock *MockCartService) GetMyCart(ctx context.Context, claims *jwtadapter.AccessClaims) (*cart.Cart, error) {
+	ret := _mock.Called(ctx, claims)
 
 	if len(ret) == 0 {
 		panic("no return value specified for GetMyCart")
@@ -187,18 +201,18 @@ func (_mock *MockCartService) GetMyCart(claims *jwtadapter.AccessClaims) (*cart.
 
 	var r0 *cart.Cart
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(*jwtadapter.AccessClaims) (*cart.Cart, error)); ok {
-		return returnFunc(claims)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *jwtadapter.AccessClaims) (*cart.Cart, error)); ok {
+		return returnFunc(ctx, claims)
 	}
-	if returnFunc, ok := ret.Get(0).(func(*jwtadapter.AccessClaims) *cart.Cart); ok {
-		r0 = returnFunc(claims)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *jwtadapter.AccessClaims) *cart.Cart); ok {
+		r0 = returnFunc(ctx, claims)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).(*cart.Cart)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(*jwtadapter.AccessClaims) error); ok {
-		r1 = returnFunc(claims)
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *jwtadapter.AccessClaims) error); ok {
+		r1 = returnFunc(ctx, claims)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -211,19 +225,25 @@ type MockCartService_GetMyCart_Call struct {
 }
 
 // GetMyCart is a helper method to define mock.On call
+//   - ctx context.Context
 //   - claims *jwtadapter.AccessClaims
-func (_e *MockCartService_Expecter) GetMyCart(claims any) *MockCartService_GetMyCart_Call {
-	return &MockCartService_GetMyCart_Call{Call: _e.mock.On("GetMyCart", claims)}
+func (_e *MockCartService_Expecter) GetMyCart(ctx any, claims any) *MockCartService_GetMyCart_Call {
+	return &MockCartService_GetMyCart_Call{Call: _e.mock.On("GetMyCart", ctx, claims)}
 }
 
-func (_c *MockCartService_GetMyCart_Call) Run(run func(claims *jwtadapter.AccessClaims)) *MockCartService_GetMyCart_Call {
+func (_c *MockCartService_GetMyCart_Call) Run(run func(ctx context.Context, claims *jwtadapter.AccessClaims)) *MockCartService_GetMyCart_Call {
 	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 *jwtadapter.AccessClaims
+		var arg0 context.Context
 		if args[0] != nil {
-			arg0 = args[0].(*jwtadapter.AccessClaims)
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 *jwtadapter.AccessClaims
+		if args[1] != nil {
+			arg1 = args[1].(*jwtadapter.AccessClaims)
 		}
 		run(
 			arg0,
+			arg1,
 		)
 	})
 	return _c
@@ -234,14 +254,14 @@ func (_c *MockCartService_GetMyCart_Call) Return(cart1 *cart.Cart, err error) *M
 	return _c
 }
 
-func (_c *MockCartService_GetMyCart_Call) RunAndReturn(run func(claims *jwtadapter.AccessClaims) (*cart.Cart, error)) *MockCartService_GetMyCart_Call {
+func (_c *MockCartService_GetMyCart_Call) RunAndReturn(run func(ctx context.Context, claims *jwtadapter.AccessClaims) (*cart.Cart, error)) *MockCartService_GetMyCart_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // GetMyCartView provides a mock function for the type MockCartService
-func (_mock *MockCartService) GetMyCartView(claims *jwtadapter.AccessClaims) (*cart.View, error) {
-	ret := _mock.Called(claims)
+func (_mock *MockCartService) GetMyCartView(ctx context.Context, claims *jwtadapter.AccessClaims) (*cart.View, error) {
+	ret := _mock.Called(ctx, claims)
 
 	if len(ret) == 0 {
 		panic("no return value specified for GetMyCartView")
@@ -249,18 +269,18 @@ func (_mock *MockCartService) GetMyCartView(claims *jwtadapter.AccessClaims) (*c
 
 	var r0 *cart.View
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(*jwtadapter.AccessClaims) (*cart.View, error)); ok {
-		return returnFunc(claims)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *jwtadapter.AccessClaims) (*cart.View, error)); ok {
+		return returnFunc(ctx, claims)
 	}
-	if returnFunc, ok := ret.Get(0).(func(*jwtadapter.AccessClaims) *cart.View); ok {
-		r0 = returnFunc(claims)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *jwtadapter.AccessClaims) *cart.View); ok {
+		r0 = returnFunc(ctx, claims)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).(*cart.View)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(*jwtadapter.AccessClaims) error); ok {
-		r1 = returnFunc(claims)
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *jwtadapter.AccessClaims) error); ok {
+		r1 = returnFunc(ctx, claims)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -273,19 +293,25 @@ type MockCartService_GetMyCartView_Call struct {
 }
 
 // GetMyCartView is a helper method to define mock.On call
+//   - ctx context.Context
 //   - claims *jwtadapter.AccessClaims
-func (_e *MockCartService_Expecter) GetMyCartView(claims any) *MockCartService_GetMyCartView_Call {
-	return &MockCartService_GetMyCartView_Call{Call: _e.mock.On("GetMyCartView", claims)}
+func (_e *MockCartService_Expecter) GetMyCartView(ctx any, claims any) *MockCartService_GetMyCartView_Call {
+	return &MockCartService_GetMyCartView_Call{Call: _e.mock.On("GetMyCartView", ctx, claims)}
 }
 
-func (_c *MockCartService_GetMyCartView_Call) Run(run func(claims *jwtadapter.AccessClaims)) *MockCartService_GetMyCartView_Call {
+func (_c *MockCartService_GetMyCartView_Call) Run(run func(ctx context.Context, claims *jwtadapter.AccessClaims)) *MockCartService_GetMyCartView_Call {
 	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 *jwtadapter.AccessClaims
+		var arg0 context.Context
 		if args[0] != nil {
-			arg0 = args[0].(*jwtadapter.AccessClaims)
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 *jwtadapter.AccessClaims
+		if args[1] != nil {
+			arg1 = args[1].(*jwtadapter.AccessClaims)
 		}
 		run(
 			arg0,
+			arg1,
 		)
 	})
 	return _c
@@ -296,14 +322,14 @@ func (_c *MockCartService_GetMyCartView_Call) Return(view *cart.View, err error)
 	return _c
 }
 
-func (_c *MockCartService_GetMyCartView_Call) RunAndReturn(run func(claims *jwtadapter.AccessClaims) (*cart.View, error)) *MockCartService_GetMyCartView_Call {
+func (_c *MockCartService_GetMyCartView_Call) RunAndReturn(run func(ctx context.Context, claims *jwtadapter.AccessClaims) (*cart.View, error)) *MockCartService_GetMyCartView_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // RemoveItem provides a mock function for the type MockCartService
-func (_mock *MockCartService) RemoveItem(claims *jwtadapter.AccessClaims, key string) (*cart.Cart, error) {
-	ret := _mock.Called(claims, key)
+func (_mock *MockCartService) RemoveItem(ctx context.Context, claims *jwtadapter.AccessClaims, key string) (*cart.Cart, error) {
+	ret := _mock.Called(ctx, claims, key)
 
 	if len(ret) == 0 {
 		panic("no return value specified for RemoveItem")
@@ -311,18 +337,18 @@ func (_mock *MockCartService) RemoveItem(claims *jwtadapter.AccessClaims, key st
 
 	var r0 *cart.Cart
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(*jwtadapter.AccessClaims, string) (*cart.Cart, error)); ok {
-		return returnFunc(claims, key)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *jwtadapter.AccessClaims, string) (*cart.Cart, error)); ok {
+		return returnFunc(ctx, claims, key)
 	}
-	if returnFunc, ok := ret.Get(0).(func(*jwtadapter.AccessClaims, string) *cart.Cart); ok {
-		r0 = returnFunc(claims, key)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *jwtadapter.AccessClaims, string) *cart.Cart); ok {
+		r0 = returnFunc(ctx, claims, key)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).(*cart.Cart)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(*jwtadapter.AccessClaims, string) error); ok {
-		r1 = returnFunc(claims, key)
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *jwtadapter.AccessClaims, string) error); ok {
+		r1 = returnFunc(ctx, claims, key)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -335,25 +361,31 @@ type MockCartService_RemoveItem_Call struct {
 }
 
 // RemoveItem is a helper method to define mock.On call
+//   - ctx context.Context
 //   - claims *jwtadapter.AccessClaims
 //   - key string
-func (_e *MockCartService_Expecter) RemoveItem(claims any, key any) *MockCartService_RemoveItem_Call {
-	return &MockCartService_RemoveItem_Call{Call: _e.mock.On("RemoveItem", claims, key)}
+func (_e *MockCartService_Expecter) RemoveItem(ctx any, claims any, key any) *MockCartService_RemoveItem_Call {
+	return &MockCartService_RemoveItem_Call{Call: _e.mock.On("RemoveItem", ctx, claims, key)}
 }
 
-func (_c *MockCartService_RemoveItem_Call) Run(run func(claims *jwtadapter.AccessClaims, key string)) *MockCartService_RemoveItem_Call {
+func (_c *MockCartService_RemoveItem_Call) Run(run func(ctx context.Context, claims *jwtadapter.AccessClaims, key string)) *MockCartService_RemoveItem_Call {
 	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 *jwtadapter.AccessClaims
+		var arg0 context.Context
 		if args[0] != nil {
-			arg0 = args[0].(*jwtadapter.AccessClaims)
+			arg0 = args[0].(context.Context)
 		}
-		var arg1 string
+		var arg1 *jwtadapter.AccessClaims
 		if args[1] != nil {
-			arg1 = args[1].(string)
+			arg1 = args[1].(*jwtadapter.AccessClaims)
+		}
+		var arg2 string
+		if args[2] != nil {
+			arg2 = args[2].(string)
 		}
 		run(
 			arg0,
 			arg1,
+			arg2,
 		)
 	})
 	return _c
@@ -364,14 +396,14 @@ func (_c *MockCartService_RemoveItem_Call) Return(cart1 *cart.Cart, err error) *
 	return _c
 }
 
-func (_c *MockCartService_RemoveItem_Call) RunAndReturn(run func(claims *jwtadapter.AccessClaims, key string) (*cart.Cart, error)) *MockCartService_RemoveItem_Call {
+func (_c *MockCartService_RemoveItem_Call) RunAndReturn(run func(ctx context.Context, claims *jwtadapter.AccessClaims, key string) (*cart.Cart, error)) *MockCartService_RemoveItem_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // UpdateQty provides a mock function for the type MockCartService
-func (_mock *MockCartService) UpdateQty(claims *jwtadapter.AccessClaims, key string, qty int) (*cart.Cart, error) {
-	ret := _mock.Called(claims, key, qty)
+func (_mock *MockCartService) UpdateQty(ctx context.Context, claims *jwtadapter.AccessClaims, key string, qty int) (*cart.Cart, error) {
+	ret := _mock.Called(ctx, claims, key, qty)
 
 	if len(ret) == 0 {
 		panic("no return value specified for UpdateQty")
@@ -379,18 +411,18 @@ func (_mock *MockCartService) UpdateQty(claims *jwtadapter.AccessClaims, key str
 
 	var r0 *cart.Cart
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(*jwtadapter.AccessClaims, string, int) (*cart.Cart, error)); ok {
-		return returnFunc(claims, key, qty)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *jwtadapter.AccessClaims, string, int) (*cart.Cart, error)); ok {
+		return returnFunc(ctx, claims, key, qty)
 	}
-	if returnFunc, ok := ret.Get(0).(func(*jwtadapter.AccessClaims, string, int) *cart.Cart); ok {
-		r0 = returnFunc(claims, key, qty)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *jwtadapter.AccessClaims, string, int) *cart.Cart); ok {
+		r0 = returnFunc(ctx, claims, key, qty)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).(*cart.Cart)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(*jwtadapter.AccessClaims, string, int) error); ok {
-		r1 = returnFunc(claims, key, qty)
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *jwtadapter.AccessClaims, string, int) error); ok {
+		r1 = returnFunc(ctx, claims, key, qty)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -403,31 +435,37 @@ type MockCartService_UpdateQty_Call struct {
 }
 
 // UpdateQty is a helper method to define mock.On call
+//   - ctx context.Context
 //   - claims *jwtadapter.AccessClaims
 //   - key string
 //   - qty int
-func (_e *MockCartService_Expecter) UpdateQty(claims any, key any, qty any) *MockCartService_UpdateQty_Call {
-	return &MockCartService_UpdateQty_Call{Call: _e.mock.On("UpdateQty", claims, key, qty)}
+func (_e *MockCartService_Expecter) UpdateQty(ctx any, claims any, key any, qty any) *MockCartService_UpdateQty_Call {
+	return &MockCartService_UpdateQty_Call{Call: _e.mock.On("UpdateQty", ctx, claims, key, qty)}
 }
 
-func (_c *MockCartService_UpdateQty_Call) Run(run func(claims *jwtadapter.AccessClaims, key string, qty int)) *MockCartService_UpdateQty_Call {
+func (_c *MockCartService_UpdateQty_Call) Run(run func(ctx context.Context, claims *jwtadapter.AccessClaims, key string, qty int)) *MockCartService_UpdateQty_Call {
 	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 *jwtadapter.AccessClaims
+		var arg0 context.Context
 		if args[0] != nil {
-			arg0 = args[0].(*jwtadapter.AccessClaims)
+			arg0 = args[0].(context.Context)
 		}
-		var arg1 string
+		var arg1 *jwtadapter.AccessClaims
 		if args[1] != nil {
-			arg1 = args[1].(string)
+			arg1 = args[1].(*jwtadapter.AccessClaims)
 		}
-		var arg2 int
+		var arg2 string
 		if args[2] != nil {
-			arg2 = args[2].(int)
+			arg2 = args[2].(string)
+		}
+		var arg3 int
+		if args[3] != nil {
+			arg3 = args[3].(int)
 		}
 		run(
 			arg0,
 			arg1,
 			arg2,
+			arg3,
 		)
 	})
 	return _c
@@ -438,7 +476,7 @@ func (_c *MockCartService_UpdateQty_Call) Return(cart1 *cart.Cart, err error) *M
 	return _c
 }
 
-func (_c *MockCartService_UpdateQty_Call) RunAndReturn(run func(claims *jwtadapter.AccessClaims, key string, qty int) (*cart.Cart, error)) *MockCartService_UpdateQty_Call {
+func (_c *MockCartService_UpdateQty_Call) RunAndReturn(run func(ctx context.Context, claims *jwtadapter.AccessClaims, key string, qty int) (*cart.Cart, error)) *MockCartService_UpdateQty_Call {
 	_c.Call.Return(run)
 	return _c
 }

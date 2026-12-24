@@ -1,6 +1,7 @@
 package mongo
 
 import (
+	"context"
 	"fmt"
 	"time"
 
@@ -12,28 +13,28 @@ import (
 	"go.mongodb.org/mongo-driver/mongo/options"
 )
 
-func (r *repository) GetProducts(options ...product.RetrieveOptsFunc) ([]product.Product, error) {
+func (r *repository) GetProducts(ctx context.Context, options ...product.RetrieveOptsFunc) ([]product.Product, error) {
 	opts := product.ParseRetrieveOpts(options...)
 
-	ctx, cancel := r.newCtx()
+	ctx, cancel := context.WithTimeout(ctx, r.timeout)
 	defer cancel()
 
 	return PopulateAggregation[product.Product](ctx, r.productsColl, bson.A{}, r.productOptsToPopulateOpts(opts)...)
 }
 
-func (r *repository) GetProductByID(id string, options ...product.RetrieveOptsFunc) (*product.Product, error) {
+func (r *repository) GetProductByID(ctx context.Context, id string, options ...product.RetrieveOptsFunc) (*product.Product, error) {
 	opts := product.ParseRetrieveOpts(options...)
 
-	ctx, cancel := r.newCtx()
+	ctx, cancel := context.WithTimeout(ctx, r.timeout)
 	defer cancel()
 
 	return PopulateAggregationByID[product.Product](ctx, r.productsColl, id, r.productOptsToPopulateOpts(opts)...)
 }
 
-func (r *repository) GetProductByVariantID(id string, options ...product.RetrieveOptsFunc) (*product.Product, error) {
+func (r *repository) GetProductByVariantID(ctx context.Context, id string, options ...product.RetrieveOptsFunc) (*product.Product, error) {
 	opts := product.ParseRetrieveOpts(options...)
 
-	ctx, cancel := r.newCtx()
+	ctx, cancel := context.WithTimeout(ctx, r.timeout)
 	defer cancel()
 
 	objID, err := primitive.ObjectIDFromHex(id)
@@ -56,10 +57,10 @@ func (r *repository) GetProductByVariantID(id string, options ...product.Retriev
 	return &docs[0], nil
 }
 
-func (r *repository) GetProductBySlug(slug string, options ...product.RetrieveOptsFunc) (*product.Product, error) {
+func (r *repository) GetProductBySlug(ctx context.Context, slug string, options ...product.RetrieveOptsFunc) (*product.Product, error) {
 	opts := product.ParseRetrieveOpts(options...)
 
-	ctx, cancel := r.newCtx()
+	ctx, cancel := context.WithTimeout(ctx, r.timeout)
 	defer cancel()
 
 	docs, err := PopulateAggregation[product.Product](ctx, r.productsColl,
@@ -81,8 +82,8 @@ func (r *repository) GetProductBySlug(slug string, options ...product.RetrieveOp
 	return &docs[0], nil
 }
 
-func (r *repository) SlugTaken(slug, excludeID string) (bool, error) {
-	ctx, cancel := r.newCtx()
+func (r *repository) SlugTaken(ctx context.Context, slug, excludeID string) (bool, error) {
+	ctx, cancel := context.WithTimeout(ctx, r.timeout)
 	defer cancel()
 
 	filter := bson.M{"$or": bson.A{
@@ -126,8 +127,8 @@ func publicStages() bson.A {
 	}
 }
 
-func (r *repository) FindPublishedProducts(filter product.CatalogFilter, page product.Page) ([]product.Product, int, error) {
-	ctx, cancel := r.newCtx()
+func (r *repository) FindPublishedProducts(ctx context.Context, filter product.CatalogFilter, page product.Page) ([]product.Product, int, error) {
+	ctx, cancel := context.WithTimeout(ctx, r.timeout)
 	defer cancel()
 
 	page = page.Normalized()
@@ -174,8 +175,8 @@ func (r *repository) FindPublishedProducts(filter product.CatalogFilter, page pr
 	return prods, int(total), nil
 }
 
-func (r *repository) GetPublishedProductBySlug(slug string) (*product.Product, error) {
-	ctx, cancel := r.newCtx()
+func (r *repository) GetPublishedProductBySlug(ctx context.Context, slug string) (*product.Product, error) {
+	ctx, cancel := context.WithTimeout(ctx, r.timeout)
 	defer cancel()
 
 	match := publishedMatch()
@@ -207,8 +208,8 @@ func (r *repository) GetPublishedProductBySlug(slug string) (*product.Product, e
 	return &prods[0], nil
 }
 
-func (r *repository) GetPublishedCategories() ([]product.CategorySummary, error) {
-	ctx, cancel := r.newCtx()
+func (r *repository) GetPublishedCategories(ctx context.Context) ([]product.CategorySummary, error) {
+	ctx, cancel := context.WithTimeout(ctx, r.timeout)
 	defer cancel()
 
 	pipeline := bson.A{
@@ -245,8 +246,8 @@ func (r *repository) GetPublishedCategories() ([]product.CategorySummary, error)
 	return out, nil
 }
 
-func (r *repository) UpdateProductImages(id string, images []product.Image, variantImages map[string][]product.Image) (*product.Product, error) {
-	ctx, cancel := r.newCtx()
+func (r *repository) UpdateProductImages(ctx context.Context, id string, images []product.Image, variantImages map[string][]product.Image) (*product.Product, error) {
+	ctx, cancel := context.WithTimeout(ctx, r.timeout)
 	defer cancel()
 
 	objID, err := primitive.ObjectIDFromHex(id)
@@ -287,7 +288,7 @@ func (r *repository) UpdateProductImages(id string, images []product.Image, vari
 		return nil, errs.ErrDocumentNotFound
 	}
 
-	return r.GetProductByID(id)
+	return r.GetProductByID(ctx, id)
 }
 
 // assignVariantIDs gives every variant without an id a new ObjectID, so
@@ -300,8 +301,8 @@ func assignVariantIDs(prod *product.Product) {
 	}
 }
 
-func (r *repository) CreateProduct(prod *product.Product, options ...product.RetrieveOptsFunc) (*product.Product, error) {
-	ctx, cancel := r.newCtx()
+func (r *repository) CreateProduct(ctx context.Context, prod *product.Product, options ...product.RetrieveOptsFunc) (*product.Product, error) {
+	ctx, cancel := context.WithTimeout(ctx, r.timeout)
 	defer cancel()
 
 	assignVariantIDs(prod)
@@ -310,11 +311,11 @@ func (r *repository) CreateProduct(prod *product.Product, options ...product.Ret
 		return nil, err
 	}
 
-	return r.GetProductByID(doc.ID, options...)
+	return r.GetProductByID(ctx, doc.ID, options...)
 }
 
-func (r *repository) UpdateProductByID(id string, prod *product.Product, options ...product.RetrieveOptsFunc) (*product.Product, error) {
-	ctx, cancel := r.newCtx()
+func (r *repository) UpdateProductByID(ctx context.Context, id string, prod *product.Product, options ...product.RetrieveOptsFunc) (*product.Product, error) {
+	ctx, cancel := context.WithTimeout(ctx, r.timeout)
 	defer cancel()
 
 	assignVariantIDs(prod)
@@ -323,7 +324,7 @@ func (r *repository) UpdateProductByID(id string, prod *product.Product, options
 		return nil, err
 	}
 
-	return r.GetProductByID(doc.ID, options...)
+	return r.GetProductByID(ctx, doc.ID, options...)
 }
 
 func (r *repository) productOptsToPopulateOpts(opts *product.RetrieveOpts) []populateOpts {
@@ -336,7 +337,7 @@ func (r *repository) productOptsToPopulateOpts(opts *product.RetrieveOpts) []pop
 	}}
 }
 
-func (r *repository) GetProductsByVariantIDs(variantIDs []string) ([]product.Product, error) {
+func (r *repository) GetProductsByVariantIDs(ctx context.Context, variantIDs []string) ([]product.Product, error) {
 	if len(variantIDs) == 0 {
 		return []product.Product{}, nil
 	}
@@ -350,7 +351,7 @@ func (r *repository) GetProductsByVariantIDs(variantIDs []string) ([]product.Pro
 		objIDs = append(objIDs, objID)
 	}
 
-	ctx, cancel := r.newCtx()
+	ctx, cancel := context.WithTimeout(ctx, r.timeout)
 	defer cancel()
 
 	return PopulateAggregation[product.Product](ctx, r.productsColl, bson.A{
@@ -359,18 +360,18 @@ func (r *repository) GetProductsByVariantIDs(variantIDs []string) ([]product.Pro
 	})
 }
 
-func (r *repository) DecrementVariantStock(variantID string, qty int) error {
-	return r.incVariantStock(variantID, -qty, bson.M{"$gte": qty})
+func (r *repository) DecrementVariantStock(ctx context.Context, variantID string, qty int) error {
+	return r.incVariantStock(ctx, variantID, -qty, bson.M{"$gte": qty})
 }
 
-func (r *repository) IncrementVariantStock(variantID string, qty int) error {
-	return r.incVariantStock(variantID, qty, nil)
+func (r *repository) IncrementVariantStock(ctx context.Context, variantID string, qty int) error {
+	return r.incVariantStock(ctx, variantID, qty, nil)
 }
 
 // incVariantStock adds delta to an in-stock variant's stock. With
 // stockFilter, the variant's stock_qty must also match it (e.g. $gte the
 // amount taken), making the check and the update one atomic operation.
-func (r *repository) incVariantStock(variantID string, delta int, stockFilter bson.M) error {
+func (r *repository) incVariantStock(ctx context.Context, variantID string, delta int, stockFilter bson.M) error {
 	objID, err := primitive.ObjectIDFromHex(variantID)
 	if err != nil {
 		return errs.ErrInvalidID
@@ -381,7 +382,7 @@ func (r *repository) incVariantStock(variantID string, delta int, stockFilter bs
 		elem["stock_qty"] = stockFilter
 	}
 
-	ctx, cancel := r.newCtx()
+	ctx, cancel := context.WithTimeout(ctx, r.timeout)
 	defer cancel()
 
 	res, err := r.productsColl.UpdateOne(ctx,

@@ -117,20 +117,20 @@ func storedProduct() *product.Product {
 	}
 }
 
-func returnProduct(p *product.Product, _ ...product.RetrieveOptsFunc) (*product.Product, error) {
+func returnProduct(_ context.Context, p *product.Product, _ ...product.RetrieveOptsFunc) (*product.Product, error) {
 	return p, nil
 }
 
 func TestCreateProductGeneratesUniqueSlug(t *testing.T) {
 	d := newDeps(t)
-	d.repo.EXPECT().SlugTaken("minimal-wallet", "").Return(true, nil)
-	d.repo.EXPECT().SlugTaken("minimal-wallet-2", "").Return(false, nil)
-	d.counter.EXPECT().AddOneToProduct(adminClaims, product.Bags.Code()).Return(4, nil)
-	d.repo.EXPECT().CreateProduct(mock.Anything).RunAndReturn(returnProduct)
+	d.repo.EXPECT().SlugTaken(mock.Anything, "minimal-wallet", "").Return(true, nil)
+	d.repo.EXPECT().SlugTaken(mock.Anything, "minimal-wallet-2", "").Return(false, nil)
+	d.counter.EXPECT().AddOneToProduct(mock.Anything, adminClaims, product.Bags.Code()).Return(4, nil)
+	d.repo.EXPECT().CreateProduct(mock.Anything, mock.Anything).RunAndReturn(returnProduct)
 
 	in := newInput()
 	in.Images = []product.Image{img("smuggled", 0)}
-	got, err := d.svc.CreateProduct(adminClaims, in)
+	got, err := d.svc.CreateProduct(t.Context(), adminClaims, in)
 	require.NoError(t, err)
 	assert.Equal(t, "minimal-wallet-2", got.Slug)
 	assert.Empty(t, got.Images, "images can't be set through the form")
@@ -139,13 +139,13 @@ func TestCreateProductGeneratesUniqueSlug(t *testing.T) {
 
 func TestCreateProductNormalizesStaffSlug(t *testing.T) {
 	d := newDeps(t)
-	d.repo.EXPECT().SlugTaken("the-wallet", "").Return(false, nil)
-	d.counter.EXPECT().AddOneToProduct(adminClaims, product.Bags.Code()).Return(4, nil)
-	d.repo.EXPECT().CreateProduct(mock.Anything).RunAndReturn(returnProduct)
+	d.repo.EXPECT().SlugTaken(mock.Anything, "the-wallet", "").Return(false, nil)
+	d.counter.EXPECT().AddOneToProduct(mock.Anything, adminClaims, product.Bags.Code()).Return(4, nil)
+	d.repo.EXPECT().CreateProduct(mock.Anything, mock.Anything).RunAndReturn(returnProduct)
 
 	in := newInput()
 	in.Slug = "  The Wallet!! "
-	got, err := d.svc.CreateProduct(adminClaims, in)
+	got, err := d.svc.CreateProduct(t.Context(), adminClaims, in)
 	require.NoError(t, err)
 	assert.Equal(t, "the-wallet", got.Slug)
 }
@@ -154,7 +154,7 @@ func TestCreateProductRejectsBadDeposit(t *testing.T) {
 	d := newDeps(t)
 	in := newInput()
 	in.DepositPercent = 120
-	_, err := d.svc.CreateProduct(adminClaims, in)
+	_, err := d.svc.CreateProduct(t.Context(), adminClaims, in)
 	var valerr *formmap.ValidationError
 	assert.ErrorAs(t, err, &valerr)
 }
@@ -162,14 +162,14 @@ func TestCreateProductRejectsBadDeposit(t *testing.T) {
 func TestUpdateProductKeepsSlugAndImages(t *testing.T) {
 	d := newDeps(t)
 	stored := storedProduct()
-	d.repo.EXPECT().GetProductByID(prodID).Return(stored, nil)
-	d.repo.EXPECT().UpdateProductByID(prodID, mock.Anything).RunAndReturn(func(_ string, p *product.Product, _ ...product.RetrieveOptsFunc) (*product.Product, error) {
+	d.repo.EXPECT().GetProductByID(mock.Anything, prodID).Return(stored, nil)
+	d.repo.EXPECT().UpdateProductByID(mock.Anything, prodID, mock.Anything).RunAndReturn(func(_ context.Context, _ string, p *product.Product, _ ...product.RetrieveOptsFunc) (*product.Product, error) {
 		return p, nil
 	})
 
 	in := newInput()
 	in.Name = "Renamed Wallet"
-	got, err := d.svc.UpdateProductByID(adminClaims, prodID, in)
+	got, err := d.svc.UpdateProductByID(t.Context(), adminClaims, prodID, in)
 	require.NoError(t, err)
 	assert.Equal(t, "minimal-wallet", got.Slug, "an empty slug keeps the current one")
 	assert.Empty(t, got.SlugHistory)
@@ -182,15 +182,15 @@ func TestUpdateProductSlugChangeKeepsHistory(t *testing.T) {
 	d := newDeps(t)
 	stored := storedProduct()
 	stored.SlugHistory = []string{"older"}
-	d.repo.EXPECT().GetProductByID(prodID).Return(stored, nil)
-	d.repo.EXPECT().SlugTaken("new-wallet", prodID).Return(false, nil)
-	d.repo.EXPECT().UpdateProductByID(prodID, mock.Anything).RunAndReturn(func(_ string, p *product.Product, _ ...product.RetrieveOptsFunc) (*product.Product, error) {
+	d.repo.EXPECT().GetProductByID(mock.Anything, prodID).Return(stored, nil)
+	d.repo.EXPECT().SlugTaken(mock.Anything, "new-wallet", prodID).Return(false, nil)
+	d.repo.EXPECT().UpdateProductByID(mock.Anything, prodID, mock.Anything).RunAndReturn(func(_ context.Context, _ string, p *product.Product, _ ...product.RetrieveOptsFunc) (*product.Product, error) {
 		return p, nil
 	})
 
 	in := newInput()
 	in.Slug = "new-wallet"
-	got, err := d.svc.UpdateProductByID(adminClaims, prodID, in)
+	got, err := d.svc.UpdateProductByID(t.Context(), adminClaims, prodID, in)
 	require.NoError(t, err)
 	assert.Equal(t, "new-wallet", got.Slug)
 	assert.Equal(t, []string{"older", "minimal-wallet"}, got.SlugHistory)
@@ -199,28 +199,28 @@ func TestUpdateProductSlugChangeKeepsHistory(t *testing.T) {
 func TestWritesForbiddenForNonWriters(t *testing.T) {
 	for _, claims := range []*jwtadapter.AccessClaims{nil, customerClaims, moderatorClaims} {
 		d := newDeps(t)
-		_, err := d.svc.CreateProduct(claims, newInput())
+		_, err := d.svc.CreateProduct(t.Context(), claims, newInput())
 		assert.ErrorIs(t, err, errs.ErrForbidden)
-		_, err = d.svc.AddProductImage(claims, prodID, strings.NewReader("x"), "")
+		_, err = d.svc.AddProductImage(t.Context(), claims, prodID, strings.NewReader("x"), "")
 		assert.ErrorIs(t, err, errs.ErrForbidden)
-		_, err = d.svc.UpdateProductImage(claims, prodID, "a", "", nil)
+		_, err = d.svc.UpdateProductImage(t.Context(), claims, prodID, "a", "", nil)
 		assert.ErrorIs(t, err, errs.ErrForbidden)
-		_, err = d.svc.ReorderProductImages(claims, prodID, []string{"a"})
+		_, err = d.svc.ReorderProductImages(t.Context(), claims, prodID, []string{"a"})
 		assert.ErrorIs(t, err, errs.ErrForbidden)
-		_, err = d.svc.DeleteProductImage(claims, prodID, "a")
+		_, err = d.svc.DeleteProductImage(t.Context(), claims, prodID, "a")
 		assert.ErrorIs(t, err, errs.ErrForbidden)
 	}
 }
 
 func TestAddProductImage(t *testing.T) {
 	d := newDeps(t)
-	d.repo.EXPECT().GetProductByID(prodID).Return(storedProduct(), nil)
-	d.repo.EXPECT().UpdateProductImages(prodID, mock.Anything, map[string][]product.Image(nil)).
-		RunAndReturn(func(_ string, imgs []product.Image, _ map[string][]product.Image) (*product.Product, error) {
+	d.repo.EXPECT().GetProductByID(mock.Anything, prodID).Return(storedProduct(), nil)
+	d.repo.EXPECT().UpdateProductImages(mock.Anything, prodID, mock.Anything, map[string][]product.Image(nil)).
+		RunAndReturn(func(_ context.Context, _ string, imgs []product.Image, _ map[string][]product.Image) (*product.Product, error) {
 			return &product.Product{ID: prodID, Images: imgs}, nil
 		})
 
-	got, err := d.svc.AddProductImage(adminClaims, prodID, strings.NewReader("newhash"), "  Black   wallet ")
+	got, err := d.svc.AddProductImage(t.Context(), adminClaims, prodID, strings.NewReader("newhash"), "  Black   wallet ")
 	require.NoError(t, err)
 	require.Len(t, got.Images, 4)
 	added := got.Images[3]
@@ -234,16 +234,16 @@ func TestAddProductImage(t *testing.T) {
 func TestAddProductImageRejects(t *testing.T) {
 	t.Run("invalid image", func(t *testing.T) {
 		d := newDeps(t)
-		d.repo.EXPECT().GetProductByID(prodID).Return(storedProduct(), nil)
-		_, err := d.svc.AddProductImage(adminClaims, prodID, strings.NewReader("bad"), "")
+		d.repo.EXPECT().GetProductByID(mock.Anything, prodID).Return(storedProduct(), nil)
+		_, err := d.svc.AddProductImage(t.Context(), adminClaims, prodID, strings.NewReader("bad"), "")
 		assert.ErrorIs(t, err, errs.ErrInvalidImage)
 		assert.Empty(t, d.storage.saved)
 	})
 
 	t.Run("duplicate", func(t *testing.T) {
 		d := newDeps(t)
-		d.repo.EXPECT().GetProductByID(prodID).Return(storedProduct(), nil)
-		_, err := d.svc.AddProductImage(adminClaims, prodID, strings.NewReader("a"), "")
+		d.repo.EXPECT().GetProductByID(mock.Anything, prodID).Return(storedProduct(), nil)
+		_, err := d.svc.AddProductImage(t.Context(), adminClaims, prodID, strings.NewReader("a"), "")
 		assert.ErrorIs(t, err, product.ErrDuplicateImage)
 		assert.True(t, product.IsImageError(err))
 	})
@@ -252,16 +252,16 @@ func TestAddProductImageRejects(t *testing.T) {
 		d := newDeps(t)
 		p := storedProduct()
 		p.Images = make([]product.Image, product.MaxImagesPerProduct)
-		d.repo.EXPECT().GetProductByID(prodID).Return(p, nil)
-		_, err := d.svc.AddProductImage(adminClaims, prodID, strings.NewReader("x"), "")
+		d.repo.EXPECT().GetProductByID(mock.Anything, prodID).Return(p, nil)
+		_, err := d.svc.AddProductImage(t.Context(), adminClaims, prodID, strings.NewReader("x"), "")
 		assert.ErrorIs(t, err, product.ErrTooManyImages)
 	})
 
 	t.Run("storage failure cleans up", func(t *testing.T) {
 		d := newDeps(t)
 		d.storage.failOn = "large"
-		d.repo.EXPECT().GetProductByID(prodID).Return(storedProduct(), nil)
-		_, err := d.svc.AddProductImage(adminClaims, prodID, strings.NewReader("x"), "")
+		d.repo.EXPECT().GetProductByID(mock.Anything, prodID).Return(storedProduct(), nil)
+		_, err := d.svc.AddProductImage(t.Context(), adminClaims, prodID, strings.NewReader("x"), "")
 		assert.Error(t, err)
 		assert.Len(t, d.storage.deleted, len(product.ImageSizes))
 	})
@@ -269,9 +269,9 @@ func TestAddProductImageRejects(t *testing.T) {
 
 func TestReorderProductImages(t *testing.T) {
 	d := newDeps(t)
-	d.repo.EXPECT().GetProductByID(prodID).Return(storedProduct(), nil)
-	d.repo.EXPECT().UpdateProductImages(prodID, mock.Anything, mock.Anything).
-		RunAndReturn(func(_ string, imgs []product.Image, variants map[string][]product.Image) (*product.Product, error) {
+	d.repo.EXPECT().GetProductByID(mock.Anything, prodID).Return(storedProduct(), nil)
+	d.repo.EXPECT().UpdateProductImages(mock.Anything, prodID, mock.Anything, mock.Anything).
+		RunAndReturn(func(_ context.Context, _ string, imgs []product.Image, variants map[string][]product.Image) (*product.Product, error) {
 			assert.Equal(t, []string{"c", "a", "b"}, ids(imgs))
 			assert.Equal(t, []int{0, 1, 2}, orders(imgs))
 			// The variant's copy follows the new order.
@@ -280,7 +280,7 @@ func TestReorderProductImages(t *testing.T) {
 			return &product.Product{}, nil
 		})
 
-	_, err := d.svc.ReorderProductImages(adminClaims, prodID, []string{"c", "a", "b"})
+	_, err := d.svc.ReorderProductImages(t.Context(), adminClaims, prodID, []string{"c", "a", "b"})
 	require.NoError(t, err)
 }
 
@@ -293,8 +293,8 @@ func TestReorderProductImagesRejectsStaleOrder(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			d := newDeps(t)
-			d.repo.EXPECT().GetProductByID(prodID).Return(storedProduct(), nil)
-			_, err := d.svc.ReorderProductImages(adminClaims, prodID, order)
+			d.repo.EXPECT().GetProductByID(mock.Anything, prodID).Return(storedProduct(), nil)
+			_, err := d.svc.ReorderProductImages(t.Context(), adminClaims, prodID, order)
 			assert.ErrorIs(t, err, errs.ErrInvalidID)
 		})
 	}
@@ -302,9 +302,9 @@ func TestReorderProductImagesRejectsStaleOrder(t *testing.T) {
 
 func TestUpdateProductImage(t *testing.T) {
 	d := newDeps(t)
-	d.repo.EXPECT().GetProductByID(prodID).Return(storedProduct(), nil)
-	d.repo.EXPECT().UpdateProductImages(prodID, mock.Anything, mock.Anything).
-		RunAndReturn(func(_ string, imgs []product.Image, variants map[string][]product.Image) (*product.Product, error) {
+	d.repo.EXPECT().GetProductByID(mock.Anything, prodID).Return(storedProduct(), nil)
+	d.repo.EXPECT().UpdateProductImages(mock.Anything, prodID, mock.Anything, mock.Anything).
+		RunAndReturn(func(_ context.Context, _ string, imgs []product.Image, variants map[string][]product.Image) (*product.Product, error) {
 			assert.Equal(t, "Front", imgs[1].Alt)
 			assert.Empty(t, variants[variantA], "b is unassigned from A")
 			assert.Equal(t, []string{"b"}, ids(variants[variantB]))
@@ -312,28 +312,28 @@ func TestUpdateProductImage(t *testing.T) {
 			return &product.Product{}, nil
 		})
 
-	_, err := d.svc.UpdateProductImage(adminClaims, prodID, "b", "Front", []string{variantB})
+	_, err := d.svc.UpdateProductImage(t.Context(), adminClaims, prodID, "b", "Front", []string{variantB})
 	require.NoError(t, err)
 }
 
 func TestUpdateProductImageUnknownVariant(t *testing.T) {
 	d := newDeps(t)
-	d.repo.EXPECT().GetProductByID(prodID).Return(storedProduct(), nil)
-	_, err := d.svc.UpdateProductImage(adminClaims, prodID, "b", "", []string{"665dbe5ac352610c7e73ffff"})
+	d.repo.EXPECT().GetProductByID(mock.Anything, prodID).Return(storedProduct(), nil)
+	_, err := d.svc.UpdateProductImage(t.Context(), adminClaims, prodID, "b", "", []string{"665dbe5ac352610c7e73ffff"})
 	assert.ErrorIs(t, err, errs.ErrInvalidID)
 }
 
 func TestDeleteProductImage(t *testing.T) {
 	d := newDeps(t)
-	d.repo.EXPECT().GetProductByID(prodID).Return(storedProduct(), nil)
-	d.repo.EXPECT().UpdateProductImages(prodID, mock.Anything, mock.Anything).
-		RunAndReturn(func(_ string, imgs []product.Image, variants map[string][]product.Image) (*product.Product, error) {
+	d.repo.EXPECT().GetProductByID(mock.Anything, prodID).Return(storedProduct(), nil)
+	d.repo.EXPECT().UpdateProductImages(mock.Anything, prodID, mock.Anything, mock.Anything).
+		RunAndReturn(func(_ context.Context, _ string, imgs []product.Image, variants map[string][]product.Image) (*product.Product, error) {
 			assert.Equal(t, []string{"a", "c"}, ids(imgs))
 			assert.Empty(t, variants[variantA])
 			return &product.Product{}, nil
 		})
 
-	_, err := d.svc.DeleteProductImage(adminClaims, prodID, "b")
+	_, err := d.svc.DeleteProductImage(t.Context(), adminClaims, prodID, "b")
 	require.NoError(t, err)
 	assert.Len(t, d.storage.deleted, len(product.ImageSizes))
 	assert.Contains(t, d.storage.deleted, "products/"+prodID+"/b-thumb.webp")
@@ -341,8 +341,8 @@ func TestDeleteProductImage(t *testing.T) {
 
 func TestDeleteProductImageNotFound(t *testing.T) {
 	d := newDeps(t)
-	d.repo.EXPECT().GetProductByID(prodID).Return(storedProduct(), nil)
-	_, err := d.svc.DeleteProductImage(adminClaims, prodID, "zzz")
+	d.repo.EXPECT().GetProductByID(mock.Anything, prodID).Return(storedProduct(), nil)
+	_, err := d.svc.DeleteProductImage(t.Context(), adminClaims, prodID, "zzz")
 	assert.ErrorIs(t, err, errs.ErrDocumentNotFound)
 }
 
@@ -366,7 +366,7 @@ func TestCreateProductRejectsCategoryCode(t *testing.T) {
 	d := newDeps(t)
 	in := newInput()
 	in.Category = "WLET" // a category code, not the enum
-	_, err := d.svc.CreateProduct(adminClaims, in)
+	_, err := d.svc.CreateProduct(t.Context(), adminClaims, in)
 	var valerr *formmap.ValidationError
 	assert.ErrorAs(t, err, &valerr)
 }

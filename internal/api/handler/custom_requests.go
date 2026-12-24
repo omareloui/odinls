@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"io"
@@ -112,11 +113,11 @@ func (h *handler) SubmitCustomRequest(w http.ResponseWriter, r *http.Request) (t
 	}
 
 	// Make sure the customer has a client to order as.
-	if _, err := h.ownClient(claims); err != nil {
+	if _, err := h.ownClient(ctx, claims); err != nil {
 		return responder.Error(err)
 	}
 
-	req, err := h.app.CustomRequestService.SubmitRequest(claims, in, images)
+	req, err := h.app.CustomRequestService.SubmitRequest(ctx, claims, in, images)
 	if err != nil {
 		var verr *formmap.ValidationError
 		switch {
@@ -134,7 +135,7 @@ func (h *handler) SubmitCustomRequest(w http.ResponseWriter, r *http.Request) (t
 
 func (h *handler) GetAccountRequests(w http.ResponseWriter, r *http.Request) (templ.Component, error) {
 	claims := getClaims(r.Context())
-	reqs, err := h.app.CustomRequestService.GetMyRequests(claims)
+	reqs, err := h.app.CustomRequestService.GetMyRequests(r.Context(), claims)
 	if err != nil {
 		return responder.Error(err)
 	}
@@ -143,11 +144,11 @@ func (h *handler) GetAccountRequests(w http.ResponseWriter, r *http.Request) (te
 
 func (h *handler) GetAccountRequest(w http.ResponseWriter, r *http.Request) (templ.Component, error) {
 	claims := getClaims(r.Context())
-	req, err := h.app.CustomRequestService.GetMyRequestByRef(claims, r.PathValue("ref"))
+	req, err := h.app.CustomRequestService.GetMyRequestByRef(r.Context(), claims, r.PathValue("ref"))
 	if err != nil {
 		return responder.Error(err)
 	}
-	accept, err := h.acceptForm(claims, req, nil)
+	accept, err := h.acceptForm(r.Context(), claims, req, nil)
 	if err != nil {
 		return responder.Error(err)
 	}
@@ -157,22 +158,22 @@ func (h *handler) GetAccountRequest(w http.ResponseWriter, r *http.Request) (tem
 
 // acceptForm is the accept form for req, preselecting in's choices (or
 // delivery to the default address).
-func (h *handler) acceptForm(claims *jwtadapter.AccessClaims, req *customrequest.CustomRequest, in *order.CheckoutInput) (*views.AcceptForm, error) {
+func (h *handler) acceptForm(ctx context.Context, claims *jwtadapter.AccessClaims, req *customrequest.CustomRequest, in *order.CheckoutInput) (*views.AcceptForm, error) {
 	if !req.CanAccept() {
 		return nil, nil
 	}
-	cli, err := h.ownClient(claims)
+	cli, err := h.ownClient(ctx, claims)
 	if err != nil {
 		return nil, err
 	}
-	zones, err := h.app.ShippingService.GetDeliveryZones()
+	zones, err := h.app.ShippingService.GetDeliveryZones(ctx)
 	if err != nil {
 		return nil, err
 	}
 	a := &views.AcceptForm{
 		Addresses:       cli.Addresses,
 		CanDeliver:      len(zones) > 0 && len(cli.Addresses) > 0,
-		PickupAvailable: h.app.ShippingService.PickupAvailable(),
+		PickupAvailable: h.app.ShippingService.PickupAvailable(ctx),
 	}
 	if in != nil {
 		a.ShippingMethod, a.AddressID = string(in.ShippingMethod), in.AddressID
@@ -195,7 +196,7 @@ func (h *handler) AcceptAccountRequest(w http.ResponseWriter, r *http.Request) (
 	}
 	in := checkoutInputFromValues(r.PostForm)
 
-	_, ord, err := h.app.CustomRequestService.AcceptQuote(claims, r.PathValue("ref"), in)
+	_, ord, err := h.app.CustomRequestService.AcceptQuote(ctx, claims, r.PathValue("ref"), in)
 	if err == nil {
 		return responder.RedirectHX(w, responder.WithPath(views.AccountOrderPath(ord.Ref)+"?placed=1"))
 	}
@@ -216,7 +217,7 @@ func (h *handler) AcceptAccountRequest(w http.ResponseWriter, r *http.Request) (
 		logger.FromCtx(ctx).Error("accepting a custom request quote", zap.Error(err))
 		return responder.Error(err)
 	}
-	return h.accountRequestResponse(claims, r.PathValue("ref"), in, views.RequestPanels{Action: msg})
+	return h.accountRequestResponse(ctx, claims, r.PathValue("ref"), in, views.RequestPanels{Action: msg})
 }
 
 func (h *handler) WithdrawAccountRequest(w http.ResponseWriter, r *http.Request) (templ.Component, error) {
@@ -225,23 +226,23 @@ func (h *handler) WithdrawAccountRequest(w http.ResponseWriter, r *http.Request)
 		return responder.BadRequest()
 	}
 	ref := r.PathValue("ref")
-	if _, err := h.app.CustomRequestService.WithdrawMyRequest(claims, ref, r.PostForm.Get("reason")); err != nil {
+	if _, err := h.app.CustomRequestService.WithdrawMyRequest(r.Context(), claims, ref, r.PostForm.Get("reason")); err != nil {
 		msg := requestActionMsg(err)
 		if msg == "" {
 			return responder.Error(err)
 		}
-		return h.accountRequestResponse(claims, ref, nil, views.RequestPanels{Action: msg})
+		return h.accountRequestResponse(r.Context(), claims, ref, nil, views.RequestPanels{Action: msg})
 	}
-	return h.accountRequestResponse(claims, ref, nil, views.RequestPanels{})
+	return h.accountRequestResponse(r.Context(), claims, ref, nil, views.RequestPanels{})
 }
 
 // accountRequestResponse re-renders the customer's request page.
-func (h *handler) accountRequestResponse(claims *jwtadapter.AccessClaims, ref string, in *order.CheckoutInput, panels views.RequestPanels) (templ.Component, error) {
-	req, err := h.app.CustomRequestService.GetMyRequestByRef(claims, ref)
+func (h *handler) accountRequestResponse(ctx context.Context, claims *jwtadapter.AccessClaims, ref string, in *order.CheckoutInput, panels views.RequestPanels) (templ.Component, error) {
+	req, err := h.app.CustomRequestService.GetMyRequestByRef(ctx, claims, ref)
 	if err != nil {
 		return responder.Error(err)
 	}
-	accept, err := h.acceptForm(claims, req, in)
+	accept, err := h.acceptForm(ctx, claims, req, in)
 	if err != nil {
 		return responder.Error(err)
 	}
@@ -255,13 +256,13 @@ func (h *handler) PostAccountRequestMessage(w http.ResponseWriter, r *http.Reque
 	}
 	ref := r.PathValue("ref")
 	path := views.AccountRequestPath(ref, "messages")
-	req, err := h.app.CustomRequestService.PostMyMessage(claims, ref, r.PostForm.Get("body"))
+	req, err := h.app.CustomRequestService.PostMyMessage(r.Context(), claims, ref, r.PostForm.Get("body"))
 	if err != nil {
 		msg := requestActionMsg(err)
 		if msg == "" {
 			return responder.Error(err)
 		}
-		req, gerr := h.app.CustomRequestService.GetMyRequestByRef(claims, ref)
+		req, gerr := h.app.CustomRequestService.GetMyRequestByRef(r.Context(), claims, ref)
 		if gerr != nil {
 			return responder.Error(gerr)
 		}
@@ -274,7 +275,7 @@ func (h *handler) PostAccountRequestMessage(w http.ResponseWriter, r *http.Reque
 // request.
 func (h *handler) GetAccountRequestImage(w http.ResponseWriter, r *http.Request) {
 	claims := getClaims(r.Context())
-	f, att, err := h.app.CustomRequestService.OpenMyImage(claims, r.PathValue("ref"), r.PathValue("imageID"))
+	f, att, err := h.app.CustomRequestService.OpenMyImage(r.Context(), claims, r.PathValue("ref"), r.PathValue("imageID"))
 	servePrivateImage(w, r, f, att, err)
 }
 
@@ -286,7 +287,7 @@ func (h *handler) GetRequests(w http.ResponseWriter, r *http.Request) (templ.Com
 	if !status.IsValid() {
 		status = ""
 	}
-	reqs, err := h.app.CustomRequestService.GetRequests(claims, status)
+	reqs, err := h.app.CustomRequestService.GetRequests(r.Context(), claims, status)
 	if err != nil {
 		return responder.Error(err)
 	}
@@ -295,18 +296,18 @@ func (h *handler) GetRequests(w http.ResponseWriter, r *http.Request) (templ.Com
 
 func (h *handler) GetRequest(w http.ResponseWriter, r *http.Request) (templ.Component, error) {
 	claims := getClaims(r.Context())
-	req, err := h.app.CustomRequestService.GetRequestByID(claims, r.PathValue("id"))
+	req, err := h.app.CustomRequestService.GetRequestByID(r.Context(), claims, r.PathValue("id"))
 	if err != nil {
 		return responder.Error(err)
 	}
-	return responder.OK(responder.WithComponent(views.DashRequestPage(claims, req, h.newQuoteForm(req), h.app.CustomRequestService.MinDepositPercent(), views.RequestPanels{})))
+	return responder.OK(responder.WithComponent(views.DashRequestPage(claims, req, h.newQuoteForm(r.Context(), req), h.app.CustomRequestService.MinDepositPercent(r.Context()), views.RequestPanels{})))
 }
 
 // newQuoteForm prefills the quote form from the current quote, or with the
 // minimum deposit and the default validity.
-func (h *handler) newQuoteForm(req *customrequest.CustomRequest) *views.QuoteFormData {
+func (h *handler) newQuoteForm(ctx context.Context, req *customrequest.CustomRequest) *views.QuoteFormData {
 	in := &customrequest.QuoteInput{
-		DepositPercent: h.app.CustomRequestService.MinDepositPercent(),
+		DepositPercent: h.app.CustomRequestService.MinDepositPercent(ctx),
 		ValidUntil:     time.Now().Add(defaultQuoteValidity),
 	}
 	if q := req.Quote; q != nil {
@@ -348,26 +349,26 @@ func (h *handler) QuoteRequest(w http.ResponseWriter, r *http.Request) (templ.Co
 		qf.ValidUntil.Error = "Pick a valid date"
 	}
 	if qf.Price.Error != "" || qf.DepositPercent.Error != "" || qf.LeadTimeDays.Error != "" || qf.ValidUntil.Error != "" {
-		return h.dashRequestResponse(claims, id, qf, views.RequestPanels{})
+		return h.dashRequestResponse(r.Context(), claims, id, qf, views.RequestPanels{})
 	}
 	// The date picks a day: the quote holds until its end.
 	if !in.ValidUntil.IsZero() {
 		in.ValidUntil = in.ValidUntil.Add(24*time.Hour - time.Second)
 	}
 
-	_, err = h.app.CustomRequestService.SendQuote(claims, id, in)
+	_, err = h.app.CustomRequestService.SendQuote(r.Context(), claims, id, in)
 	var verr *formmap.ValidationError
 	switch {
 	case err == nil:
-		return h.dashRequestResponse(claims, id, nil, views.RequestPanels{})
+		return h.dashRequestResponse(r.Context(), claims, id, nil, views.RequestPanels{})
 	case errors.As(err, &verr):
 		mapped := &views.QuoteFormData{}
 		h.fm.MapToForm(in, err, mapped)
 		qf.Price.Error, qf.DepositPercent.Error = mapped.Price.Error, mapped.DepositPercent.Error
 		qf.LeadTimeDays.Error, qf.Note.Error, qf.ValidUntil.Error = mapped.LeadTimeDays.Error, mapped.Note.Error, mapped.ValidUntil.Error
-		return h.dashRequestResponse(claims, id, qf, views.RequestPanels{})
+		return h.dashRequestResponse(r.Context(), claims, id, qf, views.RequestPanels{})
 	case requestActionMsg(err) != "":
-		return h.dashRequestResponse(claims, id, qf, views.RequestPanels{Action: requestActionMsg(err)})
+		return h.dashRequestResponse(r.Context(), claims, id, qf, views.RequestPanels{Action: requestActionMsg(err)})
 	}
 	return responder.Error(err)
 }
@@ -378,14 +379,14 @@ func (h *handler) DeclineRequestByStaff(w http.ResponseWriter, r *http.Request) 
 	if err := r.ParseForm(); err != nil {
 		return responder.BadRequest()
 	}
-	if _, err := h.app.CustomRequestService.DeclineRequest(claims, id, r.PostForm.Get("reason")); err != nil {
+	if _, err := h.app.CustomRequestService.DeclineRequest(r.Context(), claims, id, r.PostForm.Get("reason")); err != nil {
 		msg := requestActionMsg(err)
 		if msg == "" {
 			return responder.Error(err)
 		}
-		return h.dashRequestResponse(claims, id, nil, views.RequestPanels{Action: msg})
+		return h.dashRequestResponse(r.Context(), claims, id, nil, views.RequestPanels{Action: msg})
 	}
-	return h.dashRequestResponse(claims, id, nil, views.RequestPanels{})
+	return h.dashRequestResponse(r.Context(), claims, id, nil, views.RequestPanels{})
 }
 
 func (h *handler) PostRequestMessage(w http.ResponseWriter, r *http.Request) (templ.Component, error) {
@@ -395,13 +396,13 @@ func (h *handler) PostRequestMessage(w http.ResponseWriter, r *http.Request) (te
 		return responder.BadRequest()
 	}
 	path := views.DashPath("requests", id, "messages")
-	req, err := h.app.CustomRequestService.PostStaffMessage(claims, id, r.PostForm.Get("body"))
+	req, err := h.app.CustomRequestService.PostStaffMessage(r.Context(), claims, id, r.PostForm.Get("body"))
 	if err != nil {
 		msg := requestActionMsg(err)
 		if msg == "" {
 			return responder.Error(err)
 		}
-		req, gerr := h.app.CustomRequestService.GetRequestByID(claims, id)
+		req, gerr := h.app.CustomRequestService.GetRequestByID(r.Context(), claims, id)
 		if gerr != nil {
 			return responder.Error(gerr)
 		}
@@ -412,21 +413,21 @@ func (h *handler) PostRequestMessage(w http.ResponseWriter, r *http.Request) (te
 
 // dashRequestResponse re-renders the staff request page's body (qf nil =
 // a fresh quote form).
-func (h *handler) dashRequestResponse(claims *jwtadapter.AccessClaims, id string, qf *views.QuoteFormData, panels views.RequestPanels) (templ.Component, error) {
-	req, err := h.app.CustomRequestService.GetRequestByID(claims, id)
+func (h *handler) dashRequestResponse(ctx context.Context, claims *jwtadapter.AccessClaims, id string, qf *views.QuoteFormData, panels views.RequestPanels) (templ.Component, error) {
+	req, err := h.app.CustomRequestService.GetRequestByID(ctx, claims, id)
 	if err != nil {
 		return responder.Error(err)
 	}
 	if qf == nil {
-		qf = h.newQuoteForm(req)
+		qf = h.newQuoteForm(ctx, req)
 	}
-	return responder.OK(responder.WithComponent(views.DashRequestDetail(claims, req, qf, h.app.CustomRequestService.MinDepositPercent(), panels)))
+	return responder.OK(responder.WithComponent(views.DashRequestDetail(claims, req, qf, h.app.CustomRequestService.MinDepositPercent(ctx), panels)))
 }
 
 // GetRequestImage serves any request's reference image to staff.
 func (h *handler) GetRequestImage(w http.ResponseWriter, r *http.Request) {
 	claims := getClaims(r.Context())
-	f, att, err := h.app.CustomRequestService.OpenImage(claims, r.PathValue("id"), r.PathValue("imageID"))
+	f, att, err := h.app.CustomRequestService.OpenImage(r.Context(), claims, r.PathValue("id"), r.PathValue("imageID"))
 	servePrivateImage(w, r, f, att, err)
 }
 
