@@ -38,16 +38,27 @@ type OrderItemFormData struct {
 type OrderItemSnapshotFormData struct {
 	ProductID formmap.FormInputData
 	VariantID formmap.FormInputData
+	// Read only: what the stored item was ordered as.
+	Custom      formmap.FormInputData
+	ProductName formmap.FormInputData
+	Price       formmap.FormInputData
 }
 
 // MarshalJSON flattens the item into the shape the Alpine order form uses.
+// snapshot_price and snapshot_variant let the form price a kept item (same
+// variant, or a custom piece) at its stored price, as the server does.
 func (i OrderItemFormData) MarshalJSON() ([]byte, error) {
-	return json.Marshal(map[string]alpineInputData{
-		"id":           toAlpineInput(i.ID),
-		"product_id":   toAlpineInput(i.Snapshot.ProductID),
-		"variant_id":   toAlpineInput(i.Snapshot.VariantID),
-		"custom_price": toAlpineInput(i.CustomUnitPrice),
-		"quantity":     toAlpineInput(i.Quantity),
+	price, _ := strconv.ParseFloat(i.Snapshot.Price.Value, 64)
+	return json.Marshal(map[string]any{
+		"id":               toAlpineInput(i.ID),
+		"product_id":       toAlpineInput(i.Snapshot.ProductID),
+		"variant_id":       toAlpineInput(i.Snapshot.VariantID),
+		"custom_price":     toAlpineInput(i.CustomUnitPrice),
+		"quantity":         toAlpineInput(i.Quantity),
+		"custom":           isChecked(i.Snapshot.Custom.Value),
+		"name":             i.Snapshot.ProductName.Value,
+		"snapshot_price":   price,
+		"snapshot_variant": i.Snapshot.VariantID.Value,
 	})
 }
 
@@ -255,9 +266,16 @@ templ orderItemFormBody() {
 			>Remove</button>
 		</div>
 		<input type="hidden" :name="`item_id-${idx}`" :value="item.id.value"/>
-		@alpineSelect("Product", "`item_product-${idx}`", "Select a product...", "item.rand", "productsOptions", "item.product_id")
+		<template x-if="item.custom">
+			<p class="text-sm"><span class="badge badge-progress mr-2">Custom piece</span><span x-text="item.name"></span></p>
+		</template>
+		<template x-if="!item.custom">
+			@alpineSelect("Product", "`item_product-${idx}`", "Select a product...", "item.rand", "productsOptions", "item.product_id")
+		</template>
 		<div class="grid gap-4 sm:grid-cols-6">
-			@alpineSelect("Variant", "`item_variant-${idx}`", "Select a variant...", "item.rand", "variantsOptions", "item.variant_id", "sm:col-span-3")
+			<template x-if="!item.custom">
+				@alpineSelect("Variant", "`item_variant-${idx}`", "Select a variant...", "item.rand", "variantsOptions", "item.variant_id", "sm:col-span-3")
+			</template>
 			@alpineMoneyInput("Custom Price", "`item_custom_price-${idx}`", "item.rand", "item.custom_price", "sm:col-span-2")
 			@alpineInput("Quantity", "number", "`item_quantity-${idx}`", "e.g. 2", "item.rand", "item.quantity")
 		</div>
@@ -321,7 +339,12 @@ templ orderCard(ord *order.Order, errMsg string) {
 			</div>
 			<div class="flex flex-wrap items-center gap-2">
 				if ord.SourceOrStaff() != order.SourceStaff {
-					<span class="badge badge-neutral">{ ord.SourceOrStaff().View() }</span>
+					<span class="badge badge-neutral">
+						{ ord.SourceOrStaff().View() }
+						if ord.CustomRequestRef != "" {
+							{ " " + ord.CustomRequestRef }
+						}
+					</span>
 				}
 				if ord.Deposit.Status == order.DepositRefundPending {
 					<span class="badge badge-danger">Refund pending</span>

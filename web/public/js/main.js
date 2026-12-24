@@ -14,6 +14,14 @@ function calculateItemPrice(products, item) {
       return num;
     }
   }
+  // Items that keep their variant (and custom pieces) keep their stored
+  // price, personalization surcharge included.
+  if (
+    item.snapshot_price &&
+    (item.custom || (item.id?.value && item.variant_id?.value === item.snapshot_variant))
+  ) {
+    return item.snapshot_price;
+  }
   const prodId = item.product_id?.value;
   const varId = item.variant_id?.value;
   if (!varId || !prodId) return 0;

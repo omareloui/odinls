@@ -42,8 +42,8 @@ Request flow: `router` → middleware → `handler` → `Application.<X>Service`
 
 ### Domains (`internal/application/core/<domain>/`)
 
-Each domain (cart, client, counter, material, order, product, settings,
-shipping, supplier, user) holds:
+Each domain (cart, client, counter, customrequest, material, order, product,
+settings, shipping, supplier, user) holds:
 `model.go` (structs with `bson`, `validate`, and sanitizer tags), `service.go`
 (the `<X>Service` interface), `repository.go` (the `<X>Repository` interface),
 `logic.go` (service implementation), optionally `enums.go` / `opts.go`.
@@ -94,6 +94,21 @@ Service conventions (see `core/supplier/logic.go`):
   issue), adds the surcharge to `UnitPrice` and raises the line's deposit to
   `CUSTOM_MIN_DEPOSIT_PERCENT` (`product.WithCustomMinDeposit`, via
   `application.Options`); order snapshots keep `Personalization` + `Surcharge`.
+- Custom requests (`core/customrequest`): customers file a request
+  (`/custom`, category, description, budget, wanted-by date, up to 5
+  reference images in the private `FileStore` under `requests/<ref>/`, streamed
+  by `GetAccountRequestImage`/`GetRequestImage`), staff quote it at
+  `/dashboard/requests/{id}` (price, deposit ≥ `CUSTOM_MIN_DEPOSIT_PERCENT`, lead
+  time, valid until) and both sides talk in a message thread (atomic `$push`).
+  Quotes past `ValidUntil` become `EXPIRED` lazily on read; staff can re-quote.
+  Accepting at `/account/requests/{ref}` calls `OrderService.PlaceCustomOrder`
+  (system flow, idempotent on the `custom-request:<id>` checkout token): a
+  `CUSTOM_REQUEST` order with one `Snapshot.Custom` item (no product/variant),
+  the quoted deposit and the customer's shipping choice, then the usual deposit
+  proof flow. Status changes use optimistic concurrency
+  (`UpdateRequest(r, prevUpdatedAt)` → `ErrConflict`). Events: `Submitted`,
+  `Quoted`, `MessagePosted`, `Closed`, `Accepted` (no email; `order.Placed`
+  covers it).
 - Order tracking (`core/order/tracking.go`): every status change goes
   through `Order.setStatus` (appends `StatusHistory`, stamps timeline dates,
   `IN_PROGRESS` sets `MaterialsCommittedAt`). Cancels (customer

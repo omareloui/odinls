@@ -346,6 +346,9 @@ templ productMain(accessClaims *jwtadapter.AccessClaims, p *product.PublicProduc
 					A { formatPercent(p.DepositPercent) } deposit is required to start crafting your piece.
 				</p>
 			}
+			<p class="mt-4 text-sm text-walnut">
+				Want it different? <a href={ templ.SafeURL(CustomRequestPath + "?category=" + string(p.Category)) } class="link">Request a custom piece</a>.
+			</p>
 
 		</div>
 	</div>

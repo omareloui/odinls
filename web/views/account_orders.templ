@@ -78,6 +78,9 @@ templ AccountOrderPage(access *jwtadapter.AccessClaims, o *order.Order, justPlac
 			<div class="flex flex-wrap items-center gap-2">
 				<span class={ "badge", orderStatusTone(o.Status) }>{ o.Status.View() }</span>
 				<span class="meta text-sm">Placed { o.Timeline.IssuanceDate.Format("2 Jan 2006") }</span>
+				if o.CustomRequestRef != "" {
+					<a href={ templ.SafeURL(AccountRequestPath(o.CustomRequestRef)) } class="link text-sm" hx-boost="true">From your custom request</a>
+				}
 			</div>
 			if o.Status == order.StatusCanceled {
 				@orderCanceledNotice(o)

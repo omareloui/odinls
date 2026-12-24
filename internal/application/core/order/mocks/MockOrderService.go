@@ -1035,6 +1035,74 @@ func (_c *MockOrderService_OpenPaymentProof_Call) RunAndReturn(run func(claims *
 	return _c
 }
 
+// PlaceCustomOrder provides a mock function for the type MockOrderService
+func (_mock *MockOrderService) PlaceCustomOrder(claims *jwtadapter.AccessClaims, in *order.CustomOrderInput) (*order.Order, error) {
+	ret := _mock.Called(claims, in)
+
+	if len(ret) == 0 {
+		panic("no return value specified for PlaceCustomOrder")
+	}
+
+	var r0 *order.Order
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(*jwtadapter.AccessClaims, *order.CustomOrderInput) (*order.Order, error)); ok {
+		return returnFunc(claims, in)
+	}
+	if returnFunc, ok := ret.Get(0).(func(*jwtadapter.AccessClaims, *order.CustomOrderInput) *order.Order); ok {
+		r0 = returnFunc(claims, in)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*order.Order)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(*jwtadapter.AccessClaims, *order.CustomOrderInput) error); ok {
+		r1 = returnFunc(claims, in)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockOrderService_PlaceCustomOrder_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'PlaceCustomOrder'
+type MockOrderService_PlaceCustomOrder_Call struct {
+	*mock.Call
+}
+
+// PlaceCustomOrder is a helper method to define mock.On call
+//   - claims *jwtadapter.AccessClaims
+//   - in *order.CustomOrderInput
+func (_e *MockOrderService_Expecter) PlaceCustomOrder(claims any, in any) *MockOrderService_PlaceCustomOrder_Call {
+	return &MockOrderService_PlaceCustomOrder_Call{Call: _e.mock.On("PlaceCustomOrder", claims, in)}
+}
+
+func (_c *MockOrderService_PlaceCustomOrder_Call) Run(run func(claims *jwtadapter.AccessClaims, in *order.CustomOrderInput)) *MockOrderService_PlaceCustomOrder_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 *jwtadapter.AccessClaims
+		if args[0] != nil {
+			arg0 = args[0].(*jwtadapter.AccessClaims)
+		}
+		var arg1 *order.CustomOrderInput
+		if args[1] != nil {
+			arg1 = args[1].(*order.CustomOrderInput)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockOrderService_PlaceCustomOrder_Call) Return(order1 *order.Order, err error) *MockOrderService_PlaceCustomOrder_Call {
+	_c.Call.Return(order1, err)
+	return _c
+}
+
+func (_c *MockOrderService_PlaceCustomOrder_Call) RunAndReturn(run func(claims *jwtadapter.AccessClaims, in *order.CustomOrderInput) (*order.Order, error)) *MockOrderService_PlaceCustomOrder_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // PlaceStorefrontOrder provides a mock function for the type MockOrderService
 func (_mock *MockOrderService) PlaceStorefrontOrder(claims *jwtadapter.AccessClaims, input *order.CheckoutInput) (*order.Order, error) {
 	ret := _mock.Called(claims, input)

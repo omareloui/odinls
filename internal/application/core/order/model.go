@@ -33,8 +33,11 @@ type Order struct {
 
 	// Source is where the order came from (staff when empty, for orders
 	// made before sources existed).
-	Source        SourceEnum        `json:"source,omitzero" bson:"source,omitempty"`
-	PaymentMethod PaymentMethodEnum `json:"payment_method,omitzero" bson:"payment_method,omitempty"`
+	Source SourceEnum `json:"source,omitzero" bson:"source,omitempty"`
+	// CustomRequestRef is the custom request a CUSTOM_REQUEST order was
+	// quoted in.
+	CustomRequestRef string            `json:"custom_request_ref,omitzero" bson:"custom_request_ref,omitempty"`
+	PaymentMethod    PaymentMethodEnum `json:"payment_method,omitzero" bson:"payment_method,omitempty"`
 
 	ShippingMethod shipping.Method `json:"shipping_method,omitzero" bson:"shipping_method,omitempty"`
 	// ShippingAddress is a copy of the delivery address at checkout.

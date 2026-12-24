@@ -192,6 +192,7 @@ func (s *orderService) UpdateOrderByID(claims *jwtadapter.AccessClaims, id strin
 	// Checkout and payment details have their own flows (deposit actions,
 	// proofs); the edit form never changes them.
 	uord.Source = curr.Source
+	uord.CustomRequestRef = curr.CustomRequestRef
 	uord.PaymentMethod = curr.PaymentMethod
 	uord.ShippingMethod = curr.ShippingMethod
 	uord.ShippingAddress = curr.ShippingAddress

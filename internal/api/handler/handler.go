@@ -56,6 +56,14 @@ type Handler interface {
 	AddAccountOrderProof(w http.ResponseWriter, r *http.Request) (templ.Component, error)
 	CancelAccountOrder(w http.ResponseWriter, r *http.Request) (templ.Component, error)
 
+	GetCustomRequest(w http.ResponseWriter, r *http.Request) (templ.Component, error)
+	SubmitCustomRequest(w http.ResponseWriter, r *http.Request) (templ.Component, error)
+	GetAccountRequests(w http.ResponseWriter, r *http.Request) (templ.Component, error)
+	GetAccountRequest(w http.ResponseWriter, r *http.Request) (templ.Component, error)
+	AcceptAccountRequest(w http.ResponseWriter, r *http.Request) (templ.Component, error)
+	WithdrawAccountRequest(w http.ResponseWriter, r *http.Request) (templ.Component, error)
+	PostAccountRequestMessage(w http.ResponseWriter, r *http.Request) (templ.Component, error)
+
 	GetCart(w http.ResponseWriter, r *http.Request) (templ.Component, error)
 	GetCartCount(w http.ResponseWriter, r *http.Request) (templ.Component, error)
 	AddCartItem(w http.ResponseWriter, r *http.Request) (templ.Component, error)
@@ -111,6 +119,12 @@ type Handler interface {
 	EditOrderItemCraftsman(w http.ResponseWriter, r *http.Request) (templ.Component, error)
 	GetMyWork(w http.ResponseWriter, r *http.Request) (templ.Component, error)
 
+	GetRequests(w http.ResponseWriter, r *http.Request) (templ.Component, error)
+	GetRequest(w http.ResponseWriter, r *http.Request) (templ.Component, error)
+	QuoteRequest(w http.ResponseWriter, r *http.Request) (templ.Component, error)
+	DeclineRequestByStaff(w http.ResponseWriter, r *http.Request) (templ.Component, error)
+	PostRequestMessage(w http.ResponseWriter, r *http.Request) (templ.Component, error)
+
 	GetShippingZones(w http.ResponseWriter, r *http.Request) (templ.Component, error)
 	EditShippingZone(w http.ResponseWriter, r *http.Request) (templ.Component, error)
 
@@ -134,6 +148,10 @@ type Handler interface {
 	// (to its owner and to staff).
 	GetAccountOrderProof(w http.ResponseWriter, r *http.Request)
 	GetOrderProof(w http.ResponseWriter, r *http.Request)
+	// GetAccountRequestImage and GetRequestImage stream a private custom
+	// request reference image (to its owner and to staff).
+	GetAccountRequestImage(w http.ResponseWriter, r *http.Request)
+	GetRequestImage(w http.ResponseWriter, r *http.Request)
 
 	// StoreContext is a middleware that puts the store settings in the
 	// request context, for the storefront layout and SEO tags.

@@ -18,6 +18,9 @@
   phase 02)
 - ~~email customers and staff about orders; email verification and password
   reset~~ (done: storefront phase 08)
+- ~~personalized products and custom requests (quote → accept → deposit)~~
+  (done: storefront phase 09, `/custom`, `/account/requests`,
+  `/dashboard/requests`)
 
 ### Bugs
 

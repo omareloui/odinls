@@ -29,7 +29,7 @@ func (h *handler) Sitemap(w http.ResponseWriter, r *http.Request) {
 	l := logger.FromCtx(ctx)
 	st := settings.FromContext(ctx)
 
-	paths := []string{"/", "/products", "/about"}
+	paths := []string{"/", "/products", "/about", views.CustomRequestPath}
 
 	categories, err := h.app.ProductService.GetPublishedCategories(nil)
 	if err != nil {

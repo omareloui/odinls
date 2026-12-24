@@ -4,6 +4,7 @@ import (
 	"github.com/omareloui/odinls/internal/application/core/cart"
 	"github.com/omareloui/odinls/internal/application/core/client"
 	"github.com/omareloui/odinls/internal/application/core/counter"
+	"github.com/omareloui/odinls/internal/application/core/customrequest"
 	"github.com/omareloui/odinls/internal/application/core/events"
 	"github.com/omareloui/odinls/internal/application/core/material"
 	"github.com/omareloui/odinls/internal/application/core/order"
@@ -17,15 +18,16 @@ import (
 )
 
 type Application struct {
-	CartService     cart.CartService
-	ClientService   client.ClientService
-	MaterialService material.MaterialService
-	OrderService    order.OrderService
-	ProductService  product.ProductService
-	SettingsService settings.SettingsService
-	ShippingService shipping.ShippingService
-	SupplierService supplier.SupplierService
-	UserService     user.UserService
+	CartService          cart.CartService
+	ClientService        client.ClientService
+	CustomRequestService customrequest.CustomRequestService
+	MaterialService      material.MaterialService
+	OrderService         order.OrderService
+	ProductService       product.ProductService
+	SettingsService      settings.SettingsService
+	ShippingService      shipping.ShippingService
+	SupplierService      supplier.SupplierService
+	UserService          user.UserService
 
 	// Events carries what the services publish (orders placed, reset links
 	// asked for, ...). Subscribe to it (e.g. email notifications) before
@@ -60,23 +62,33 @@ func NewApplication(
 	cartService := cart.NewCartService(repo, productService)
 	userService := user.NewUserService(repo, validator, sanitizer, bus)
 
+	orderService := order.NewOrderService(repo, productService, counterService, validator, sanitizer, order.StorefrontDeps{
+		Carts:    cartService,
+		Clients:  clientService,
+		Shipping: shippingService,
+		Files:    privateFiles,
+		Users:    userService,
+		Events:   bus,
+	})
+	customRequestService := customrequest.NewCustomRequestService(repo, validator, sanitizer, customrequest.Deps{
+		Clients:           clientService,
+		Orders:            orderService,
+		Files:             privateFiles,
+		Events:            bus,
+		MinDepositPercent: opts.CustomMinDepositPercent,
+	})
+
 	return &Application{
-		CartService:     cartService,
-		ClientService:   clientService,
-		MaterialService: material.NewMaterialService(repo, validator, sanitizer),
-		OrderService: order.NewOrderService(repo, productService, counterService, validator, sanitizer, order.StorefrontDeps{
-			Carts:    cartService,
-			Clients:  clientService,
-			Shipping: shippingService,
-			Files:    privateFiles,
-			Users:    userService,
-			Events:   bus,
-		}),
-		ProductService:  productService,
-		SettingsService: settingsService,
-		ShippingService: shippingService,
-		SupplierService: supplier.NewSupplierService(repo, validator, sanitizer),
-		UserService:     userService,
-		Events:          bus,
+		CartService:          cartService,
+		ClientService:        clientService,
+		CustomRequestService: customRequestService,
+		MaterialService:      material.NewMaterialService(repo, validator, sanitizer),
+		OrderService:         orderService,
+		ProductService:       productService,
+		SettingsService:      settingsService,
+		ShippingService:      shippingService,
+		SupplierService:      supplier.NewSupplierService(repo, validator, sanitizer),
+		UserService:          userService,
+		Events:               bus,
 	}
 }

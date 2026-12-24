@@ -29,6 +29,7 @@ const (
 	cartsCollectionName     = "carts"
 	shippingCollectionName  = "shipping_zones"
 	userTokensCollName      = "user_tokens"
+	customRequestsCollName  = "custom_requests"
 )
 
 type repository struct {
@@ -47,7 +48,8 @@ type repository struct {
 	cartsColl     *mongo.Collection
 	shippingColl  *mongo.Collection
 	// userTokensColl holds one-time email tokens (verification, reset).
-	userTokensColl *mongo.Collection
+	userTokensColl     *mongo.Collection
+	customRequestsColl *mongo.Collection
 }
 
 func (r *repository) newCtx() (context.Context, context.CancelFunc) {
@@ -133,6 +135,11 @@ func NewRepository(mongoURL, dbName string, mongoTimeout int) (r.Repository, err
 	createIndex(repo.userTokensColl, mongo.IndexModel{Keys: bson.D{{Key: "user_id", Value: 1}, {Key: "kind", Value: 1}, {Key: "created_at", Value: -1}}})
 	// Mongo drops expired tokens by itself.
 	createIndex(repo.userTokensColl, mongo.IndexModel{Keys: bson.D{{Key: "expires_at", Value: 1}}, Options: options.Index().SetExpireAfterSeconds(0)})
+
+	repo.customRequestsColl = repo.db.Collection(customRequestsCollName)
+	createIndex(repo.customRequestsColl, mongo.IndexModel{Keys: bson.D{{Key: "ref", Value: 1}}, Options: options.Index().SetUnique(true)})
+	createIndex(repo.customRequestsColl, mongo.IndexModel{Keys: bson.D{{Key: "user", Value: 1}, {Key: "created_at", Value: -1}}})
+	createIndex(repo.customRequestsColl, mongo.IndexModel{Keys: bson.D{{Key: "status", Value: 1}, {Key: "created_at", Value: -1}}})
 
 	return repo, nil
 }

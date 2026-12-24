@@ -12,6 +12,7 @@ type navEntry struct {
 
 var dashboardNav = []navEntry{
 	{DashURL("orders"), "Orders"},
+	{DashURL("requests"), "Custom requests"},
 	{DashURL("products"), "Products"},
 	{DashURL("clients"), "Clients"},
 	{DashURL("materials"), "Materials"},
@@ -38,6 +39,7 @@ func dashboardNavFor(access *jwtadapter.AccessClaims) []navEntry {
 
 var storeNav = []navEntry{
 	{"/products", "Shop"},
+	{CustomRequestPath, "Custom orders"},
 	{"/about", "Our atelier"},
 }
 

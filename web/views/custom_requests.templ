@@ -1,0 +1,616 @@
+package views
+
+import (
+	"github.com/omareloui/formmap"
+	"github.com/omareloui/odinls/internal/adapters/jwt"
+	"github.com/omareloui/odinls/internal/application/core/client"
+	"github.com/omareloui/odinls/internal/application/core/customrequest"
+	"github.com/omareloui/odinls/internal/application/core/product"
+	"github.com/omareloui/odinls/internal/application/core/settings"
+	"github.com/omareloui/odinls/internal/application/core/shipping"
+	"strconv"
+)
+
+// CustomRequestFormData mirrors customrequest.RequestInput for formmap.
+type CustomRequestFormData struct {
+	Category    formmap.FormInputData
+	Description formmap.FormInputData
+	Budget      formmap.FormInputData
+	DesiredDate formmap.FormInputData
+	// Images is an error about the attached images.
+	Images string
+	// Error is a form-wide error.
+	Error string
+}
+
+// QuoteFormData mirrors customrequest.QuoteInput for formmap.
+type QuoteFormData struct {
+	Price          formmap.FormInputData
+	DepositPercent formmap.FormInputData
+	LeadTimeDays   formmap.FormInputData
+	Note           formmap.FormInputData
+	ValidUntil     formmap.FormInputData
+}
+
+// AcceptForm is the accept-the-quote form's state.
+type AcceptForm struct {
+	Addresses       []client.Address
+	CanDeliver      bool
+	PickupAvailable bool
+	ShippingMethod  string
+	AddressID       string
+	Error           string
+}
+
+// RequestPanels are messages shown on a request page's panels.
+type RequestPanels struct {
+	// Thread is the message form's error.
+	Thread string
+	// Action is an error of an action (quote, decline, withdraw).
+	Action string
+}
+
+const accountRequestsPath = AccountRoot + "/requests"
+
+// CustomRequestPage is the public "request a custom piece" page.
+templ CustomRequestPage(access *jwtadapter.AccessClaims, fd *CustomRequestFormData) {
+	@storefrontLayout(access, PageMeta{
+		Title:       pageTitle("Custom orders"),
+		Description: "Tell us about the leather piece you have in mind and we'll quote it: wallets, bags, desk pads and more, made by hand for you.",
+		Path:        CustomRequestPath,
+	}) {
+		<div class="mx-auto w-full max-w-3xl px-4 pt-10 md:px-6 md:pt-14">
+			<header class="mb-8">
+				<p class="eyebrow">Made for you</p>
+				<h1 class="page-title mt-1">Request a custom piece</h1>
+				<p class="mt-4 max-w-2xl leading-relaxed text-walnut">
+					Have something in mind that isn't in the shop? Describe it, add a few reference photos, and we'll send you a quote.
+					Once you accept it and pay the deposit, the piece goes on the bench.
+				</p>
+			</header>
+			if access == nil {
+				<div class="card stitch px-6 py-10 text-center md:px-8">
+					<div class="relative z-10">
+						<p class="font-display text-2xl italic text-walnut">Sign in to send a request.</p>
+						<p class="meta mt-2">We'll keep your quote and our conversation in your account.</p>
+						<div class="mt-6 flex flex-wrap justify-center gap-3">
+							<a href={ loginURL(CustomRequestPath) } class="btn btn-primary px-8">Sign in</a>
+							<a href="/register" class="btn btn-secondary px-8">Create an account</a>
+						</div>
+					</div>
+				</div>
+			} else {
+				@CustomRequestForm(fd)
+			}
+		</div>
+	}
+}
+
+// CustomRequestForm is the request form, re-rendered with its errors.
+templ CustomRequestForm(fd *CustomRequestFormData) {
+	<form
+		id="custom-request-form"
+		hx-post={ CustomRequestPath }
+		hx-encoding="multipart/form-data"
+		hx-target="this"
+		hx-swap="outerHTML"
+		hx-disabled-elt="find button[type=submit]"
+		class="card stitch px-6 py-6 md:px-8"
+	>
+		<div class="relative z-10 grid gap-5">
+			if fd.Error != "" {
+				<p class="rounded-sm border border-oxblood/30 bg-oxblood/5 px-4 py-3 text-sm text-oxblood" role="alert">{ fd.Error }</p>
+			}
+			<div>
+				<label for="category" class="input-label">What would you like?</label>
+				<select id="category" name="category" class="input-field" required>
+					<option value="" disabled selected?={ fd.Category.Value == "" }>Choose a kind of piece</option>
+					for _, c := range requestCategories() {
+						<option value={ string(c) } selected?={ fd.Category.Value == string(c) }>{ c.View() }</option>
+					}
+				</select>
+				@errorMessage(fd.Category.Error)
+			</div>
+			<div>
+				<label for="description" class="input-label">Describe it</label>
+				<textarea
+					id="description"
+					name="description"
+					rows="6"
+					minlength="20"
+					maxlength="4000"
+					required
+					class="input-field"
+					placeholder="Size, leather and color, stitching, what it's for, any initials or details…"
+				>{ fd.Description.Value }</textarea>
+				@errorMessage(fd.Description.Error)
+			</div>
+			<div class="grid gap-4 sm:grid-cols-2">
+				@input("Budget (optional)", "text", "budget", "e.g. around 1,500 EGP", "", fd.Budget)
+				@input("Wanted by (optional)", "date", "desired_date", "", "", fd.DesiredDate)
+			</div>
+			<div>
+				<label for="images" class="input-label">Reference photos (optional)</label>
+				<input id="images" type="file" name="images" accept="image/jpeg,image/png,image/webp" multiple class="input-field"/>
+				<p class="meta mt-1 text-xs">Up to { strconv.Itoa(customrequest.MaxImages) } JPEG, PNG or WebP images. Only you and the atelier can see them.</p>
+				@errorMessage(fd.Images)
+			</div>
+			<div class="pt-2">
+				<button type="submit" class="btn btn-primary w-full px-8 sm:w-auto">Send request</button>
+			</div>
+		</div>
+	</form>
+}
+
+// AccountRequestsPage lists the customer's custom requests.
+templ AccountRequestsPage(access *jwtadapter.AccessClaims, reqs []customrequest.CustomRequest) {
+	@accountLayout(access, "Custom requests", AccountRequestsTab) {
+		<div class="mb-4 flex justify-end" hx-boost="true">
+			<a href={ templ.SafeURL(CustomRequestPath) } class="btn btn-secondary">+ New request</a>
+		</div>
+		if len(reqs) == 0 {
+			<div class="card stitch px-6 py-10 text-center md:px-8">
+				<div class="relative z-10">
+					<p class="font-display text-2xl italic text-walnut">No requests yet.</p>
+					<p class="meta mt-2">Ask us for a piece made just for you, and follow its quote here.</p>
+				</div>
+			</div>
+		} else {
+			<ul class="grid gap-3" hx-boost="true">
+				for _, r := range reqs {
+					<li>
+						<a href={ templ.SafeURL(AccountRequestPath(r.Ref)) } class="card block px-5 py-4 transition-colors hover:border-cognac">
+							<div class="flex flex-wrap items-center justify-between gap-3">
+								<div class="min-w-0">
+									<p class="eyebrow">Request { r.RefView() }</p>
+									<p class="mt-0.5 truncate text-espresso">{ r.Title() }</p>
+									<p class="meta text-sm">Sent { r.CreatedAt.Format("2 Jan 2006") }</p>
+								</div>
+								<div class="flex flex-wrap items-center gap-2">
+									<span class={ "badge", requestStatusTone(r.Status) }>{ r.Status.View() }</span>
+									if r.Quote != nil && r.Status == customrequest.StatusQuoted {
+										<span class="font-medium tabular-nums">{ formatEGP(r.Quote.Price) }</span>
+									}
+								</div>
+							</div>
+						</a>
+					</li>
+				}
+			</ul>
+		}
+	}
+}
+
+// AccountRequestPage is one of the customer's requests.
+templ AccountRequestPage(access *jwtadapter.AccessClaims, r *customrequest.CustomRequest, accept *AcceptForm, panels RequestPanels, justSent bool) {
+	@accountLayout(access, "Request "+r.RefView(), AccountRequestsTab) {
+		<div id="request" class="grid gap-6">
+			if justSent {
+				<div class="card stitch px-6 py-5 md:px-8" role="status">
+					<div class="relative z-10">
+						<p class="eyebrow">Thank you</p>
+						<p class="mt-1 font-display text-2xl">Your request is in.</p>
+						<p class="meta mt-1">We'll look at it and send you a quote here, and by email.</p>
+					</div>
+				</div>
+			}
+			<div class="flex flex-wrap items-center gap-2">
+				<span class={ "badge", requestStatusTone(r.Status) }>{ r.Status.View() }</span>
+				<span class="meta text-sm">Sent { r.CreatedAt.Format("2 Jan 2006") }</span>
+			</div>
+			if panels.Action != "" {
+				<p class="rounded-sm border border-oxblood/30 bg-oxblood/5 px-4 py-3 text-sm text-oxblood" role="alert">{ panels.Action }</p>
+			}
+			@customerQuotePanel(r, accept)
+			@requestSummary(r, AccountRequestPath(r.Ref, "images"))
+			@RequestThread(r, AccountRequestPath(r.Ref, "messages"), false, panels.Thread)
+			if r.CustomerCanWithdraw() {
+				<details class="card px-6 py-5 md:px-8">
+					<summary class="cursor-pointer text-sm font-medium text-oxblood">
+						if r.Status == customrequest.StatusQuoted {
+							Decline this quote
+						} else {
+							Cancel this request
+						}
+					</summary>
+					<form
+						hx-post={ AccountRequestPath(r.Ref, "withdraw") }
+						hx-target="#request"
+						hx-select="#request"
+						hx-swap="outerHTML"
+						class="mt-4 grid gap-3"
+					>
+						<label for="withdraw-reason" class="input-label">Anything we should know? (optional)</label>
+						<textarea id="withdraw-reason" name="reason" rows="2" maxlength="500" class="input-field"></textarea>
+						<button type="submit" class="btn btn-danger w-fit">
+							if r.Status == customrequest.StatusQuoted {
+								Decline quote
+							} else {
+								Cancel request
+							}
+						</button>
+					</form>
+				</details>
+			}
+		</div>
+	}
+}
+
+// customerQuotePanel shows the quote (and how to accept it), or where the
+// request stands.
+templ customerQuotePanel(r *customrequest.CustomRequest, accept *AcceptForm) {
+	switch r.Status {
+		case customrequest.StatusRequested:
+			<section class="card px-6 py-5 md:px-8">
+				<h2 class="text-2xl">Waiting for a quote</h2>
+				<p class="meta mt-2">We're looking at your request. You'll hear from us here and by email.</p>
+			</section>
+		case customrequest.StatusAccepted:
+			<section class="card stitch px-6 py-5 md:px-8">
+				<div class="relative z-10">
+					<h2 class="text-2xl">Quote accepted</h2>
+					<p class="meta mt-2">Your piece is ordered. Follow it, and pay the deposit, on its order page.</p>
+					if r.OrderRef != "" {
+						<a href={ templ.SafeURL(AccountOrderPath(r.OrderRef)) } class="btn btn-primary mt-4" hx-boost="true">View the order</a>
+					}
+				</div>
+			</section>
+		case customrequest.StatusDeclined, customrequest.StatusCanceled:
+			<section class="card px-6 py-5 md:px-8">
+				<h2 class="text-2xl">{ r.Status.View() }</h2>
+				<p class="meta mt-2">
+					if r.ClosedBy != "" {
+						{ r.Status.View() } by { r.ClosedBy.View() }.
+					}
+					if r.CloseNote != "" {
+						{ " " + r.CloseNote }
+					}
+				</p>
+			</section>
+	}
+	if r.Quote != nil && (r.Status == customrequest.StatusQuoted || r.Status == customrequest.StatusExpired) {
+		<section class="card stitch px-6 py-6 md:px-8">
+			<div class="relative z-10 grid gap-4">
+				<div class="flex flex-wrap items-baseline justify-between gap-3">
+					<h2 class="text-2xl">Your quote</h2>
+					if r.Status == customrequest.StatusExpired {
+						<span class="badge badge-danger">Expired { r.Quote.ValidUntil.Format("2 Jan 2006") }</span>
+					} else {
+						<span class="meta text-sm">Valid until { r.Quote.ValidUntil.Format("2 Jan 2006") }</span>
+					}
+				</div>
+				@quoteFigures(r.Quote)
+				if r.Quote.Note != "" {
+					<p class="whitespace-pre-line text-sm leading-relaxed text-walnut">{ r.Quote.Note }</p>
+				}
+				if r.Status == customrequest.StatusExpired {
+					<p class="text-sm text-walnut">This quote ran out. Send us a message below and we'll quote it again.</p>
+				} else if accept != nil {
+					@acceptQuoteForm(r, accept)
+				}
+			</div>
+		</section>
+	}
+}
+
+templ quoteFigures(q *customrequest.Quote) {
+	<dl class="grid grid-cols-2 gap-4 sm:grid-cols-3">
+		@metaItem("Price") {
+			<span class="font-display text-2xl font-semibold tabular-nums">{ formatEGP(q.Price) }</span>
+		}
+		@metaItem("Deposit") {
+			<span class="tabular-nums">{ formatEGP(q.DepositAmount()) } ({ formatPercent(q.DepositPercent) })</span>
+		}
+		@metaItem("Crafting time") {
+			about { pluralize(q.LeadTimeDays, "day") }
+		}
+	</dl>
+}
+
+templ acceptQuoteForm(r *customrequest.CustomRequest, a *AcceptForm) {
+	{{ store := settings.FromContext(ctx) }}
+	<form
+		hx-post={ AccountRequestPath(r.Ref, "accept") }
+		hx-target="#request"
+		hx-select="#request"
+		hx-swap="outerHTML"
+		hx-disabled-elt="find button[type=submit]"
+		class="grid gap-3 border-t border-vellum pt-4"
+		x-data={ "{ method: " + jsString(a.ShippingMethod) + " }" }
+	>
+		<p class="eyebrow">Accept and order</p>
+		if a.Error != "" {
+			<p class="text-sm font-medium text-oxblood" role="alert">{ a.Error }</p>
+		}
+		if a.CanDeliver {
+			<label class="subsection flex cursor-pointer items-start gap-3">
+				<input type="radio" name="shipping_method" value={ string(shipping.Delivery) } x-model="method" checked?={ a.ShippingMethod == string(shipping.Delivery) }/>
+				<span>
+					<span class="font-medium">Deliver to</span>
+					<select name="address_id" class="input-field mt-2" aria-label="Delivery address">
+						for _, addr := range a.Addresses {
+							<option value={ addr.ID } selected?={ a.AddressID == addr.ID }>{ addressLine(addr) }</option>
+						}
+					</select>
+					<span class="meta mt-1 block text-xs">Shipping is added by governorate. <a href={ templ.SafeURL(AccountRoot + "/addresses") } class="link">Manage addresses</a></span>
+				</span>
+			</label>
+		}
+		if a.PickupAvailable {
+			<label class="subsection flex cursor-pointer items-start gap-3">
+				<input type="radio" name="shipping_method" value={ string(shipping.Pickup) } x-model="method" checked?={ a.ShippingMethod == string(shipping.Pickup) }/>
+				<span>
+					<span class="font-medium">Pick up from the atelier · free</span>
+					<span class="meta block whitespace-pre-line text-sm">{ store.Address }</span>
+				</span>
+			</label>
+		}
+		if !a.CanDeliver && !a.PickupAvailable {
+			<p class="text-sm text-walnut">
+				Add a delivery address to your <a href={ templ.SafeURL(AccountRoot + "/addresses") } class="link">address book</a> to accept this quote.
+			</p>
+		} else {
+			<p class="meta text-xs">
+				Accepting places the order. Pay the { formatEGP(r.Quote.DepositAmount()) } deposit on its page to start crafting; the rest is paid on delivery.
+			</p>
+			<button type="submit" class="btn btn-primary w-full sm:w-fit sm:px-8">Accept quote</button>
+		}
+	</form>
+}
+
+// requestSummary is what the customer asked for.
+templ requestSummary(r *customrequest.CustomRequest, imagesPath string) {
+	<section class="card px-6 py-5 md:px-8">
+		<h2 class="text-2xl">{ r.Title() }</h2>
+		<p class="mt-3 whitespace-pre-line leading-relaxed text-walnut">{ r.Description }</p>
+		if r.Budget != "" || !r.DesiredDate.IsZero() {
+			<dl class="mt-4 grid grid-cols-2 gap-4">
+				if r.Budget != "" {
+					@metaItem("Budget") {
+						{ r.Budget }
+					}
+				}
+				if !r.DesiredDate.IsZero() {
+					@metaItem("Wanted by") {
+						{ r.DesiredDate.Format("2 Jan 2006") }
+					}
+				}
+			</dl>
+		}
+		if len(r.ReferenceImages) > 0 {
+			<ul class="mt-4 flex flex-wrap gap-3">
+				for _, img := range r.ReferenceImages {
+					<li>
+						<a href={ templ.SafeURL(imagesPath + "/" + img.ID) } target="_blank" rel="noopener" class="photo-frame block size-24">
+							<img src={ imagesPath + "/" + img.ID } alt="Reference photo" loading="lazy" class="size-full object-cover"/>
+						</a>
+					</li>
+				}
+			</ul>
+		}
+	</section>
+}
+
+// RequestThread is the request's messages and reply form, swapped in place
+// on a new message.
+templ RequestThread(r *customrequest.CustomRequest, postPath string, staffView bool, errMsg string) {
+	<section id="request-thread" class="card px-6 py-5 md:px-8">
+		<h2 class="text-2xl">Messages</h2>
+		if len(r.Messages) == 0 {
+			<p class="meta mt-2 text-sm">No messages yet.</p>
+		} else {
+			<ol class="mt-4 grid gap-3">
+				for _, m := range r.Messages {
+					<li class={ "max-w-[85%] rounded-sm border px-4 py-3 text-sm", templ.KV("justify-self-end border-cognac/30 bg-cognac/5", m.FromStaff == staffView), templ.KV("justify-self-start border-vellum bg-linen", m.FromStaff != staffView) }>
+						<p class="meta text-xs">
+							if m.FromStaff && !staffView {
+								The atelier
+							} else {
+								{ m.AuthorName }
+							}
+							· { m.CreatedAt.Format("2 Jan, 15:04") }
+						</p>
+						<p class="mt-1 whitespace-pre-line break-words text-espresso">{ m.Body }</p>
+					</li>
+				}
+			</ol>
+		}
+		if r.AcceptsMessages() {
+			<form
+				hx-post={ postPath }
+				hx-target="#request-thread"
+				hx-swap="outerHTML"
+				hx-disabled-elt="find button[type=submit]"
+				class="mt-4 grid gap-3"
+			>
+				<label for="message-body" class="sr-only">Message</label>
+				<textarea id="message-body" name="body" rows="3" maxlength={ strconv.Itoa(customrequest.MaxMessageLen) } required class="input-field" placeholder="Write a message…"></textarea>
+				@errorMessage(errMsg)
+				<button type="submit" class="btn btn-secondary w-fit">Send</button>
+			</form>
+		}
+	</section>
+}
+
+// Staff.
+
+// DashRequestsPage lists custom requests for staff.
+templ DashRequestsPage(access *jwtadapter.AccessClaims, reqs []customrequest.CustomRequest, status customrequest.StatusEnum) {
+	@dashboardLayout(access, "Custom requests | Odin LS") {
+		@container() {
+			@pageHeader("Made to measure", "Custom requests")
+			<nav class="mb-6 flex flex-wrap gap-2" hx-boost="true" aria-label="Filter by status">
+				<a href={ DashURL("requests") } class={ "pill", templ.KV("active", status == "") }>All</a>
+				for _, s := range customrequest.StatusesEnums() {
+					<a href={ templ.SafeURL(DashPath("requests") + "?status=" + string(s)) } class={ "pill", templ.KV("active", status == s) }>{ s.View() }</a>
+				}
+			</nav>
+			if len(reqs) == 0 {
+				<p class="font-display text-lg italic text-walnut/70">No requests here.</p>
+			} else {
+				<ul class="grid gap-3" hx-boost="true">
+					for _, r := range reqs {
+						<li>
+							<a href={ DashURL("requests", r.ID) } class="entry-container block transition-colors hover:border-cognac">
+								<div class="flex flex-wrap items-start justify-between gap-3">
+									<div class="min-w-0">
+										<p class="eyebrow">{ r.RefView() } · { r.CustomerName }</p>
+										<p class="mt-0.5 text-lg text-espresso">{ r.Title() }</p>
+										<p class="meta line-clamp-2 text-sm">{ r.Description }</p>
+									</div>
+									<div class="flex flex-wrap items-center gap-2 text-xs">
+										if len(r.Messages) > 0 {
+											<span class="badge badge-neutral">{ pluralize(len(r.Messages), "message") }</span>
+										}
+										<span class={ "badge", requestStatusTone(r.Status) }>{ r.Status.View() }</span>
+										<span class="meta">{ r.CreatedAt.Format("2 Jan 2006") }</span>
+									</div>
+								</div>
+							</a>
+						</li>
+					}
+				</ul>
+			}
+		}
+	}
+}
+
+// DashRequestPage is one custom request for staff.
+templ DashRequestPage(access *jwtadapter.AccessClaims, r *customrequest.CustomRequest, qf *QuoteFormData, minDeposit float64, panels RequestPanels) {
+	@dashboardLayout(access, "Request "+r.RefView()+" | Odin LS") {
+		@container() {
+			@pageHeader("Custom request "+r.RefView(), r.Title())
+			@DashRequestDetail(access, r, qf, minDeposit, panels)
+		}
+	}
+}
+
+// DashRequestDetail is the request page's body, swapped in place by its
+// actions.
+templ DashRequestDetail(access *jwtadapter.AccessClaims, r *customrequest.CustomRequest, qf *QuoteFormData, minDeposit float64, panels RequestPanels) {
+	<div id="request" class="grid gap-6">
+		<div class="flex flex-wrap items-center gap-2 text-sm">
+			<span class={ "badge", requestStatusTone(r.Status) }>{ r.Status.View() }</span>
+			<span class="meta">From { r.CustomerName }</span>
+			if r.CustomerEmail != "" {
+				<a href={ templ.SafeURL("mailto:" + r.CustomerEmail) } class="link">{ r.CustomerEmail }</a>
+			}
+			<a href={ DashURL("clients", r.ClientID) } class="link" hx-boost="true">Client</a>
+			<span class="meta">· Sent { r.CreatedAt.Format("2 Jan 2006, 15:04") }</span>
+		</div>
+		if panels.Action != "" {
+			<p class="rounded-sm border border-oxblood/30 bg-oxblood/5 px-4 py-3 text-sm text-oxblood" role="alert">{ panels.Action }</p>
+		}
+		if r.Status == customrequest.StatusAccepted && r.OrderID != "" {
+			<section class="card stitch px-6 py-5">
+				<div class="relative z-10 flex flex-wrap items-center justify-between gap-3">
+					<p>Accepted { r.AcceptedAt.Format("2 Jan 2006") }. The customer's order is waiting for its deposit.</p>
+					<a href={ DashURL("orders", r.OrderID) } class="btn btn-primary" hx-boost="true">Open order</a>
+				</div>
+			</section>
+		}
+		if (r.Status == customrequest.StatusDeclined || r.Status == customrequest.StatusCanceled) && r.ClosedBy != "" {
+			<p class="meta text-sm">
+				{ r.Status.View() } by
+				if r.ClosedBy == customrequest.ClosedByStaff {
+					the atelier.
+				} else {
+					the customer.
+				}
+				if r.CloseNote != "" {
+					{ " “" + r.CloseNote + "”" }
+				}
+			</p>
+		}
+		@requestSummary(r, DashPath("requests", r.ID, "images"))
+		if r.Quote != nil {
+			<section class="card px-6 py-5 md:px-8">
+				<div class="flex flex-wrap items-baseline justify-between gap-3">
+					<h2 class="text-2xl">Current quote</h2>
+					<span class="meta text-sm">
+						by { r.Quote.QuotedByName } on { r.Quote.QuotedAt.Format("2 Jan 2006") } · valid until { r.Quote.ValidUntil.Format("2 Jan 2006") }
+					</span>
+				</div>
+				<div class="mt-4">
+					@quoteFigures(r.Quote)
+				</div>
+				if r.Quote.Note != "" {
+					<p class="mt-3 whitespace-pre-line text-sm text-walnut">{ r.Quote.Note }</p>
+				}
+			</section>
+		}
+		if r.CanQuote() && canWriteRequests(access) {
+			@quoteForm(r, qf, minDeposit)
+		}
+		@RequestThread(r, DashPath("requests", r.ID, "messages"), true, panels.Thread)
+		if r.CanQuote() && canWriteRequests(access) {
+			<details class="card px-6 py-5 md:px-8">
+				<summary class="cursor-pointer text-sm font-medium text-oxblood">Decline this request</summary>
+				<form
+					hx-post={ DashPath("requests", r.ID, "decline") }
+					hx-target="#request"
+					hx-swap="outerHTML"
+					class="mt-4 grid gap-3"
+				>
+					<label for="decline-reason" class="input-label">Reason (sent to the customer)</label>
+					<textarea id="decline-reason" name="reason" rows="2" maxlength="500" class="input-field"></textarea>
+					<button type="submit" class="btn btn-danger w-fit">Decline request</button>
+				</form>
+			</details>
+		}
+	</div>
+}
+
+templ quoteForm(r *customrequest.CustomRequest, qf *QuoteFormData, minDeposit float64) {
+	<form
+		hx-post={ DashPath("requests", r.ID, "quote") }
+		hx-target="#request"
+		hx-swap="outerHTML"
+		hx-disabled-elt="find button[type=submit]"
+		class="card stitch px-6 py-6 md:px-8"
+	>
+		<div class="relative z-10 grid gap-4">
+			<h2 class="text-2xl">
+				if r.Quote != nil {
+					Send a new quote
+				} else {
+					Send a quote
+				}
+			</h2>
+			<div class="grid gap-4 sm:grid-cols-3">
+				@input("Price (EGP)", "number", "price", "e.g. 1500", r.ID, qf.Price)
+				@input("Deposit %", "number", "deposit_percent", "at least "+formatPercent(minDeposit), r.ID, qf.DepositPercent)
+				@input("Crafting time (days)", "number", "lead_time_days", "e.g. 14", r.ID, qf.LeadTimeDays)
+			</div>
+			@input("Valid until", "date", "valid_until", "", r.ID, qf.ValidUntil)
+			@textarea("Note to the customer (optional)", "note", "What's included, leather, options…", r.ID, qf.Note)
+			<button type="submit" class="btn btn-primary w-fit px-8">Send quote</button>
+		</div>
+	</form>
+}
+
+func requestCategories() []product.CategoryEnum {
+	out := []product.CategoryEnum{}
+	for _, c := range product.CategoriesEnums() {
+		if c != product.Unknown {
+			out = append(out, c)
+		}
+	}
+	return out
+}
+
+func requestStatusTone(s customrequest.StatusEnum) string {
+	switch s {
+	case customrequest.StatusQuoted:
+		return "badge-progress"
+	case customrequest.StatusAccepted:
+		return "badge-success"
+	case customrequest.StatusDeclined, customrequest.StatusCanceled, customrequest.StatusExpired:
+		return "badge-danger"
+	}
+	return "badge-neutral"
+}
+
+func canWriteRequests(access *jwtadapter.AccessClaims) bool {
+	return access != nil && (access.Role.IsAdmin() || access.IsCraftsman())
+}

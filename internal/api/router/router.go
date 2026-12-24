@@ -64,6 +64,15 @@ func New(h handler.Handler, uploadDir string) Router {
 	mux.Handle("POST /account/orders/{ref}/cancel", rt.protected(h.CancelAccountOrder))
 	mux.Handle("GET /account/orders/{ref}/proofs/{proofID}", rt.file(h.GetAccountOrderProof, middleware.Protected))
 
+	mux.Handle("GET "+views.CustomRequestPath, rt.pub(h.GetCustomRequest))
+	mux.Handle("POST "+views.CustomRequestPath, rt.protected(h.SubmitCustomRequest))
+	mux.Handle("GET /account/requests", rt.protected(h.GetAccountRequests))
+	mux.Handle("GET /account/requests/{ref}", rt.protected(h.GetAccountRequest))
+	mux.Handle("POST /account/requests/{ref}/accept", rt.protected(h.AcceptAccountRequest))
+	mux.Handle("POST /account/requests/{ref}/withdraw", rt.protected(h.WithdrawAccountRequest))
+	mux.Handle("POST /account/requests/{ref}/messages", rt.protected(h.PostAccountRequestMessage))
+	mux.Handle("GET /account/requests/{ref}/images/{imageID}", rt.file(h.GetAccountRequestImage, middleware.Protected))
+
 	mux.Handle("GET /cart", rt.protected(h.GetCart))
 	mux.Handle("GET /cart/count", rt.pub(h.GetCartCount))
 	mux.Handle("POST /cart/items", rt.protected(h.AddCartItem))
@@ -124,6 +133,13 @@ func New(h handler.Handler, uploadDir string) Router {
 	mux.Handle("PUT /dashboard/orders/{id}/items/{itemID}/progress", rt.staff(h.EditOrderItemProgress))
 	mux.Handle("PUT /dashboard/orders/{id}/items/{itemID}/craftsman", rt.staff(h.EditOrderItemCraftsman))
 	mux.Handle("GET /dashboard/my-work", rt.staff(h.GetMyWork))
+
+	mux.Handle("GET /dashboard/requests", rt.staff(h.GetRequests))
+	mux.Handle("GET /dashboard/requests/{id}", rt.staff(h.GetRequest))
+	mux.Handle("POST /dashboard/requests/{id}/quote", rt.staff(h.QuoteRequest))
+	mux.Handle("POST /dashboard/requests/{id}/decline", rt.staff(h.DeclineRequestByStaff))
+	mux.Handle("POST /dashboard/requests/{id}/messages", rt.staff(h.PostRequestMessage))
+	mux.Handle("GET /dashboard/requests/{id}/images/{imageID}", rt.file(h.GetRequestImage, middleware.Staff))
 
 	mux.Handle("GET /dashboard/shipping", rt.staff(h.GetShippingZones))
 	mux.Handle("PUT /dashboard/shipping/{governorate}", rt.staff(h.EditShippingZone))

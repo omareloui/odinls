@@ -4,6 +4,7 @@ import (
 	"github.com/omareloui/odinls/internal/application/core/cart"
 	"github.com/omareloui/odinls/internal/application/core/client"
 	"github.com/omareloui/odinls/internal/application/core/counter"
+	"github.com/omareloui/odinls/internal/application/core/customrequest"
 	"github.com/omareloui/odinls/internal/application/core/material"
 	"github.com/omareloui/odinls/internal/application/core/order"
 	"github.com/omareloui/odinls/internal/application/core/product"
@@ -17,6 +18,7 @@ type Repository interface {
 	cart.CartRepository
 	client.ClientRepository
 	counter.CounterRepository
+	customrequest.CustomRequestRepository
 	material.MaterialRepository
 	order.OrderRepository
 	product.ProductRepository

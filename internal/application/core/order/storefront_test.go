@@ -521,3 +521,59 @@ func TestPlaceStorefrontOrderKeepsPersonalization(t *testing.T) {
 	assert.Equal(t, 50.0, snap.Surcharge)
 	assert.Equal(t, 175.0, ord.Deposit.Amount)
 }
+
+func TestPlaceCustomOrder(t *testing.T) {
+	input := func() *order.CustomOrderInput {
+		return &order.CustomOrderInput{
+			RequestRef: "REQ00001", Name: "Custom Wallets", Category: product.Wallets,
+			Price: 1200, DepositPercent: 50, LeadTimeDays: 10,
+			Checkout: order.CheckoutInput{Token: "custom-request:r1", ShippingMethod: shipping.Delivery, AddressID: addrID},
+		}
+	}
+
+	t.Run("one custom item, quoted deposit", func(t *testing.T) {
+		d := newDeps(t)
+		d.clients.EXPECT().GetClientByUserID(customerClaims, customerClaims.ID).Return(newClient(), nil)
+		d.repo.EXPECT().GetOrderByCheckoutToken(clientID, "custom-request:r1").Return(nil, errs.ErrDocumentNotFound)
+		d.shipping.EXPECT().Quote(shipping.Delivery, shipping.Cairo).Return(&shipping.Quote{Method: shipping.Delivery, Fee: 50}, nil)
+		d.counter.EXPECT().NextOrderNumber().Return(uint(12), nil)
+		d.repo.EXPECT().CreateOrder(mock.Anything).RunAndReturn(returnArg)
+
+		ord, err := d.svc.PlaceCustomOrder(customerClaims, input())
+		require.NoError(t, err)
+		assert.Equal(t, order.SourceCustomRequest, ord.Source)
+		assert.Equal(t, "REQ00001", ord.CustomRequestRef)
+		assert.Equal(t, order.StatusPendingConfirmation, ord.Status)
+		require.Len(t, ord.Items, 1)
+		snap := ord.Items[0].Snapshot
+		assert.True(t, snap.Custom)
+		assert.Empty(t, snap.VariantID)
+		assert.Equal(t, 1200.0, snap.Price)
+		assert.Equal(t, 1250.0, ord.TotalPrice())
+		assert.Equal(t, 600.0, ord.Deposit.Amount)
+		assert.Equal(t, order.DepositAwaiting, ord.Deposit.Status)
+		assert.Equal(t, ord.Timeline.IssuanceDate.AddDate(0, 0, 10), ord.Timeline.DueDate)
+		assert.Equal(t, []string{"order.placed"}, eventNames(d.events.Events()))
+	})
+
+	t.Run("accepting again returns the order", func(t *testing.T) {
+		d := newDeps(t)
+		existing := &order.Order{ID: "o1"}
+		d.clients.EXPECT().GetClientByUserID(customerClaims, customerClaims.ID).Return(newClient(), nil)
+		d.repo.EXPECT().GetOrderByCheckoutToken(clientID, "custom-request:r1").Return(existing, nil)
+
+		ord, err := d.svc.PlaceCustomOrder(customerClaims, input())
+		require.NoError(t, err)
+		assert.Same(t, existing, ord)
+	})
+
+	t.Run("needs claims, a token and a price", func(t *testing.T) {
+		d := newDeps(t)
+		_, err := d.svc.PlaceCustomOrder(nil, input())
+		assert.ErrorIs(t, err, errs.ErrForbidden)
+		in := input()
+		in.Price = 0
+		_, err = d.svc.PlaceCustomOrder(customerClaims, in)
+		assert.ErrorIs(t, err, order.ErrInvalidCheckout)
+	})
+}

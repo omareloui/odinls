@@ -18,6 +18,10 @@ packages:
     interfaces:
       CounterRepository: {}
       CounterService: {}
+  github.com/omareloui/odinls/internal/application/core/customrequest:
+    interfaces:
+      CustomRequestRepository: {}
+      CustomRequestService: {}
   github.com/omareloui/odinls/internal/application/core/material:
     interfaces:
       MaterialRepository: {}

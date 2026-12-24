@@ -19,6 +19,11 @@ type OrderService interface {
 	// saves the order and clears the cart. Submitting the same input.Token
 	// again returns the order already placed.
 	PlaceStorefrontOrder(claims *jwtadapter.AccessClaims, input *CheckoutInput) (*Order, error)
+	// PlaceCustomOrder orders an accepted custom request's quote: one
+	// custom piece at the quoted price and deposit, shipped as the
+	// customer chose. Placing again with the same in.Checkout.Token
+	// returns the order already placed.
+	PlaceCustomOrder(claims *jwtadapter.AccessClaims, in *CustomOrderInput) (*Order, error)
 	// GetMyOrders lists the customer's orders, newest first.
 	GetMyOrders(claims *jwtadapter.AccessClaims) ([]Order, error)
 	// GetMyOrderByRef returns one of the customer's orders; others' orders

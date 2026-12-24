@@ -17,6 +17,7 @@ const (
 	AccountProfileTab   AccountTab = "profile"
 	AccountAddressesTab AccountTab = "addresses"
 	AccountOrdersTab    AccountTab = "orders"
+	AccountRequestsTab  AccountTab = "requests"
 	AccountPasswordTab  AccountTab = "password"
 )
 
@@ -28,6 +29,7 @@ var accountNav = []struct {
 	{AccountProfileTab, AccountRoot, "Profile"},
 	{AccountAddressesTab, AccountRoot + "/addresses", "Addresses"},
 	{AccountOrdersTab, AccountRoot + "/orders", "Orders"},
+	{AccountRequestsTab, AccountRoot + "/requests", "Custom requests"},
 	{AccountPasswordTab, AccountRoot + "/password", "Password"},
 }
 

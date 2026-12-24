@@ -43,8 +43,8 @@ const (
 
 func (i LineIssue) View() string {
 	return map[LineIssue]string{
-		LineGone:     "No longer available",
-		LineSoldOut:  "Sold out",
+		LineGone:            "No longer available",
+		LineSoldOut:         "Sold out",
 		LineLowStock:        "Not enough left in stock",
 		LinePersonalization: "Personalization needs updating",
 	}[i]

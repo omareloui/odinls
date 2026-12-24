@@ -1,6 +1,7 @@
 package views
 
 import (
+	"net/url"
 	"strings"
 
 	"github.com/a-h/templ"
@@ -32,3 +33,16 @@ const (
 	ForgotPasswordPath = "/forgot-password"
 	ResetPasswordPath  = "/reset-password"
 )
+
+// CustomRequestPath is the custom request form.
+const CustomRequestPath = "/custom"
+
+// AccountRequestPath is a customer's custom request page (or a path under
+// it), e.g. AccountRequestPath(ref, "accept").
+func AccountRequestPath(ref string, rest ...string) string {
+	p := AccountRoot + "/requests/" + url.PathEscape(ref)
+	for _, r := range rest {
+		p += "/" + url.PathEscape(r)
+	}
+	return p
+}

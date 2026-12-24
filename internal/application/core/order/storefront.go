@@ -159,6 +159,40 @@ func (s *orderService) PlaceStorefrontOrder(claims *jwtadapter.AccessClaims, in 
 // buildStorefrontOrder makes the order for lines and the checkout choices,
 // validating the shipping option and address.
 func (s *orderService) buildStorefrontOrder(claims *jwtadapter.AccessClaims, cli *client.Client, lines []product.CheckoutLine, in *CheckoutInput) (*Order, error) {
+	ord, err := s.newCustomerOrder(claims, cli, in, SourceStorefront)
+	if err != nil {
+		return nil, err
+	}
+
+	for _, l := range lines {
+		ord.Items = append(ord.Items, Item{
+			Progress: ItemProgressNotStarted,
+			Quantity: uint16(l.Quantity),
+			Snapshot: ItemSnapshot{
+				ProductID:     l.ProductID,
+				ProductName:   l.ProductName,
+				Category:      l.Category,
+				VariantID:     l.VariantID,
+				VariantName:   l.VariantName,
+				SKU:           l.SKU,
+				Options:       l.Options,
+				Price:         l.UnitPrice,
+				TimeToCraft:   l.TimeToCraft,
+				StockReserved: l.StockMode == product.InStock,
+
+				Personalization: l.Personalization,
+				Surcharge:       l.Surcharge,
+			},
+		})
+	}
+	ord.Deposit = DepositForLines(lines)
+	return s.finishCustomerOrder(claims, ord)
+}
+
+// newCustomerOrder starts a customer's order from their checkout choices:
+// it validates them and sets the customer, shipping method, address and
+// fee. Items and the deposit are the caller's.
+func (s *orderService) newCustomerOrder(claims *jwtadapter.AccessClaims, cli *client.Client, in *CheckoutInput, source SourceEnum) (*Order, error) {
 	if err := s.sanitizer.SanitizeStruct(in); err != nil {
 		return nil, errs.ErrSanitizer
 	}
@@ -170,8 +204,7 @@ func (s *orderService) buildStorefrontOrder(claims *jwtadapter.AccessClaims, cli
 		ClientID:       cli.ID,
 		CustomerName:   claims.Name.FullName(),
 		CustomerEmail:  claims.Email,
-		Status:         StatusPendingConfirmation,
-		Source:         SourceStorefront,
+		Source:         source,
 		PaymentMethod:  PaymentCOD,
 		ShippingMethod: in.ShippingMethod,
 		CheckoutToken:  in.Token,
@@ -199,32 +232,14 @@ func (s *orderService) buildStorefrontOrder(claims *jwtadapter.AccessClaims, cli
 	if quote.Fee > 0 {
 		ord.PriceAddons = append(ord.PriceAddons, PriceAddon{Kind: PriceAddonKindShipping, Amount: quote.Fee})
 	}
+	return ord, nil
+}
 
-	for _, l := range lines {
-		ord.Items = append(ord.Items, Item{
-			Progress: ItemProgressNotStarted,
-			Quantity: uint16(l.Quantity),
-			Snapshot: ItemSnapshot{
-				ProductID:     l.ProductID,
-				ProductName:   l.ProductName,
-				Category:      l.Category,
-				VariantID:     l.VariantID,
-				VariantName:   l.VariantName,
-				SKU:           l.SKU,
-				Options:       l.Options,
-				Price:         l.UnitPrice,
-				TimeToCraft:   l.TimeToCraft,
-				StockReserved: l.StockMode == product.InStock,
-
-				Personalization: l.Personalization,
-				Surcharge:       l.Surcharge,
-			},
-		})
-	}
-	ord.Deposit = DepositForLines(lines)
+// finishCustomerOrder puts a new customer order in pending confirmation
+// and validates it.
+func (s *orderService) finishCustomerOrder(claims *jwtadapter.AccessClaims, ord *Order) (*Order, error) {
 	ord.Status = ""
 	ord.setStatus(StatusPendingConfirmation, claims.ID, "", ord.Timeline.IssuanceDate)
-
 	if err := s.sanitizeAndValidate(ord, &formmap.ValidationError{Errors: formmap.Errors{}}); err != nil {
 		return nil, err
 	}

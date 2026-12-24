@@ -90,6 +90,8 @@ func (d *Dispatcher) messagesFor(ctx context.Context, e events.Event) ([]interfa
 		drafts = append(drafts, draft{to: []string{ev.Email}, email: verifyEmail(en, ev)})
 	case user.PasswordResetRequested:
 		drafts = append(drafts, draft{to: []string{ev.Email}, email: resetEmail(en, ev)})
+	default:
+		drafts = append(drafts, d.requestDrafts(en, e)...)
 	}
 
 	msgs := make([]interfaces.Message, 0, len(drafts))
