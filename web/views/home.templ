@@ -17,7 +17,7 @@ var homeTiles = []struct {
 
 // DashboardHome is the staff dashboard home.
 templ DashboardHome(accessClaims *jwtadapter.AccessClaims) {
-	@dashboardLayout(accessClaims, "Dashboard | Odin LS") {
+	@dashboardLayout(accessClaims, dashTitle("Dashboard")) {
 		@container() {
 			@pageHeader("The atelier", "Welcome back, "+accessClaims.Name.First)
 			<div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3" hx-boost="true">

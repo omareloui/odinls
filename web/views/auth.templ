@@ -30,7 +30,7 @@ type AuthOpts struct {
 }
 
 templ Login(formdata *LoginFormData, opts AuthOpts) {
-	@publicLayout(nil, "Sign in | Odin LS") {
+	@publicLayout(nil, pageTitle("Sign in")) {
 		@authShell("Welcome back", "Sign in to your account") {
 			@authNotice(opts.Notice)
 			@LoginForm(formdata, opts.Next)
@@ -53,7 +53,7 @@ templ LoginForm(formdata *LoginFormData, next string) {
 }
 
 templ Register(formdata *RegisterFormData, opts AuthOpts) {
-	@publicLayout(nil, "Register | Odin LS") {
+	@publicLayout(nil, pageTitle("Register")) {
 		@authShell("Join the atelier", "Create your account") {
 			@authNotice(opts.Notice)
 			@RegisterForm(formdata, opts.Next)

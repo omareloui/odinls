@@ -12,7 +12,7 @@ import (
 	"github.com/omareloui/odinls/internal/application/core/product"
 )
 
-const siteName = "Odin Leather Atelier"
+const siteName = BrandName + " " + BrandDescriptor
 
 // PageMeta describes a page for the document head: title, SEO and sharing
 // tags.

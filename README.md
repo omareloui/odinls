@@ -1,4 +1,4 @@
-# Odin Leather Store
+# Phryx
 
 An application for Leather Crafting!
 

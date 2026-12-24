@@ -32,7 +32,7 @@ type SMTPConfig struct {
 	Port     int
 	Username string
 	Password string
-	// From is the sender, e.g. "Odin Leather <hello@example.com>".
+	// From is the sender, e.g. "Phryx <hello@byphryx.com>".
 	From string
 	// Timeout caps a whole delivery (default 30s).
 	Timeout time.Duration

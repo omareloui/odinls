@@ -98,7 +98,7 @@ type SMTP struct {
 	Port     int
 	Username string
 	Password string
-	// From is the sender, e.g. "Odin Leather <hello@example.com>".
+	// From is the sender, e.g. "Phryx <hello@byphryx.com>".
 	From string
 }
 

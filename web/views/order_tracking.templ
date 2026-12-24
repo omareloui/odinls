@@ -411,7 +411,7 @@ func canWorkOnItem(access *jwtadapter.AccessClaims, it order.Item) bool {
 // --- Craftsman ---
 
 templ MyWorkPage(access *jwtadapter.AccessClaims, ords []order.Order) {
-	@dashboardLayout(access, "My work | Odin LS") {
+	@dashboardLayout(access, dashTitle("My work")) {
 		@container() {
 			@pageHeader("Workshop", "My work")
 			if len(ords) == 0 {

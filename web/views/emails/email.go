@@ -37,7 +37,7 @@ type Email struct {
 	Footnote string
 }
 
-// Detail is a labeled value (e.g. "InstaPay: odin@instapay").
+// Detail is a labeled value (e.g. "InstaPay: phryx@instapay").
 type Detail struct {
 	Label string
 	Value string

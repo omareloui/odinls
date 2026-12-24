@@ -107,7 +107,7 @@ type OrdersFilter struct {
 }
 
 templ OrdersPage(claims *jwtadapter.AccessClaims, prods []product.Product, clients []client.Client, ords []order.Order, filter OrdersFilter) {
-	@dashboardLayout(claims, "Orders | Odin LS") {
+	@dashboardLayout(claims, dashTitle("Orders")) {
 		@container() {
 			@pageHeader("Commissions", "Orders")
 			@CreateOrderForm(&order.Order{}, prods, clients,

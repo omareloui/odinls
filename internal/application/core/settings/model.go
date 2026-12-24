@@ -25,7 +25,7 @@ type StoreSettings struct {
 	MapsURL   string `json:"maps_url" formfield:"maps_url" conform:"trim" validate:"omitempty,http_url,max=1000"`
 
 	// SiteURL is the storefront's public base URL (e.g.
-	// https://odinleather.com), used for canonical links, OpenGraph and the
+	// https://byphryx.com), used for canonical links, OpenGraph and the
 	// sitemap. When empty, the request's host is used.
 	SiteURL string `json:"site_url" formfield:"site_url" conform:"trim" validate:"omitempty,http_url,max=255"`
 
@@ -35,7 +35,7 @@ type StoreSettings struct {
 
 	// Manual transfer details shown to customers who owe a deposit.
 
-	// InstaPay is the InstaPay address (e.g. odin@instapay) or number.
+	// InstaPay is the InstaPay address (e.g. phryx@instapay) or number.
 	InstaPay string `json:"instapay" formfield:"instapay" conform:"trim" validate:"max=100"`
 	// VodafoneCash is the Vodafone Cash wallet number, digits only.
 	VodafoneCash string `json:"vodafone_cash" formfield:"vodafone_cash" conform:"num" validate:"omitempty,numeric,min=8,max=15"`

@@ -30,7 +30,7 @@ type EditUserOpts struct {
 }
 
 templ UserPage(accessClaims *jwtadapter.AccessClaims, users []user.User) {
-	@dashboardLayout(accessClaims, "Users | Odin LS") {
+	@dashboardLayout(accessClaims, dashTitle("Users")) {
 		@container() {
 			@pageHeader("The workshop", "Craftsmen & Users")
 			@usersList(users)

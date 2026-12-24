@@ -436,7 +436,7 @@ templ RequestThread(r *customrequest.CustomRequest, postPath string, staffView b
 
 // DashRequestsPage lists custom requests for staff.
 templ DashRequestsPage(access *jwtadapter.AccessClaims, reqs []customrequest.CustomRequest, status customrequest.StatusEnum) {
-	@dashboardLayout(access, "Custom requests | Odin LS") {
+	@dashboardLayout(access, dashTitle("Custom requests")) {
 		@container() {
 			@pageHeader("Made to measure", "Custom requests")
 			<nav class="mb-6 flex flex-wrap gap-2" hx-boost="true" aria-label="Filter by status">
@@ -477,7 +477,7 @@ templ DashRequestsPage(access *jwtadapter.AccessClaims, reqs []customrequest.Cus
 
 // DashRequestPage is one custom request for staff.
 templ DashRequestPage(access *jwtadapter.AccessClaims, r *customrequest.CustomRequest, qf *QuoteFormData, minDeposit float64, panels RequestPanels) {
-	@dashboardLayout(access, "Request "+r.RefView()+" | Odin LS") {
+	@dashboardLayout(access, dashTitle("Request "+r.RefView())) {
 		@container() {
 			@pageHeader("Custom request "+r.RefView(), r.Title())
 			@DashRequestDetail(access, r, qf, minDeposit, panels)

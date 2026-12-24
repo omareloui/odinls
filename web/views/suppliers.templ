@@ -15,7 +15,7 @@ type SupplierFormData struct {
 }
 
 templ SuppliersPage(access *jwtadapter.AccessClaims, suppliers []supplier.Supplier, formdata *SupplierFormData) {
-	@dashboardLayout(access, "Suppliers | Odin LS") {
+	@dashboardLayout(access, dashTitle("Suppliers")) {
 		@container() {
 			@pageHeader("Tanneries & merchants", "Suppliers")
 			@CreateSupplierForm(formdata, true)

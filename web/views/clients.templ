@@ -17,7 +17,7 @@ type ClientFormData struct {
 }
 
 templ ClientsPage(access *jwtadapter.AccessClaims, clients []client.Client, formdata *ClientFormData) {
-	@dashboardLayout(access, "Clients | Odin LS") {
+	@dashboardLayout(access, dashTitle("Clients")) {
 		@container() {
 			@pageHeader("Patrons", "Clients")
 			@CreateClientForm(formdata, true)

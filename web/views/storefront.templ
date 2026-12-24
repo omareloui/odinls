@@ -58,7 +58,7 @@ templ LandingPage(accessClaims *jwtadapter.AccessClaims, featured []product.Publ
 					<p class="eyebrow">The atelier</p>
 					<h2 class="mt-2 text-3xl md:text-4xl">A small workshop, one piece at a time.</h2>
 					<p class="mt-4 max-w-2xl leading-relaxed text-walnut">
-						Every Odin piece starts as a hide on our bench and ends in your hands — no
+						Every { BrandName } piece starts as a hide on our bench and ends in your hands — no
 						production line, no shortcuts. Most pieces are made to order, so yours is
 						cut for you.
 					</p>
@@ -261,10 +261,10 @@ templ pagination(q ShopQuery, total, pageSize int) {
 
 func shopMeta(q ShopQuery) PageMeta {
 	title := "Shop"
-	desc := "Browse handcrafted leather goods from the Odin atelier."
+	desc := "Browse handcrafted leather goods from the " + BrandName + " atelier."
 	if q.Category != "" {
 		title = q.Category.View()
-		desc = "Handcrafted leather " + q.Category.View() + " from the Odin atelier."
+		desc = "Handcrafted leather " + q.Category.View() + " from the " + BrandName + " atelier."
 	}
 	if q.Page > 1 {
 		title += " — page " + strconv.Itoa(q.Page)
@@ -424,7 +424,7 @@ templ gallery(name string, imgs []product.Image) {
 func productMeta(p *product.PublicProduct) PageMeta {
 	desc := p.Description
 	if desc == "" {
-		desc = "Handcrafted leather " + p.Category.View() + " from the Odin atelier."
+		desc = "Handcrafted leather " + p.Category.View() + " from the " + BrandName + " atelier."
 	}
 	m := PageMeta{
 		Title:       pageTitle(p.Name),
@@ -440,13 +440,13 @@ func productMeta(p *product.PublicProduct) PageMeta {
 
 // AboutPage is the atelier's story.
 templ AboutPage(accessClaims *jwtadapter.AccessClaims) {
-	@storefrontLayout(accessClaims, PageMeta{Title: pageTitle("Our atelier"), Description: "The story of the Odin leather atelier: full-grain hides, saddle stitching and hand-finished edges.", Path: "/about"}) {
+	@storefrontLayout(accessClaims, PageMeta{Title: pageTitle("Our atelier"), Description: "The story of the " + BrandName + " leather atelier: full-grain hides, saddle stitching and hand-finished edges.", Path: "/about"}) {
 		<article class="mx-auto max-w-2xl px-4 pt-14 md:px-6 md:pt-20">
 			<p class="eyebrow">Our atelier</p>
 			<h1 class="page-title mt-1">Made by hand, meant to be used.</h1>
 			<div class="mt-8 grid gap-5 text-lg leading-relaxed text-walnut">
 				<p>
-					Odin began at a single workbench with a simple idea: everyday leather goods
+					{ BrandName } began at a single workbench with a simple idea: everyday leather goods
 					should be built like heirlooms. Not glued, not rushed — cut from full-grain hides,
 					stitched by hand and finished until the edges feel like polished wood.
 				</p>

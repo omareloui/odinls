@@ -154,8 +154,8 @@ templ wordmark(href templ.SafeURL, light bool) {
 			<span
 				class={ "block font-display text-2xl font-semibold tracking-wide",
 					templ.KV("text-parchment", light), templ.KV("text-espresso", !light) }
-			>Odin</span>
-			<span class="eyebrow block mt-1 text-[0.6rem]">Leather Atelier</span>
+			>{ BrandName }</span>
+			<span class="eyebrow block mt-1 text-[0.6rem]">{ BrandDescriptor }</span>
 		</span>
 	</a>
 }

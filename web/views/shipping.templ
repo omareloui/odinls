@@ -15,7 +15,7 @@ type ShippingZoneFormData struct {
 
 // ShippingPage lists delivery fees per governorate. Admins edit them.
 templ ShippingPage(access *jwtadapter.AccessClaims, zones []shipping.Zone, canEdit, pickup bool) {
-	@dashboardLayout(access, "Shipping | Odin LS") {
+	@dashboardLayout(access, dashTitle("Shipping")) {
 		@container() {
 			@pageHeader("Storefront", "Shipping")
 			<p class="meta -mt-4 mb-6 max-w-2xl">

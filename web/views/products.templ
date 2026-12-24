@@ -57,7 +57,7 @@ type MaterialUsageFormData struct {
 }
 
 templ ProductsPage(claims *jwtadapter.AccessClaims, prods []product.Product, materials []material.Material) {
-	@dashboardLayout(claims, "Products | Odin LS") {
+	@dashboardLayout(claims, dashTitle("Products")) {
 		@container() {
 			@pageHeader("The collection", "Products")
 			@CreateProductForm(&product.Product{}, &ProductFormData{Variants: []ProductVariantFormData{{}}}, materials, claims.HourlyRate(), true)

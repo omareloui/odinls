@@ -23,7 +23,7 @@ type MaterialFormData struct {
 }
 
 templ MaterialsPage(access *jwtadapter.AccessClaims, materials []material.Material, suppliers []supplier.Supplier, formdata *MaterialFormData) {
-	@dashboardLayout(access, "Materials | Odin LS") {
+	@dashboardLayout(access, dashTitle("Materials")) {
 		@container() {
 			@pageHeader("Hides, hardware & thread", "Materials")
 			@CreateMaterialForm(formdata, suppliers, true)
