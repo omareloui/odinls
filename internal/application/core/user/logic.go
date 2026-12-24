@@ -16,19 +16,21 @@ const passwordHashCost = 14
 
 type userService struct {
 	repo      UserRepository
+	tx        interfaces.Transactor
 	validator interfaces.Validator
 	sanitizer interfaces.Sanitizer
 	events    events.Publisher
 }
 
 // NewUserService builds the user service. publisher gets the user events
-// (verification and reset emails); nil drops them.
-func NewUserService(userRepository UserRepository, validator interfaces.Validator, sanitizer interfaces.Sanitizer, publisher events.Publisher) UserService {
+// (verification and reset emails) once the write commits; nil drops them.
+func NewUserService(userRepository UserRepository, tx interfaces.Transactor, validator interfaces.Validator, sanitizer interfaces.Sanitizer, publisher events.Publisher) UserService {
 	return &userService{
 		repo:      userRepository,
+		tx:        interfaces.OrNoTx(tx),
 		validator: validator,
 		sanitizer: sanitizer,
-		events:    events.OrNop(publisher),
+		events:    events.AfterCommit(publisher, interfaces.OrNoTx(tx)),
 	}
 }
 
@@ -93,79 +95,87 @@ func (s *userService) CreateUser(ctx context.Context, usr *User) (*User, error) 
 
 	usr.Password = string(hash)
 
-	created, err := s.repo.CreateUser(ctx, usr)
-	if err != nil {
-		return nil, err
-	}
-	// The account works without it: a failed email mustn't fail sign-up,
-	// and the user can ask for another link.
-	if err := s.sendVerification(ctx, created); err != nil {
-		logger.FromCtx(ctx).Error("sending the email verification", zap.String("user_id", created.ID), zap.Error(err))
-	}
-	return created, nil
+	// Hashed above, outside the transaction: bcrypt is too slow to hold it
+	// over.
+	return interfaces.InTx(ctx, s.tx, func(ctx context.Context) (*User, error) {
+		created, err := s.repo.CreateUser(ctx, usr)
+		if err != nil {
+			return nil, err
+		}
+		// The account works without it: a failed email mustn't fail sign-up,
+		// and the user can ask for another link.
+		if err := s.sendVerification(ctx, created); err != nil {
+			logger.FromCtx(ctx).Error("sending the email verification", zap.String("user_id", created.ID), zap.Error(err))
+		}
+		return created, nil
+	})
 }
 
 func (s *userService) UpdateUserByID(ctx context.Context, actor Actor, id string, usr *User) (*User, error) {
-	curr, err := s.repo.GetUser(ctx, id)
-	if err != nil {
-		return nil, err
-	}
-	if !canManage(actor, curr) {
-		return nil, errs.ErrForbidden
-	}
-
-	// Fields the edit form doesn't own are kept from the stored user.
-	usr.ID = id
-	usr.Role = curr.Role
-	usr.OAuthID = curr.OAuthID
-	usr.OAuthProvider = curr.OAuthProvider
-	usr.EmailVerified = curr.EmailVerified
-	usr.CreatedAt = curr.CreatedAt
-	if !canManageCraftsman(actor, curr) {
-		usr.Craftsman = curr.Craftsman
-	}
-
-	err = s.sanitizer.SanitizeStruct(usr)
-	if err != nil {
-		return nil, errs.ErrSanitizer
-	}
-	if usr.Email != curr.Email {
-		usr.EmailVerified = false
-	}
-
-	if err := s.validator.Validate(usr); err != nil {
-		delete(err.Errors, "Password")
-		if len(err.Errors) > 0 {
+	return interfaces.InTx(ctx, s.tx, func(ctx context.Context) (*User, error) {
+		curr, err := s.repo.GetUser(ctx, id)
+		if err != nil {
 			return nil, err
 		}
-	}
+		if !canManage(actor, curr) {
+			return nil, errs.ErrForbidden
+		}
 
-	sameEmailUsr, err := s.repo.GetUserByEmailOrUsername(ctx, usr.Email)
-	if err != nil && !errors.Is(err, errs.ErrDocumentNotFound) {
-		return nil, err
-	}
-	if sameEmailUsr != nil && sameEmailUsr.ID != id {
-		return nil, errs.ErrDocumentAlreadyExists
-	}
+		// Fields the edit form doesn't own are kept from the stored user.
+		usr.ID = id
+		usr.Role = curr.Role
+		usr.OAuthID = curr.OAuthID
+		usr.OAuthProvider = curr.OAuthProvider
+		usr.EmailVerified = curr.EmailVerified
+		usr.CreatedAt = curr.CreatedAt
+		if !canManageCraftsman(actor, curr) {
+			usr.Craftsman = curr.Craftsman
+		}
 
-	sameUsernameUsr, err := s.repo.GetUserByEmailOrUsername(ctx, usr.Username)
-	if err != nil && !errors.Is(err, errs.ErrDocumentNotFound) {
-		return nil, err
-	}
-	if sameUsernameUsr != nil && sameUsernameUsr.ID != id {
-		return nil, errs.ErrDocumentAlreadyExists
-	}
+		err = s.sanitizer.SanitizeStruct(usr)
+		if err != nil {
+			return nil, errs.ErrSanitizer
+		}
+		if usr.Email != curr.Email {
+			usr.EmailVerified = false
+		}
 
-	return s.repo.UpdateUserByID(ctx, id, usr)
+		if err := s.validator.Validate(usr); err != nil {
+			delete(err.Errors, "Password")
+			if len(err.Errors) > 0 {
+				return nil, err
+			}
+		}
+
+		sameEmailUsr, err := s.repo.GetUserByEmailOrUsername(ctx, usr.Email)
+		if err != nil && !errors.Is(err, errs.ErrDocumentNotFound) {
+			return nil, err
+		}
+		if sameEmailUsr != nil && sameEmailUsr.ID != id {
+			return nil, errs.ErrDocumentAlreadyExists
+		}
+
+		sameUsernameUsr, err := s.repo.GetUserByEmailOrUsername(ctx, usr.Username)
+		if err != nil && !errors.Is(err, errs.ErrDocumentNotFound) {
+			return nil, err
+		}
+		if sameUsernameUsr != nil && sameUsernameUsr.ID != id {
+			return nil, errs.ErrDocumentAlreadyExists
+		}
+
+		return s.repo.UpdateUserByID(ctx, id, usr)
+	})
 }
 
 func (s *userService) UnsetCraftsmanByID(ctx context.Context, actor Actor, id string) (*User, error) {
-	curr, err := s.repo.GetUser(ctx, id)
-	if err != nil {
-		return nil, err
-	}
-	if !canManageCraftsman(actor, curr) {
-		return nil, errs.ErrForbidden
-	}
-	return s.repo.UnsetCraftsmanByID(ctx, id)
+	return interfaces.InTx(ctx, s.tx, func(ctx context.Context) (*User, error) {
+		curr, err := s.repo.GetUser(ctx, id)
+		if err != nil {
+			return nil, err
+		}
+		if !canManageCraftsman(actor, curr) {
+			return nil, errs.ErrForbidden
+		}
+		return s.repo.UnsetCraftsmanByID(ctx, id)
+	})
 }

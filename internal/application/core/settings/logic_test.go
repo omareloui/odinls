@@ -10,6 +10,7 @@ import (
 	settings_mock "github.com/omareloui/odinls/internal/application/core/settings/mocks"
 	"github.com/omareloui/odinls/internal/application/core/user"
 	"github.com/omareloui/odinls/internal/errs"
+	"github.com/omareloui/odinls/internal/interfaces/txtest"
 	"github.com/omareloui/odinls/internal/sanitizer/conformadaptor"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
@@ -23,7 +24,7 @@ var (
 
 func newService(t *testing.T) (*settings_mock.MockSettingsRepository, settings.SettingsService) {
 	repo := settings_mock.NewMockSettingsRepository(t)
-	return repo, settings.NewSettingsService(repo, formmap.NewValidator(), conformadaptor.NewSanitizer())
+	return repo, settings.NewSettingsService(repo, nil, formmap.NewValidator(), conformadaptor.NewSanitizer())
 }
 
 func TestGetStoreSettingsDefaultsToEmpty(t *testing.T) {
@@ -74,4 +75,27 @@ func TestUpdateStoreSettingsSavesAndRefreshesCache(t *testing.T) {
 	assert.Equal(t, "201001234567", got.WhatsApp, "served from the refreshed cache")
 	assert.Equal(t, "https://wa.me/201001234567", got.WhatsAppURL())
 	assert.Equal(t, "https://odin.example/products", got.AbsURL("/products"))
+}
+
+func TestUpdateStoreSettingsRolledBackLeavesCache(t *testing.T) {
+	repo := settings_mock.NewMockSettingsRepository(t)
+	tx := &txtest.Tx{}
+	svc := settings.NewSettingsService(repo, tx, formmap.NewValidator(), conformadaptor.NewSanitizer())
+	repo.EXPECT().GetStoreSettings(mock.Anything).Return(&settings.StoreSettings{Email: "old@example.com"}, nil).Once()
+	repo.EXPECT().UpsertStoreSettings(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, s *settings.StoreSettings) (*settings.StoreSettings, error) {
+		return s, nil
+	})
+
+	_, err := svc.GetStoreSettings(t.Context(), nil)
+	require.NoError(t, err)
+	err = tx.WithinTx(t.Context(), func(ctx context.Context) error {
+		_, err := svc.UpdateStoreSettings(ctx, adminClaims, &settings.StoreSettings{Email: "new@example.com"})
+		require.NoError(t, err)
+		return assert.AnError
+	})
+	require.ErrorIs(t, err, assert.AnError)
+
+	got, err := svc.GetStoreSettings(t.Context(), nil)
+	require.NoError(t, err)
+	assert.Equal(t, "old@example.com", got.Email, "a rolled-back save never reaches the cache")
 }

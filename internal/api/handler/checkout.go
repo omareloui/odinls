@@ -82,28 +82,39 @@ func (h *handler) PlaceOrder(w http.ResponseWriter, r *http.Request) (templ.Comp
 	}
 	saveAddress := isChecked(r.PostForm.Get("save_address"))
 
-	cli, err := h.ownClient(ctx, claims)
-	if err != nil {
-		return responder.Error(err)
-	}
-
-	ord, err := h.app.OrderService.PlaceStorefrontOrder(ctx, claims, in)
+	// The client, the order and the saved address go in together; the
+	// payment starts after the commit (it calls the gateway).
+	var (
+		cli *client.Client
+		ord *order.Order
+	)
+	err := h.withinTx(ctx, func(ctx context.Context) error {
+		var err error
+		if cli, err = h.ownClient(ctx, claims); err != nil {
+			return err
+		}
+		if ord, err = h.app.OrderService.PlaceStorefrontOrder(ctx, claims, in); err != nil {
+			return err
+		}
+		if saveAddress && in.UsesNewAddress() && !hasAddress(cli, &in.NewAddress) {
+			addr := in.NewAddress
+			addr.IsDefault = len(cli.Addresses) == 0
+			if _, err := h.app.ClientService.AddAddress(ctx, claims, cli.ID, &addr); err != nil {
+				logger.FromCtx(ctx).Warn("saving the checkout address", zap.String("client", cli.ID), zap.Error(err))
+			}
+		}
+		return nil
+	})
 	if err != nil {
 		switch {
+		case cli == nil:
+			return responder.Error(err)
 		case errors.Is(err, order.ErrCartEmpty):
 			return responder.RedirectHX(w, responder.WithPath("/cart"))
 		case errors.Is(err, order.ErrCartChanged):
 			return responder.RedirectHX(w, responder.WithPath("/cart?changed=1"))
 		}
 		return h.checkoutFormError(r, claims, cli, in, saveAddress, err)
-	}
-
-	if saveAddress && in.UsesNewAddress() && !hasAddress(cli, &in.NewAddress) {
-		addr := in.NewAddress
-		addr.IsDefault = len(cli.Addresses) == 0
-		if _, err := h.app.ClientService.AddAddress(ctx, claims, cli.ID, &addr); err != nil {
-			logger.FromCtx(ctx).Warn("saving the checkout address", zap.String("client", cli.ID), zap.Error(err))
-		}
 	}
 
 	target := h.startCheckoutPayment(r, claims, ord)

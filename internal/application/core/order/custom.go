@@ -6,8 +6,10 @@ import (
 	"strings"
 
 	jwtadapter "github.com/omareloui/odinls/internal/adapters/jwt"
+	"github.com/omareloui/odinls/internal/application/core/client"
 	"github.com/omareloui/odinls/internal/application/core/product"
 	"github.com/omareloui/odinls/internal/errs"
+	"github.com/omareloui/odinls/internal/interfaces"
 )
 
 // CustomOrderInput is an accepted custom request's quote, ordered by the
@@ -37,11 +39,24 @@ func (s *orderService) PlaceCustomOrder(ctx context.Context, claims *jwtadapter.
 		return nil, ErrInvalidCheckout
 	}
 
-	cli, err := s.clients.GetClientByUserID(ctx, claims, claims.ID)
-	if err != nil {
-		return nil, err
+	var cli *client.Client
+	created, err := interfaces.InTx(ctx, s.tx, func(ctx context.Context) (*Order, error) {
+		var err error
+		if cli, err = s.clients.GetClientByUserID(ctx, claims, claims.ID); err != nil {
+			return nil, err
+		}
+		return s.placeCustomOrder(ctx, claims, cli, in)
+	})
+	// Lost a race with a concurrent accept of the same quote.
+	if errors.Is(err, errs.ErrDocumentAlreadyExists) && cli != nil {
+		if existing, gerr := s.repo.GetOrderByCheckoutToken(ctx, cli.ID, in.Checkout.Token); gerr == nil {
+			return existing, nil
+		}
 	}
+	return created, err
+}
 
+func (s *orderService) placeCustomOrder(ctx context.Context, claims *jwtadapter.AccessClaims, cli *client.Client, in *CustomOrderInput) (*Order, error) {
 	if existing, err := s.repo.GetOrderByCheckoutToken(ctx, cli.ID, in.Checkout.Token); err == nil {
 		return existing, nil
 	} else if !errors.Is(err, errs.ErrDocumentNotFound) {
@@ -74,12 +89,6 @@ func (s *orderService) PlaceCustomOrder(ctx context.Context, claims *jwtadapter.
 
 	created, err := s.insertStorefrontOrder(ctx, ord)
 	if err != nil {
-		// Lost a race with a concurrent accept of the same quote.
-		if errors.Is(err, errs.ErrDocumentAlreadyExists) {
-			if existing, gerr := s.repo.GetOrderByCheckoutToken(ctx, cli.ID, in.Checkout.Token); gerr == nil {
-				return existing, nil
-			}
-		}
 		return nil, err
 	}
 	s.publish(ctx, Placed{Order: created})

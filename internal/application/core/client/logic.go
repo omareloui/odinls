@@ -10,13 +10,15 @@ import (
 
 type clientService struct {
 	repo      ClientRepository
+	tx        interfaces.Transactor
 	validator interfaces.Validator
 	sanitizer interfaces.Sanitizer
 }
 
-func NewClientService(clientRepository ClientRepository, validator interfaces.Validator, sanitizer interfaces.Sanitizer) *clientService {
+func NewClientService(clientRepository ClientRepository, tx interfaces.Transactor, validator interfaces.Validator, sanitizer interfaces.Sanitizer) *clientService {
 	return &clientService{
 		repo:      clientRepository,
+		tx:        interfaces.OrNoTx(tx),
 		validator: validator,
 		sanitizer: sanitizer,
 	}
@@ -47,37 +49,41 @@ func (s *clientService) GetClientByUserID(ctx context.Context, claims *jwtadapte
 }
 
 func (s *clientService) CreateClient(ctx context.Context, claims *jwtadapter.AccessClaims, client *Client) (*Client, error) {
-	if !canWrite(claims) {
-		return nil, errs.ErrForbidden
-	}
+	return interfaces.InTx(ctx, s.tx, func(ctx context.Context) (*Client, error) {
+		if !canWrite(claims) {
+			return nil, errs.ErrForbidden
+		}
 
-	err := s.sanitizeClient(client)
-	if err != nil {
-		return nil, err
-	}
+		err := s.sanitizeClient(client)
+		if err != nil {
+			return nil, err
+		}
 
-	if err := s.validator.Validate(client); err != nil {
-		return nil, err
-	}
+		if err := s.validator.Validate(client); err != nil {
+			return nil, err
+		}
 
-	return s.repo.CreateClient(ctx, client)
+		return s.repo.CreateClient(ctx, client)
+	})
 }
 
 func (s *clientService) UpdateClientByID(ctx context.Context, claims *jwtadapter.AccessClaims, id string, client *Client) (*Client, error) {
-	if !canWrite(claims) {
-		return nil, errs.ErrForbidden
-	}
+	return interfaces.InTx(ctx, s.tx, func(ctx context.Context) (*Client, error) {
+		if !canWrite(claims) {
+			return nil, errs.ErrForbidden
+		}
 
-	err := s.sanitizeClient(client)
-	if err != nil {
-		return nil, err
-	}
+		err := s.sanitizeClient(client)
+		if err != nil {
+			return nil, err
+		}
 
-	if err := s.validator.Validate(client); err != nil {
-		return nil, err
-	}
+		if err := s.validator.Validate(client); err != nil {
+			return nil, err
+		}
 
-	return s.repo.UpdateClientByID(ctx, id, client)
+		return s.repo.UpdateClientByID(ctx, id, client)
+	})
 }
 
 // canWrite reports whether the claims can create or update clients: admins

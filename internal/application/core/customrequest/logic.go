@@ -62,7 +62,7 @@ type Deps struct {
 	Orders  OrderPlacer
 	// Files stores reference images (private).
 	Files interfaces.FileStore
-	// Events gets request events; nil drops them.
+	// Events gets request events once the write commits; nil drops them.
 	Events events.Publisher
 	// MinDepositPercent is the least deposit a quote can ask for
 	// (product.DefaultCustomMinDepositPercent when 0).
@@ -71,6 +71,7 @@ type Deps struct {
 
 type service struct {
 	repo       CustomRequestRepository
+	tx         interfaces.Transactor
 	validator  interfaces.Validator
 	sanitizer  interfaces.Sanitizer
 	clients    ClientLookup
@@ -81,19 +82,20 @@ type service struct {
 	now        func() time.Time
 }
 
-func NewCustomRequestService(repo CustomRequestRepository, validator interfaces.Validator, sanitizer interfaces.Sanitizer, deps Deps) *service {
+func NewCustomRequestService(repo CustomRequestRepository, tx interfaces.Transactor, validator interfaces.Validator, sanitizer interfaces.Sanitizer, deps Deps) *service {
 	minDeposit := deps.MinDepositPercent
 	if minDeposit <= 0 || minDeposit > 100 {
 		minDeposit = product.DefaultCustomMinDepositPercent
 	}
 	return &service{
 		repo:       repo,
+		tx:         interfaces.OrNoTx(tx),
 		validator:  validator,
 		sanitizer:  sanitizer,
 		clients:    deps.Clients,
 		orders:     deps.Orders,
 		files:      deps.Files,
-		events:     events.OrNop(deps.Events),
+		events:     events.AfterCommit(deps.Events, interfaces.OrNoTx(tx)),
 		minDeposit: minDeposit,
 		now:        time.Now,
 	}
@@ -169,12 +171,19 @@ func (s *service) SubmitRequest(ctx context.Context, claims *jwtadapter.AccessCl
 		req.ReferenceImages = append(req.ReferenceImages, *att)
 	}
 
-	created, err := s.repo.CreateRequest(ctx, req)
+	// The images are saved outside the transaction.
+	created, err := interfaces.InTx(ctx, s.tx, func(ctx context.Context) (*CustomRequest, error) {
+		created, err := s.repo.CreateRequest(ctx, req)
+		if err != nil {
+			return nil, err
+		}
+		s.publish(ctx, Submitted{Request: created})
+		return created, nil
+	})
 	if err != nil {
 		cleanup()
 		return nil, err
 	}
-	s.publish(ctx, Submitted{Request: created})
 	return created, nil
 }
 
@@ -265,7 +274,22 @@ func (s *service) GetMyRequestByRef(ctx context.Context, claims *jwtadapter.Acce
 	return s.expire(ctx, req), nil
 }
 
+// AcceptQuote places the quote's order and marks the request accepted in one
+// transaction: either both happen or neither does.
 func (s *service) AcceptQuote(ctx context.Context, claims *jwtadapter.AccessClaims, ref string, checkout *order.CheckoutInput) (*CustomRequest, *order.Order, error) {
+	var ord *order.Order
+	updated, err := interfaces.InTx(ctx, s.tx, func(ctx context.Context) (*CustomRequest, error) {
+		updated, placed, err := s.acceptQuote(ctx, claims, ref, checkout)
+		ord = placed
+		return updated, err
+	})
+	if err != nil {
+		return nil, nil, err
+	}
+	return updated, ord, nil
+}
+
+func (s *service) acceptQuote(ctx context.Context, claims *jwtadapter.AccessClaims, ref string, checkout *order.CheckoutInput) (*CustomRequest, *order.Order, error) {
 	req, err := s.GetMyRequestByRef(ctx, claims, ref)
 	if err != nil {
 		return nil, nil, err
@@ -287,8 +311,8 @@ func (s *service) AcceptQuote(ctx context.Context, claims *jwtadapter.AccessClai
 		LeadTimeDays:   req.Quote.LeadTimeDays,
 		Checkout:       *checkout,
 	}
-	// One order per request: accepting again (or after a failed save
-	// below) finds the order this token placed.
+	// One order per request: accepting again finds the order this token
+	// placed.
 	in.Checkout.Token = "custom-request:" + req.ID
 	ord, err := s.orders.PlaceCustomOrder(ctx, claims, in)
 	if err != nil {
@@ -311,26 +335,30 @@ func (s *service) AcceptQuote(ctx context.Context, claims *jwtadapter.AccessClai
 }
 
 func (s *service) WithdrawMyRequest(ctx context.Context, claims *jwtadapter.AccessClaims, ref, reason string) (*CustomRequest, error) {
-	req, err := s.GetMyRequestByRef(ctx, claims, ref)
-	if err != nil {
-		return nil, err
-	}
-	if !req.CustomerCanWithdraw() {
-		return nil, ErrClosed
-	}
-	status := StatusCanceled
-	if req.Status == StatusQuoted {
-		status = StatusDeclined
-	}
-	return s.close(ctx, req, status, ClosedByCustomer, reason)
+	return interfaces.InTx(ctx, s.tx, func(ctx context.Context) (*CustomRequest, error) {
+		req, err := s.GetMyRequestByRef(ctx, claims, ref)
+		if err != nil {
+			return nil, err
+		}
+		if !req.CustomerCanWithdraw() {
+			return nil, ErrClosed
+		}
+		status := StatusCanceled
+		if req.Status == StatusQuoted {
+			status = StatusDeclined
+		}
+		return s.close(ctx, req, status, ClosedByCustomer, reason)
+	})
 }
 
 func (s *service) PostMyMessage(ctx context.Context, claims *jwtadapter.AccessClaims, ref, body string) (*CustomRequest, error) {
-	req, err := s.GetMyRequestByRef(ctx, claims, ref)
-	if err != nil {
-		return nil, err
-	}
-	return s.postMessage(ctx, claims, req, body, false)
+	return interfaces.InTx(ctx, s.tx, func(ctx context.Context) (*CustomRequest, error) {
+		req, err := s.GetMyRequestByRef(ctx, claims, ref)
+		if err != nil {
+			return nil, err
+		}
+		return s.postMessage(ctx, claims, req, body, false)
+	})
 }
 
 func (s *service) OpenMyImage(ctx context.Context, claims *jwtadapter.AccessClaims, ref, imageID string) (io.ReadCloser, *Attachment, error) {
@@ -383,39 +411,41 @@ func (s *service) GetRequestByID(ctx context.Context, claims *jwtadapter.AccessC
 }
 
 func (s *service) SendQuote(ctx context.Context, claims *jwtadapter.AccessClaims, id string, in *QuoteInput) (*CustomRequest, error) {
-	if !canWrite(claims) {
-		return nil, errs.ErrForbidden
-	}
-	if err := s.validateQuote(in); err != nil {
-		return nil, err
-	}
-	req, err := s.repo.GetRequestByID(ctx, id)
-	if err != nil {
-		return nil, err
-	}
-	s.expire(ctx, req)
-	if !req.CanQuote() {
-		return nil, ErrClosed
-	}
+	return interfaces.InTx(ctx, s.tx, func(ctx context.Context) (*CustomRequest, error) {
+		if !canWrite(claims) {
+			return nil, errs.ErrForbidden
+		}
+		if err := s.validateQuote(in); err != nil {
+			return nil, err
+		}
+		req, err := s.repo.GetRequestByID(ctx, id)
+		if err != nil {
+			return nil, err
+		}
+		s.expire(ctx, req)
+		if !req.CanQuote() {
+			return nil, ErrClosed
+		}
 
-	prev := req.UpdatedAt
-	req.Quote = &Quote{
-		Price:          in.Price,
-		DepositPercent: in.DepositPercent,
-		LeadTimeDays:   in.LeadTimeDays,
-		Note:           in.Note,
-		ValidUntil:     in.ValidUntil,
-		QuotedBy:       claims.ID,
-		QuotedByName:   claims.Name.FullName(),
-		QuotedAt:       s.now(),
-	}
-	req.Status = StatusQuoted
-	updated, err := s.repo.UpdateRequest(ctx, req, prev)
-	if err != nil {
-		return nil, err
-	}
-	s.publish(ctx, Quoted{Request: updated})
-	return updated, nil
+		prev := req.UpdatedAt
+		req.Quote = &Quote{
+			Price:          in.Price,
+			DepositPercent: in.DepositPercent,
+			LeadTimeDays:   in.LeadTimeDays,
+			Note:           in.Note,
+			ValidUntil:     in.ValidUntil,
+			QuotedBy:       claims.ID,
+			QuotedByName:   claims.Name.FullName(),
+			QuotedAt:       s.now(),
+		}
+		req.Status = StatusQuoted
+		updated, err := s.repo.UpdateRequest(ctx, req, prev)
+		if err != nil {
+			return nil, err
+		}
+		s.publish(ctx, Quoted{Request: updated})
+		return updated, nil
+	})
 }
 
 func (s *service) validateQuote(in *QuoteInput) error {
@@ -441,29 +471,33 @@ func (s *service) validateQuote(in *QuoteInput) error {
 }
 
 func (s *service) DeclineRequest(ctx context.Context, claims *jwtadapter.AccessClaims, id, reason string) (*CustomRequest, error) {
-	if !canWrite(claims) {
-		return nil, errs.ErrForbidden
-	}
-	req, err := s.repo.GetRequestByID(ctx, id)
-	if err != nil {
-		return nil, err
-	}
-	s.expire(ctx, req)
-	if !req.CanQuote() {
-		return nil, ErrClosed
-	}
-	return s.close(ctx, req, StatusDeclined, ClosedByStaff, reason)
+	return interfaces.InTx(ctx, s.tx, func(ctx context.Context) (*CustomRequest, error) {
+		if !canWrite(claims) {
+			return nil, errs.ErrForbidden
+		}
+		req, err := s.repo.GetRequestByID(ctx, id)
+		if err != nil {
+			return nil, err
+		}
+		s.expire(ctx, req)
+		if !req.CanQuote() {
+			return nil, ErrClosed
+		}
+		return s.close(ctx, req, StatusDeclined, ClosedByStaff, reason)
+	})
 }
 
 func (s *service) PostStaffMessage(ctx context.Context, claims *jwtadapter.AccessClaims, id, body string) (*CustomRequest, error) {
-	if !canWrite(claims) {
-		return nil, errs.ErrForbidden
-	}
-	req, err := s.repo.GetRequestByID(ctx, id)
-	if err != nil {
-		return nil, err
-	}
-	return s.postMessage(ctx, claims, req, body, true)
+	return interfaces.InTx(ctx, s.tx, func(ctx context.Context) (*CustomRequest, error) {
+		if !canWrite(claims) {
+			return nil, errs.ErrForbidden
+		}
+		req, err := s.repo.GetRequestByID(ctx, id)
+		if err != nil {
+			return nil, err
+		}
+		return s.postMessage(ctx, claims, req, body, true)
+	})
 }
 
 func (s *service) OpenImage(ctx context.Context, claims *jwtadapter.AccessClaims, id, imageID string) (io.ReadCloser, *Attachment, error) {

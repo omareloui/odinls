@@ -58,7 +58,13 @@ Service conventions (see `core/supplier/logic.go`):
   only. `user` can't import `jwtadapter` (cycle), so its service takes a
   `user.Actor` (implemented by `*AccessClaims`; use `actorFromClaims` in
   handlers).
-- Writes go: `sanitizer.SanitizeStruct` → `validator.Validate` → repo call.
+- Writes go: `sanitizer.SanitizeStruct` → `validator.Validate` → repo call,
+  with the reads that feed the write, inside `s.tx.WithinTx` /
+  `interfaces.InTx(ctx, s.tx, …)` (`interfaces.Transactor`; nested calls join
+  the outer tx, handlers wrap multi-service writes in `h.withinTx`). Never hold
+  a tx over gateway/SMTP calls, file I/O or bcrypt: do those before, or split
+  tx → call → tx. Work that must wait for the commit goes in
+  `s.tx.AfterCommit`. Unit tests use `interfaces/txtest.Tx`.
 - `counter` service supplies auto-incrementing refs for products and orders;
   `OrderService` depends on `ProductService` and `CounterService`;
   `ProductService` uses `ClientService` to resolve wholesale pricing.
@@ -79,7 +85,8 @@ Service conventions (see `core/supplier/logic.go`):
   `OrderService.PlaceStorefrontOrder` re-checks the cart, prices shipping via
   `ShippingService.Quote` (per-governorate zones at `/dashboard/shipping`, or
   atelier pickup), reserves in-stock units with `ProductService.ReserveStock`
-  (atomic filtered `$inc`, compensated on failure; no Mongo transactions),
+  (conditional decrement; the reservation, order number, order and cart
+  clear share one transaction, so a failure rolls them all back),
   and is idempotent on the checkout token. `ReserveStock`/`ReleaseStock` and
   `CounterService.NextOrderNumber` are system-level (no claims). Customers
   read their orders with `GetMyOrders`/`GetMyOrderByRef` (others' orders are
@@ -120,7 +127,8 @@ Service conventions (see `core/supplier/logic.go`):
   assigned craftsman (`UpdateItemProgress`); craftsman assignment is admin
   only; craftsmen see their pieces at `/dashboard/my-work`.
 - Events + email (`core/events`, `internal/notifications`): services publish
-  typed events after a successful save (`order.Placed`, `ProofUploaded`,
+  typed events once the write commits (`events.AfterCommit`; dropped on
+  rollback) (`order.Placed`, `ProofUploaded`,
   `DepositReceived`, `DepositRejected`, `StatusChanged`, `Canceled`,
   `RefundRecorded`; `user.VerificationRequested`, `PasswordResetRequested`)
   on `Application.Events` (a sync `events.Bus`; nil publisher → `events.Nop`).

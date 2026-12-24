@@ -27,6 +27,7 @@ const (
 
 type orderService struct {
 	repo           OrderRepository
+	tx             interfaces.Transactor
 	validator      interfaces.Validator
 	sanitizer      interfaces.Sanitizer
 	productService product.ProductService
@@ -49,14 +50,15 @@ type StorefrontDeps struct {
 	Files interfaces.FileStore
 	// Users checks craftsman assignments.
 	Users UserFinder
-	// Events gets order events (placed, status changes, ...). Nil drops
-	// them.
+	// Events gets order events (placed, status changes, ...) once the
+	// write commits. Nil drops them.
 	Events events.Publisher
 }
 
-func NewOrderService(repo OrderRepository, productService product.ProductService, counterService counter.CounterService, validator interfaces.Validator, sanitizer interfaces.Sanitizer, sf StorefrontDeps) *orderService {
+func NewOrderService(repo OrderRepository, tx interfaces.Transactor, productService product.ProductService, counterService counter.CounterService, validator interfaces.Validator, sanitizer interfaces.Sanitizer, sf StorefrontDeps) *orderService {
 	return &orderService{
 		repo:           repo,
+		tx:             interfaces.OrNoTx(tx),
 		validator:      validator,
 		sanitizer:      sanitizer,
 		productService: productService,
@@ -66,7 +68,7 @@ func NewOrderService(repo OrderRepository, productService product.ProductService
 		shipping:       sf.Shipping,
 		files:          sf.Files,
 		users:          sf.Users,
-		events:         events.OrNop(sf.Events),
+		events:         events.AfterCommit(sf.Events, interfaces.OrNoTx(tx)),
 	}
 }
 
@@ -98,55 +100,57 @@ func (s *orderService) GetOrderByID(ctx context.Context, claims *jwtadapter.Acce
 }
 
 func (s *orderService) CreateOrder(ctx context.Context, claims *jwtadapter.AccessClaims, ord *Order, options ...RetrieveOptsFunc) (*Order, error) {
-	if !canWrite(claims) {
-		return nil, errs.ErrForbidden
-	}
+	return interfaces.InTx(ctx, s.tx, func(ctx context.Context) (*Order, error) {
+		if !canWrite(claims) {
+			return nil, errs.ErrForbidden
+		}
 
-	if ord.Timeline.IssuanceDate.IsZero() {
-		ord.Timeline.IssuanceDate = time.Now()
-	}
-	ord.Source = SourceStaff
-	ord.Deposit = Deposit{Status: DepositNone}
-	ord.CheckoutToken = ""
-	ord.Refunds = nil
-	ord.CanceledBy = ""
-	ord.MaterialsCommittedAt = time.Time{}
-	status := ord.Status
-	ord.StatusHistory = nil
-	ord.Status = ""
-	if status != "" {
-		ord.setStatus(status, claims.ID, "", time.Now())
-	}
-	if status == StatusCanceled {
-		ord.CanceledBy = CanceledByStaff
-	}
+		if ord.Timeline.IssuanceDate.IsZero() {
+			ord.Timeline.IssuanceDate = time.Now()
+		}
+		ord.Source = SourceStaff
+		ord.Deposit = Deposit{Status: DepositNone}
+		ord.CheckoutToken = ""
+		ord.Refunds = nil
+		ord.CanceledBy = ""
+		ord.MaterialsCommittedAt = time.Time{}
+		status := ord.Status
+		ord.StatusHistory = nil
+		ord.Status = ""
+		if status != "" {
+			ord.setStatus(status, claims.ID, "", time.Now())
+		}
+		if status == StatusCanceled {
+			ord.CanceledBy = CanceledByStaff
+		}
 
-	verr := &formmap.ValidationError{Errors: formmap.Errors{}}
-	for i := range ord.Items {
-		ord.Items[i].ID = ""
-		ord.Items[i].Progress = ItemProgressNotStarted
-		if err := s.fillItemSnapshot(ctx, claims, &ord.Items[i]); err != nil {
-			if !addItemVariantErr(verr, i, err) {
-				return nil, err
+		verr := &formmap.ValidationError{Errors: formmap.Errors{}}
+		for i := range ord.Items {
+			ord.Items[i].ID = ""
+			ord.Items[i].Progress = ItemProgressNotStarted
+			if err := s.fillItemSnapshot(ctx, claims, &ord.Items[i]); err != nil {
+				if !addItemVariantErr(verr, i, err) {
+					return nil, err
+				}
 			}
 		}
-	}
 
-	if err := s.sanitizeAndValidate(ord, verr); err != nil {
-		return nil, err
-	}
+		if err := s.sanitizeAndValidate(ord, verr); err != nil {
+			return nil, err
+		}
 
-	num, err := s.counterService.AddOneToOrder(ctx, claims)
-	if err != nil {
-		return nil, err
-	}
-	ord.Number = num
-	ord.Ref, err = nanoid.Generate(refAlphabet, refSize)
-	if err != nil {
-		return nil, err
-	}
+		num, err := s.counterService.AddOneToOrder(ctx, claims)
+		if err != nil {
+			return nil, err
+		}
+		ord.Number = num
+		ord.Ref, err = nanoid.Generate(refAlphabet, refSize)
+		if err != nil {
+			return nil, err
+		}
 
-	return s.repo.CreateOrder(ctx, ord, options...)
+		return s.repo.CreateOrder(ctx, ord, options...)
+	})
 }
 
 // UpdateOrderByID replaces the editable fields of an order. Fields the edit
@@ -154,126 +158,130 @@ func (s *orderService) CreateOrder(ctx context.Context, claims *jwtadapter.Acces
 // kept from the stored order. Items that keep their variant keep their stored
 // snapshot, so later product price changes don't reprice existing orders.
 func (s *orderService) UpdateOrderByID(ctx context.Context, claims *jwtadapter.AccessClaims, id string, uord *Order, options ...RetrieveOptsFunc) (*Order, error) {
-	if !canWrite(claims) {
-		return nil, errs.ErrForbidden
-	}
-
-	curr, err := s.repo.GetOrderByID(ctx, id)
-	if err != nil {
-		return nil, err
-	}
-
-	uord.ID = id
-	uord.Ref = curr.Ref
-	uord.Number = curr.Number
-	uord.CreatedAt = curr.CreatedAt
-	if uord.CustomerName == "" {
-		uord.CustomerName = curr.CustomerName
-	}
-	if uord.CustomerEmail == "" {
-		uord.CustomerEmail = curr.CustomerEmail
-	}
-	if uord.CustomerPhone == "" {
-		uord.CustomerPhone = curr.CustomerPhone
-	}
-	// The edit form doesn't carry these dates yet; keep the stored ones.
-	for _, d := range []struct{ dst, src *time.Time }{
-		{&uord.Timeline.IssuanceDate, &curr.Timeline.IssuanceDate},
-		{&uord.Timeline.DoneOn, &curr.Timeline.DoneOn},
-		{&uord.Timeline.ShippedOn, &curr.Timeline.ShippedOn},
-		{&uord.Timeline.ResolvedOn, &curr.Timeline.ResolvedOn},
-	} {
-		if d.dst.IsZero() {
-			*d.dst = *d.src
+	return interfaces.InTx(ctx, s.tx, func(ctx context.Context) (*Order, error) {
+		if !canWrite(claims) {
+			return nil, errs.ErrForbidden
 		}
-	}
-	if len(uord.ReceivedAmounts) == 0 {
-		uord.ReceivedAmounts = curr.ReceivedAmounts
-	} else {
-		keepOnlinePayments(curr, uord)
-	}
-	// Checkout and payment details have their own flows (deposit actions,
-	// proofs); the edit form never changes them.
-	uord.Source = curr.Source
-	uord.CustomRequestRef = curr.CustomRequestRef
-	uord.PaymentMethod = curr.PaymentMethod
-	uord.ShippingMethod = curr.ShippingMethod
-	uord.ShippingAddress = curr.ShippingAddress
-	uord.ShippingDays = curr.ShippingDays
-	uord.Deposit = curr.Deposit
-	uord.PaymentProofs = curr.PaymentProofs
-	uord.CheckoutToken = curr.CheckoutToken
-	// Tracking has its own flows too (cancel, refunds, item progress).
-	uord.StatusHistory = curr.StatusHistory
-	uord.MaterialsCommittedAt = curr.MaterialsCommittedAt
-	uord.CanceledBy = curr.CanceledBy
-	uord.Refunds = curr.Refunds
 
-	verr := &formmap.ValidationError{Errors: formmap.Errors{}}
-	for i := range uord.Items {
-		item := &uord.Items[i]
+		curr, err := s.repo.GetOrderByID(ctx, id)
+		if err != nil {
+			return nil, err
+		}
 
-		var prev *Item
-		if item.ID != "" {
-			if idx := slices.IndexFunc(curr.Items, func(it Item) bool { return it.ID == item.ID }); idx != -1 {
-				prev = &curr.Items[idx]
-			} else {
-				// Unknown item id: treat it as a new item.
-				item.ID = ""
+		uord.ID = id
+		uord.Ref = curr.Ref
+		uord.Number = curr.Number
+		uord.CreatedAt = curr.CreatedAt
+		if uord.CustomerName == "" {
+			uord.CustomerName = curr.CustomerName
+		}
+		if uord.CustomerEmail == "" {
+			uord.CustomerEmail = curr.CustomerEmail
+		}
+		if uord.CustomerPhone == "" {
+			uord.CustomerPhone = curr.CustomerPhone
+		}
+		// The edit form doesn't carry these dates yet; keep the stored ones.
+		for _, d := range []struct{ dst, src *time.Time }{
+			{&uord.Timeline.IssuanceDate, &curr.Timeline.IssuanceDate},
+			{&uord.Timeline.DoneOn, &curr.Timeline.DoneOn},
+			{&uord.Timeline.ShippedOn, &curr.Timeline.ShippedOn},
+			{&uord.Timeline.ResolvedOn, &curr.Timeline.ResolvedOn},
+		} {
+			if d.dst.IsZero() {
+				*d.dst = *d.src
 			}
 		}
+		if len(uord.ReceivedAmounts) == 0 {
+			uord.ReceivedAmounts = curr.ReceivedAmounts
+		} else {
+			keepOnlinePayments(curr, uord)
+		}
+		// Checkout and payment details have their own flows (deposit actions,
+		// proofs); the edit form never changes them.
+		uord.Source = curr.Source
+		uord.CustomRequestRef = curr.CustomRequestRef
+		uord.PaymentMethod = curr.PaymentMethod
+		uord.ShippingMethod = curr.ShippingMethod
+		uord.ShippingAddress = curr.ShippingAddress
+		uord.ShippingDays = curr.ShippingDays
+		uord.Deposit = curr.Deposit
+		uord.PaymentProofs = curr.PaymentProofs
+		uord.CheckoutToken = curr.CheckoutToken
+		// Tracking has its own flows too (cancel, refunds, item progress).
+		uord.StatusHistory = curr.StatusHistory
+		uord.MaterialsCommittedAt = curr.MaterialsCommittedAt
+		uord.CanceledBy = curr.CanceledBy
+		uord.Refunds = curr.Refunds
 
-		if prev != nil {
+		verr := &formmap.ValidationError{Errors: formmap.Errors{}}
+		for i := range uord.Items {
+			item := &uord.Items[i]
+
+			var prev *Item
+			if item.ID != "" {
+				if idx := slices.IndexFunc(curr.Items, func(it Item) bool { return it.ID == item.ID }); idx != -1 {
+					prev = &curr.Items[idx]
+				} else {
+					// Unknown item id: treat it as a new item.
+					item.ID = ""
+				}
+			}
+
+			if prev != nil {
+				if item.Progress == "" {
+					item.Progress = prev.Progress
+				}
+				if item.CraftsmanID == "" {
+					item.CraftsmanID = prev.CraftsmanID
+				}
+				if prev.Snapshot.VariantID == item.Snapshot.VariantID {
+					item.Snapshot = prev.Snapshot
+					continue
+				}
+			}
+
 			if item.Progress == "" {
-				item.Progress = prev.Progress
+				item.Progress = ItemProgressNotStarted
 			}
-			if item.CraftsmanID == "" {
-				item.CraftsmanID = prev.CraftsmanID
-			}
-			if prev.Snapshot.VariantID == item.Snapshot.VariantID {
-				item.Snapshot = prev.Snapshot
-				continue
+			if err := s.fillItemSnapshot(ctx, claims, item); err != nil {
+				if !addItemVariantErr(verr, i, err) {
+					return nil, err
+				}
 			}
 		}
 
-		if item.Progress == "" {
-			item.Progress = ItemProgressNotStarted
+		// Stock held by items the edit dropped or moved to another variant
+		// goes back.
+		held := droppedStock(curr, uord)
+
+		newStatus := uord.Status
+		uord.Status = curr.Status
+		switch {
+		case newStatus == curr.Status:
+		case isClosed(curr):
+			// A canceled order gave its deposit and stock up: no reopening.
+			verr.Errors["Status"] = formmap.ValidationField{Tag: "eq", Param: string(curr.Status), Field: "Status"}
+		case newStatus == StatusCanceled:
+			held = append(held, uord.cancel(CanceledByStaff, claims.ID, "", time.Now())...)
+		case newStatus != "":
+			uord.setStatus(newStatus, claims.ID, "", time.Now())
 		}
-		if err := s.fillItemSnapshot(ctx, claims, item); err != nil {
-			if !addItemVariantErr(verr, i, err) {
-				return nil, err
-			}
+
+		if err := s.sanitizeAndValidate(uord, verr); err != nil {
+			return nil, err
 		}
-	}
 
-	// Stock held by items the edit dropped or moved to another variant
-	// goes back.
-	held := droppedStock(curr, uord)
-
-	newStatus := uord.Status
-	uord.Status = curr.Status
-	switch {
-	case newStatus == curr.Status:
-	case isClosed(curr):
-		// A canceled order gave its deposit and stock up: no reopening.
-		verr.Errors["Status"] = formmap.ValidationField{Tag: "eq", Param: string(curr.Status), Field: "Status"}
-	case newStatus == StatusCanceled:
-		held = append(held, uord.cancel(CanceledByStaff, claims.ID, "", time.Now())...)
-	case newStatus != "":
-		uord.setStatus(newStatus, claims.ID, "", time.Now())
-	}
-
-	if err := s.sanitizeAndValidate(uord, verr); err != nil {
-		return nil, err
-	}
-
-	updated, err := s.repo.UpdateOrderByID(ctx, id, uord, options...)
-	if err != nil {
-		return nil, err
-	}
-	s.releaseHeld(ctx, updated, held)
-	s.publishStatusChange(ctx, updated, curr.Status)
-	return updated, nil
+		updated, err := s.repo.UpdateOrderByID(ctx, id, uord, options...)
+		if err != nil {
+			return nil, err
+		}
+		if err := s.releaseHeld(ctx, updated, held); err != nil {
+			return nil, err
+		}
+		s.publishStatusChange(ctx, updated, curr.Status)
+		return updated, nil
+	})
 }
 
 // droppedStock is the stock held by curr's items that next no longer has

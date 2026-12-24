@@ -110,17 +110,18 @@ func TestReserveStockLastUnitRace(t *testing.T) {
 	assert.Zero(t, st.stock[variantA])
 }
 
-func TestReserveStockIsAllOrNothing(t *testing.T) {
+func TestReserveStockIsOneTransaction(t *testing.T) {
 	d := newDeps(t)
 	st := &stockRepo{stock: map[string]int{variantA: 5, variantB: 0}}
 	d.repo.EXPECT().DecrementVariantStock(mock.Anything, mock.Anything, mock.Anything).RunAndReturn(st.dec)
-	d.repo.EXPECT().IncrementVariantStock(mock.Anything, mock.Anything, mock.Anything).RunAndReturn(st.inc)
 
+	// A short line fails the transaction, which gives the earlier lines'
+	// units back; nothing is restored by hand (no IncrementVariantStock).
 	err := d.svc.ReserveStock(t.Context(), []product.CheckoutLine{
 		{VariantID: variantA, Quantity: 2, StockMode: product.InStock},
 		{VariantID: "made-to-order", Quantity: 9, StockMode: product.MadeToOrder},
 		{VariantID: variantB, Quantity: 1, StockMode: product.InStock},
 	})
 	assert.ErrorIs(t, err, product.ErrOutOfStock)
-	assert.Equal(t, 5, st.stock[variantA], "the first line's units are given back")
+	assert.Equal(t, 1, d.tx.Calls())
 }

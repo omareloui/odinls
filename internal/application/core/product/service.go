@@ -48,10 +48,11 @@ type ProductService interface {
 	// sold out, not enough stock). Lines come back in request order.
 	ResolveLines(ctx context.Context, claims *jwtadapter.AccessClaims, reqs []LineRequest) ([]CheckoutLine, error)
 	// ReserveStock takes the lines' quantities off in-stock variants, all
-	// or nothing: on failure (ErrOutOfStock) what was taken is restored.
-	// It's a system-level call for order placement (no authorization).
+	// or nothing (one transaction, joining the caller's): ErrOutOfStock
+	// when a line is short. It's a system-level call for order placement
+	// (no authorization).
 	ReserveStock(ctx context.Context, lines []CheckoutLine) error
-	// ReleaseStock gives reserved quantities back (e.g. when placing the
-	// order fails, or it's canceled). System-level; failures are logged.
-	ReleaseStock(ctx context.Context, lines []CheckoutLine)
+	// ReleaseStock gives reserved quantities back (e.g. when an order is
+	// canceled), all or nothing. System-level.
+	ReleaseStock(ctx context.Context, lines []CheckoutLine) error
 }

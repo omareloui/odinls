@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"github.com/omareloui/odinls/internal/errs"
+	"github.com/omareloui/odinls/internal/interfaces"
 	"golang.org/x/crypto/bcrypt"
 )
 
@@ -27,39 +28,41 @@ var (
 )
 
 func (s *userService) SignInWithOAuth(ctx context.Context, id *OAuthIdentity) (*User, error) {
-	if id == nil || id.Provider == "" || id.Subject == "" {
-		return nil, errs.ErrForbidden
-	}
-
-	usr, err := s.repo.GetUserByOAuth(ctx, id.Provider, id.Subject)
-	if err == nil {
-		return usr, nil
-	}
-	if !errors.Is(err, errs.ErrDocumentNotFound) {
-		return nil, err
-	}
-
-	email := s.sanitizer.Lower(s.sanitizer.Trim(id.Email))
-	if !id.EmailVerified || email == "" {
-		return nil, ErrOAuthEmailUnverified
-	}
-
-	existing, err := s.repo.GetUserByEmailOrUsername(ctx, email)
-	switch {
-	case err == nil:
-		if existing.Email != email || !existing.EmailVerified {
-			return nil, ErrOAuthEmailTaken
+	return interfaces.InTx(ctx, s.tx, func(ctx context.Context) (*User, error) {
+		if id == nil || id.Provider == "" || id.Subject == "" {
+			return nil, errs.ErrForbidden
 		}
-		if existing.OAuthID != "" {
-			// Already linked to another identity (e.g. another provider).
-			return nil, ErrOAuthEmailTaken
-		}
-		return s.repo.LinkUserOAuth(ctx, existing.ID, id.Provider, id.Subject, id.Picture)
-	case !errors.Is(err, errs.ErrDocumentNotFound):
-		return nil, err
-	}
 
-	return s.createOAuthUser(ctx, id, email)
+		usr, err := s.repo.GetUserByOAuth(ctx, id.Provider, id.Subject)
+		if err == nil {
+			return usr, nil
+		}
+		if !errors.Is(err, errs.ErrDocumentNotFound) {
+			return nil, err
+		}
+
+		email := s.sanitizer.Lower(s.sanitizer.Trim(id.Email))
+		if !id.EmailVerified || email == "" {
+			return nil, ErrOAuthEmailUnverified
+		}
+
+		existing, err := s.repo.GetUserByEmailOrUsername(ctx, email)
+		switch {
+		case err == nil:
+			if existing.Email != email || !existing.EmailVerified {
+				return nil, ErrOAuthEmailTaken
+			}
+			if existing.OAuthID != "" {
+				// Already linked to another identity (e.g. another provider).
+				return nil, ErrOAuthEmailTaken
+			}
+			return s.repo.LinkUserOAuth(ctx, existing.ID, id.Provider, id.Subject, id.Picture)
+		case !errors.Is(err, errs.ErrDocumentNotFound):
+			return nil, err
+		}
+
+		return s.createOAuthUser(ctx, id, email)
+	})
 }
 
 // createOAuthUser creates a customer for a provider identity. It has no
@@ -142,18 +145,22 @@ func randomDigits(n int) string {
 }
 
 func (s *userService) UpdateProfile(ctx context.Context, actor Actor, id string, p *ProfileUpdate) (*User, error) {
-	if actor == nil || actor.ActorID() != id {
-		return nil, errs.ErrForbidden
-	}
-	if err := s.sanitizer.SanitizeStruct(p); err != nil {
-		return nil, errs.ErrSanitizer
-	}
-	if err := s.validator.Validate(p); err != nil {
-		return nil, err
-	}
-	return s.repo.UpdateUserProfile(ctx, id, p.Name, p.Phone)
+	return interfaces.InTx(ctx, s.tx, func(ctx context.Context) (*User, error) {
+		if actor == nil || actor.ActorID() != id {
+			return nil, errs.ErrForbidden
+		}
+		if err := s.sanitizer.SanitizeStruct(p); err != nil {
+			return nil, errs.ErrSanitizer
+		}
+		if err := s.validator.Validate(p); err != nil {
+			return nil, err
+		}
+		return s.repo.UpdateUserProfile(ctx, id, p.Name, p.Phone)
+	})
 }
 
+// ChangePassword runs outside a transaction: it's one write, and bcrypt is
+// too slow to hold the write lock over.
 func (s *userService) ChangePassword(ctx context.Context, actor Actor, id string, c *PasswordChange) (*User, error) {
 	if actor == nil || actor.ActorID() != id {
 		return nil, errs.ErrForbidden

@@ -41,15 +41,21 @@ func (h *handler) EditAccount(w http.ResponseWriter, r *http.Request) (templ.Com
 		return responder.BadRequest()
 	}
 
-	updated, err := h.app.UserService.UpdateProfile(ctx, actorFromClaims(claims), claims.ID, p)
+	var updated *user.User
+	err := h.withinTx(ctx, func(ctx context.Context) error {
+		var err error
+		if updated, err = h.app.UserService.UpdateProfile(ctx, actorFromClaims(claims), claims.ID, p); err != nil {
+			return err
+		}
+		if _, err := h.app.ClientService.SyncClientName(ctx, updated); err != nil {
+			logger.FromCtx(ctx).Error("syncing the client name", zap.String("user_id", updated.ID), zap.Error(err))
+		}
+		return nil
+	})
 	if err != nil {
 		fd := new(views.ProfileFormData)
 		h.fm.MapToForm(p, err, fd)
 		return responder.Error(err, responder.WithComponentIfValidationErr(views.ProfileForm(fd, false)))
-	}
-
-	if _, err := h.app.ClientService.SyncClientName(ctx, updated); err != nil {
-		logger.FromCtx(ctx).Error("syncing the client name", zap.String("user_id", updated.ID), zap.Error(err))
 	}
 	// The name is in the access token.
 	if err := h.signIn(w, updated); err != nil {

@@ -11,6 +11,7 @@ import (
 
 	jwtadapter "github.com/omareloui/odinls/internal/adapters/jwt"
 	"github.com/omareloui/odinls/internal/errs"
+	"github.com/omareloui/odinls/internal/interfaces"
 	"github.com/omareloui/odinls/internal/logger"
 	"go.uber.org/zap"
 )
@@ -58,7 +59,7 @@ func (s *productService) AddProductImage(ctx context.Context, claims *jwtadapter
 		return nil, ErrDuplicateImage
 	}
 
-	img := Image{ID: hash, Alt: cleanAlt(alt), Sizes: map[string]string{}, Order: nextImageOrder(prod.Images)}
+	img := Image{ID: hash, Alt: cleanAlt(alt), Sizes: map[string]string{}}
 	for i, rend := range renditions {
 		size := ImageSizes[i].Name
 		url, err := s.storage.Save(ctx, bytes.NewReader(rend.Data), imageKey(id, hash, size))
@@ -69,106 +70,133 @@ func (s *productService) AddProductImage(ctx context.Context, claims *jwtadapter
 		img.Sizes[size] = url
 	}
 
-	updated, err := s.repo.UpdateProductImages(ctx, id, append(prod.Images, img), nil)
+	// The files are saved outside the transaction; read the product again
+	// inside it, since it may have changed while they were.
+	updated, err := interfaces.InTx(ctx, s.tx, func(ctx context.Context) (*Product, error) {
+		prod, err := s.repo.GetProductByID(ctx, id)
+		if err != nil {
+			return nil, err
+		}
+		if len(prod.Images) >= MaxImagesPerProduct {
+			return nil, ErrTooManyImages
+		}
+		if slices.ContainsFunc(prod.Images, func(img Image) bool { return img.ID == hash }) {
+			return nil, ErrDuplicateImage
+		}
+		img.Order = nextImageOrder(prod.Images)
+		return s.repo.UpdateProductImages(ctx, id, append(prod.Images, img), nil)
+	})
 	if err != nil {
-		s.deleteImageFiles(ctx, id, hash)
+		// A duplicate's files are the stored image's own (same key).
+		if !errors.Is(err, ErrDuplicateImage) {
+			s.deleteImageFiles(context.WithoutCancel(ctx), id, hash)
+		}
 		return nil, err
 	}
 	return updated, nil
 }
 
 func (s *productService) UpdateProductImage(ctx context.Context, claims *jwtadapter.AccessClaims, id, imageID, alt string, variantIDs []string) (*Product, error) {
-	if !canWrite(claims) {
-		return nil, errs.ErrForbidden
-	}
-
-	prod, err := s.repo.GetProductByID(ctx, id)
-	if err != nil {
-		return nil, err
-	}
-
-	idx := slices.IndexFunc(prod.Images, func(img Image) bool { return img.ID == imageID })
-	if idx == -1 {
-		return nil, errs.ErrDocumentNotFound
-	}
-	prod.Images[idx].Alt = cleanAlt(alt)
-
-	for _, vid := range variantIDs {
-		if _, ok := prod.VariantByID(vid); !ok {
-			return nil, errs.ErrInvalidID
+	return interfaces.InTx(ctx, s.tx, func(ctx context.Context) (*Product, error) {
+		if !canWrite(claims) {
+			return nil, errs.ErrForbidden
 		}
-	}
 
-	members := variantImageMembers(prod)
-	for i := range prod.Variants {
-		vid := prod.Variants[i].ID
-		if slices.Contains(variantIDs, vid) {
-			members[vid] = appendUnique(members[vid], imageID)
-		} else {
-			members[vid] = slices.DeleteFunc(members[vid], func(m string) bool { return m == imageID })
+		prod, err := s.repo.GetProductByID(ctx, id)
+		if err != nil {
+			return nil, err
 		}
-	}
 
-	return s.repo.UpdateProductImages(ctx, id, prod.Images, syncVariantImages(prod, members))
+		idx := slices.IndexFunc(prod.Images, func(img Image) bool { return img.ID == imageID })
+		if idx == -1 {
+			return nil, errs.ErrDocumentNotFound
+		}
+		prod.Images[idx].Alt = cleanAlt(alt)
+
+		for _, vid := range variantIDs {
+			if _, ok := prod.VariantByID(vid); !ok {
+				return nil, errs.ErrInvalidID
+			}
+		}
+
+		members := variantImageMembers(prod)
+		for i := range prod.Variants {
+			vid := prod.Variants[i].ID
+			if slices.Contains(variantIDs, vid) {
+				members[vid] = appendUnique(members[vid], imageID)
+			} else {
+				members[vid] = slices.DeleteFunc(members[vid], func(m string) bool { return m == imageID })
+			}
+		}
+
+		return s.repo.UpdateProductImages(ctx, id, prod.Images, syncVariantImages(prod, members))
+	})
 }
 
 func (s *productService) ReorderProductImages(ctx context.Context, claims *jwtadapter.AccessClaims, id string, imageIDs []string) (*Product, error) {
-	if !canWrite(claims) {
-		return nil, errs.ErrForbidden
-	}
+	return interfaces.InTx(ctx, s.tx, func(ctx context.Context) (*Product, error) {
+		if !canWrite(claims) {
+			return nil, errs.ErrForbidden
+		}
 
-	prod, err := s.repo.GetProductByID(ctx, id)
-	if err != nil {
-		return nil, err
-	}
+		prod, err := s.repo.GetProductByID(ctx, id)
+		if err != nil {
+			return nil, err
+		}
 
-	// The new order must list every image exactly once, so a stale page
-	// can't drop or duplicate images.
-	if len(imageIDs) != len(prod.Images) {
-		return nil, errs.ErrInvalidID
-	}
-	imgs := make([]Image, 0, len(imageIDs))
-	for i, imageID := range imageIDs {
-		idx := slices.IndexFunc(prod.Images, func(img Image) bool { return img.ID == imageID })
-		if idx == -1 || slices.Contains(imageIDs[:i], imageID) {
+		// The new order must list every image exactly once, so a stale page
+		// can't drop or duplicate images.
+		if len(imageIDs) != len(prod.Images) {
 			return nil, errs.ErrInvalidID
 		}
-		img := prod.Images[idx]
-		img.Order = i
-		imgs = append(imgs, img)
-	}
-	prod.Images = imgs
+		imgs := make([]Image, 0, len(imageIDs))
+		for i, imageID := range imageIDs {
+			idx := slices.IndexFunc(prod.Images, func(img Image) bool { return img.ID == imageID })
+			if idx == -1 || slices.Contains(imageIDs[:i], imageID) {
+				return nil, errs.ErrInvalidID
+			}
+			img := prod.Images[idx]
+			img.Order = i
+			imgs = append(imgs, img)
+		}
+		prod.Images = imgs
 
-	return s.repo.UpdateProductImages(ctx, id, imgs, syncVariantImages(prod, variantImageMembers(prod)))
+		return s.repo.UpdateProductImages(ctx, id, imgs, syncVariantImages(prod, variantImageMembers(prod)))
+	})
 }
 
 func (s *productService) DeleteProductImage(ctx context.Context, claims *jwtadapter.AccessClaims, id, imageID string) (*Product, error) {
-	if !canWrite(claims) {
-		return nil, errs.ErrForbidden
-	}
+	return interfaces.InTx(ctx, s.tx, func(ctx context.Context) (*Product, error) {
+		if !canWrite(claims) {
+			return nil, errs.ErrForbidden
+		}
 
-	prod, err := s.repo.GetProductByID(ctx, id)
-	if err != nil {
-		return nil, err
-	}
+		prod, err := s.repo.GetProductByID(ctx, id)
+		if err != nil {
+			return nil, err
+		}
 
-	if !slices.ContainsFunc(prod.Images, func(img Image) bool { return img.ID == imageID }) {
-		return nil, errs.ErrDocumentNotFound
-	}
-	prod.Images = slices.DeleteFunc(prod.Images, func(img Image) bool { return img.ID == imageID })
+		if !slices.ContainsFunc(prod.Images, func(img Image) bool { return img.ID == imageID }) {
+			return nil, errs.ErrDocumentNotFound
+		}
+		prod.Images = slices.DeleteFunc(prod.Images, func(img Image) bool { return img.ID == imageID })
 
-	members := variantImageMembers(prod)
-	for vid := range members {
-		members[vid] = slices.DeleteFunc(members[vid], func(m string) bool { return m == imageID })
-	}
+		members := variantImageMembers(prod)
+		for vid := range members {
+			members[vid] = slices.DeleteFunc(members[vid], func(m string) bool { return m == imageID })
+		}
 
-	updated, err := s.repo.UpdateProductImages(ctx, id, prod.Images, syncVariantImages(prod, members))
-	if err != nil {
-		return nil, err
-	}
+		updated, err := s.repo.UpdateProductImages(ctx, id, prod.Images, syncVariantImages(prod, members))
+		if err != nil {
+			return nil, err
+		}
 
-	s.deleteImageFiles(context.WithoutCancel(ctx), id, imageID)
-	return updated, nil
+		// Only once the delete is saved: a rollback keeps the image.
+		s.tx.AfterCommit(ctx, func(ctx context.Context) {
+			s.deleteImageFiles(context.WithoutCancel(ctx), id, imageID)
+		})
+		return updated, nil
+	})
 }
 
 // deleteImageFiles removes every rendition of an image. Failures are only

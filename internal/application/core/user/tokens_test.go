@@ -31,7 +31,7 @@ func newSvcWithEvents(t *testing.T) (*user_mock.MockUserRepository, user.UserSer
 	_ = v.RegisterValidation("not_blank", func(validator.FieldLevel) bool { return true })
 	_ = v.RegisterValidation("alphanum_with_underscore", func(validator.FieldLevel) bool { return true })
 	rec := &events.Recorder{}
-	return repo, user.NewUserService(repo, v, conformadaptor.NewSanitizer(), rec), rec
+	return repo, user.NewUserService(repo, nil, v, conformadaptor.NewSanitizer(), rec), rec
 }
 
 // captureToken records the token the service stores.

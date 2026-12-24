@@ -9,6 +9,7 @@ import (
 	jwtadapter "github.com/omareloui/odinls/internal/adapters/jwt"
 	"github.com/omareloui/odinls/internal/application/core/product"
 	"github.com/omareloui/odinls/internal/errs"
+	"github.com/omareloui/odinls/internal/interfaces"
 )
 
 var (
@@ -34,12 +35,13 @@ type LineResolver interface {
 
 type cartService struct {
 	repo     CartRepository
+	tx       interfaces.Transactor
 	products LineResolver
 	now      func() time.Time
 }
 
-func NewCartService(repo CartRepository, products LineResolver) *cartService {
-	return &cartService{repo: repo, products: products, now: time.Now}
+func NewCartService(repo CartRepository, tx interfaces.Transactor, products LineResolver) *cartService {
+	return &cartService{repo: repo, tx: interfaces.OrNoTx(tx), products: products, now: time.Now}
 }
 
 func (s *cartService) GetMyCart(ctx context.Context, claims *jwtadapter.AccessClaims) (*Cart, error) {
@@ -66,91 +68,99 @@ func (s *cartService) GetMyCartView(ctx context.Context, claims *jwtadapter.Acce
 }
 
 func (s *cartService) AddItem(ctx context.Context, claims *jwtadapter.AccessClaims, variantID string, qty int, personalization map[string]string) (*Cart, error) {
-	if qty < 1 || qty > MaxQty {
-		return nil, ErrInvalidQty
-	}
-	personalization = product.CleanPersonalization(personalization)
-	if len(personalization) > product.MaxPersonalizationFields {
-		return nil, &product.PersonalizationError{Reason: "too many personalization fields"}
-	}
-	for _, v := range personalization {
-		if utf8.RuneCountInString(v) > maxValueLen {
-			return nil, ErrTooLong
+	return interfaces.InTx(ctx, s.tx, func(ctx context.Context) (*Cart, error) {
+		if qty < 1 || qty > MaxQty {
+			return nil, ErrInvalidQty
 		}
-	}
-	c, err := s.GetMyCart(ctx, claims)
-	if err != nil {
-		return nil, err
-	}
+		personalization = product.CleanPersonalization(personalization)
+		if len(personalization) > product.MaxPersonalizationFields {
+			return nil, &product.PersonalizationError{Reason: "too many personalization fields"}
+		}
+		for _, v := range personalization {
+			if utf8.RuneCountInString(v) > maxValueLen {
+				return nil, ErrTooLong
+			}
+		}
+		c, err := s.GetMyCart(ctx, claims)
+		if err != nil {
+			return nil, err
+		}
 
-	key := LineKey(variantID, personalization)
-	idx := c.indexOf(key)
-	if idx == -1 && len(c.Items) >= MaxLines {
-		return nil, ErrCartFull
-	}
-	total := qty
-	if idx != -1 {
-		total += c.Items[idx].Quantity
-	}
-	total = min(total, MaxQty)
+		key := LineKey(variantID, personalization)
+		idx := c.indexOf(key)
+		if idx == -1 && len(c.Items) >= MaxLines {
+			return nil, ErrCartFull
+		}
+		total := qty
+		if idx != -1 {
+			total += c.Items[idx].Quantity
+		}
+		total = min(total, MaxQty)
 
-	if err := s.checkOrderable(ctx, claims, variantID, total, personalization); err != nil {
-		return nil, err
-	}
+		if err := s.checkOrderable(ctx, claims, variantID, total, personalization); err != nil {
+			return nil, err
+		}
 
-	if idx == -1 {
-		c.Items = append(c.Items, Item{VariantID: variantID, Personalization: personalization, Quantity: total, AddedAt: s.now()})
-	} else {
-		c.Items[idx].Quantity = total
-	}
-	return s.save(ctx, c)
+		if idx == -1 {
+			c.Items = append(c.Items, Item{VariantID: variantID, Personalization: personalization, Quantity: total, AddedAt: s.now()})
+		} else {
+			c.Items[idx].Quantity = total
+		}
+		return s.save(ctx, c)
+	})
 }
 
 func (s *cartService) UpdateQty(ctx context.Context, claims *jwtadapter.AccessClaims, key string, qty int) (*Cart, error) {
-	if qty == 0 {
-		return s.RemoveItem(ctx, claims, key)
-	}
-	if qty < 0 || qty > MaxQty {
-		return nil, ErrInvalidQty
-	}
-	c, err := s.GetMyCart(ctx, claims)
-	if err != nil {
-		return nil, err
-	}
-	idx := c.indexOf(key)
-	if idx == -1 {
-		return nil, errs.ErrDocumentNotFound
-	}
-	// Lowering a quantity is always fine (it may fix a stock issue); raising
-	// it must fit what's left.
-	if qty > c.Items[idx].Quantity {
-		it := c.Items[idx]
-		if err := s.checkOrderable(ctx, claims, it.VariantID, qty, it.Personalization); err != nil {
+	return interfaces.InTx(ctx, s.tx, func(ctx context.Context) (*Cart, error) {
+		if qty == 0 {
+			return s.RemoveItem(ctx, claims, key)
+		}
+		if qty < 0 || qty > MaxQty {
+			return nil, ErrInvalidQty
+		}
+		c, err := s.GetMyCart(ctx, claims)
+		if err != nil {
 			return nil, err
 		}
-	}
-	c.Items[idx].Quantity = qty
-	return s.save(ctx, c)
+		idx := c.indexOf(key)
+		if idx == -1 {
+			return nil, errs.ErrDocumentNotFound
+		}
+		// Lowering a quantity is always fine (it may fix a stock issue); raising
+		// it must fit what's left.
+		if qty > c.Items[idx].Quantity {
+			it := c.Items[idx]
+			if err := s.checkOrderable(ctx, claims, it.VariantID, qty, it.Personalization); err != nil {
+				return nil, err
+			}
+		}
+		c.Items[idx].Quantity = qty
+		return s.save(ctx, c)
+	})
 }
 
 func (s *cartService) RemoveItem(ctx context.Context, claims *jwtadapter.AccessClaims, key string) (*Cart, error) {
-	c, err := s.GetMyCart(ctx, claims)
-	if err != nil {
-		return nil, err
-	}
-	idx := c.indexOf(key)
-	if idx == -1 {
-		return c, nil
-	}
-	c.Items = append(c.Items[:idx], c.Items[idx+1:]...)
-	return s.save(ctx, c)
+	return interfaces.InTx(ctx, s.tx, func(ctx context.Context) (*Cart, error) {
+		c, err := s.GetMyCart(ctx, claims)
+		if err != nil {
+			return nil, err
+		}
+		idx := c.indexOf(key)
+		if idx == -1 {
+			return c, nil
+		}
+		c.Items = append(c.Items[:idx], c.Items[idx+1:]...)
+		return s.save(ctx, c)
+	})
 }
 
 func (s *cartService) Clear(ctx context.Context, claims *jwtadapter.AccessClaims) error {
-	if claims == nil || claims.ID == "" {
-		return errs.ErrForbidden
-	}
-	return s.repo.DeleteCartByUserID(ctx, claims.ID)
+	return s.tx.WithinTx(ctx, func(ctx context.Context) error {
+		if claims == nil || claims.ID == "" {
+			return errs.ErrForbidden
+		}
+		return s.repo.DeleteCartByUserID(ctx, claims.ID)
+	})
 }
 
 // checkOrderable makes sure qty units of the variant, personalized as

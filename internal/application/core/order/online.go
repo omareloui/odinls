@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/omareloui/odinls/internal/errs"
+	"github.com/omareloui/odinls/internal/interfaces"
 )
 
 // ErrPaymentNotApplicable is an online payment the order can't take
@@ -126,82 +127,86 @@ func (o *Order) OnlinePayable(purpose PaymentPurposeEnum) bool {
 }
 
 func (s *orderService) RecordOnlinePayment(ctx context.Context, in *OnlinePayment) (*Order, error) {
-	if in == nil || in.PaymentID == "" || in.Amount <= 0 || !in.Purpose.IsValid() {
-		return nil, errs.ErrInvalidFloat
-	}
-	ord, err := s.repo.GetOrderByID(ctx, in.OrderID)
-	if err != nil {
-		return nil, err
-	}
-	// A repeated webhook: already recorded.
-	if ord.HasPayment(in.PaymentID) {
-		return ord, nil
-	}
-	want, ok := ord.OnlineAmount(in.Purpose)
-	if !ok || roundMoney(in.Amount) < want {
-		return nil, ErrPaymentNotApplicable
-	}
+	return interfaces.InTx(ctx, s.tx, func(ctx context.Context) (*Order, error) {
+		if in == nil || in.PaymentID == "" || in.Amount <= 0 || !in.Purpose.IsValid() {
+			return nil, errs.ErrInvalidFloat
+		}
+		ord, err := s.repo.GetOrderByID(ctx, in.OrderID)
+		if err != nil {
+			return nil, err
+		}
+		// A repeated webhook: already recorded.
+		if ord.HasPayment(in.PaymentID) {
+			return ord, nil
+		}
+		want, ok := ord.OnlineAmount(in.Purpose)
+		if !ok || roundMoney(in.Amount) < want {
+			return nil, ErrPaymentNotApplicable
+		}
 
-	at := in.At
-	if at.IsZero() {
-		at = time.Now()
-	}
-	ord.ReceivedAmounts = append(ord.ReceivedAmounts, ReceivedAmount{
-		Amount: roundMoney(in.Amount), Date: at,
-		PaymentID: in.PaymentID, Provider: strings.ToUpper(in.Provider),
+		at := in.At
+		if at.IsZero() {
+			at = time.Now()
+		}
+		ord.ReceivedAmounts = append(ord.ReceivedAmounts, ReceivedAmount{
+			Amount: roundMoney(in.Amount), Date: at,
+			PaymentID: in.PaymentID, Provider: strings.ToUpper(in.Provider),
+		})
+		if ord.Deposit.Required() {
+			ord.Deposit.Status = DepositConfirmed
+			ord.Deposit.RejectionNote = ""
+		}
+		if in.Purpose == PurposeFull {
+			ord.PaymentMethod = PaymentOnline
+		}
+		if ord.Status == StatusPendingConfirmation || ord.Status == "" {
+			ord.setStatus(StatusConfirmed, "", "Paid online", at)
+		}
+
+		updated, err := s.repo.UpdateOrderByID(ctx, ord.ID, ord, WithPopulatedClient)
+		if err != nil {
+			return nil, err
+		}
+		s.publish(ctx, PaidOnline{Order: updated, Amount: roundMoney(in.Amount), Purpose: in.Purpose})
+		return updated, nil
 	})
-	if ord.Deposit.Required() {
-		ord.Deposit.Status = DepositConfirmed
-		ord.Deposit.RejectionNote = ""
-	}
-	if in.Purpose == PurposeFull {
-		ord.PaymentMethod = PaymentOnline
-	}
-	if ord.Status == StatusPendingConfirmation || ord.Status == "" {
-		ord.setStatus(StatusConfirmed, "", "Paid online", at)
-	}
-
-	updated, err := s.repo.UpdateOrderByID(ctx, ord.ID, ord, WithPopulatedClient)
-	if err != nil {
-		return nil, err
-	}
-	s.publish(ctx, PaidOnline{Order: updated, Amount: roundMoney(in.Amount), Purpose: in.Purpose})
-	return updated, nil
 }
 
 func (s *orderService) RecordOnlineRefund(ctx context.Context, orderID string, rf *Refund) (*Order, error) {
-	if rf == nil || rf.Amount <= 0 || rf.PaymentID == "" || rf.ProviderRef == "" {
-		return nil, errs.ErrInvalidFloat
-	}
-	ord, err := s.repo.GetOrderByID(ctx, orderID)
-	if err != nil {
-		return nil, err
-	}
-	// Recorded already (a retry after the order save failed).
-	if slices.ContainsFunc(ord.Refunds, func(r Refund) bool {
-		return r.Method == RefundOnline && r.ProviderRef == rf.ProviderRef
-	}) {
-		return ord, nil
-	}
+	return interfaces.InTx(ctx, s.tx, func(ctx context.Context) (*Order, error) {
+		if rf == nil || rf.Amount <= 0 || rf.PaymentID == "" || rf.ProviderRef == "" {
+			return nil, errs.ErrInvalidFloat
+		}
+		ord, err := s.repo.GetOrderByID(ctx, orderID)
+		if err != nil {
+			return nil, err
+		}
+		// Recorded already (a retry after the order save failed).
+		if slices.ContainsFunc(ord.Refunds, func(r Refund) bool {
+			return r.Method == RefundOnline && r.ProviderRef == rf.ProviderRef
+		}) {
+			return ord, nil
+		}
 
-	refund := *rf
-	refund.Method = RefundOnline
-	refund.Amount = roundMoney(refund.Amount)
-	refund.ByUserID = ""
-	if refund.Date.IsZero() {
-		refund.Date = time.Now()
-	}
-	ord.Refunds = append(ord.Refunds, refund)
-	if ord.Deposit.Status == DepositRefundPending && ord.OnlineRefundDue() == 0 {
-		ord.Deposit.Status = DepositRefunded
-	}
+		refund := *rf
+		refund.Method = RefundOnline
+		refund.Amount = roundMoney(refund.Amount)
+		refund.ByUserID = ""
+		if refund.Date.IsZero() {
+			refund.Date = time.Now()
+		}
+		ord.Refunds = append(ord.Refunds, refund)
+		if ord.Deposit.Status == DepositRefundPending && ord.OnlineRefundDue() == 0 {
+			ord.Deposit.Status = DepositRefunded
+		}
 
-	updated, err := s.repo.UpdateOrderByID(ctx, ord.ID, ord, WithPopulatedClient)
-	if err != nil {
-		return nil, err
-	}
-	s.publish(ctx, RefundRecorded{Order: updated, Refund: refund})
-	return updated, nil
+		updated, err := s.repo.UpdateOrderByID(ctx, ord.ID, ord, WithPopulatedClient)
+		if err != nil {
+			return nil, err
+		}
+		s.publish(ctx, RefundRecorded{Order: updated, Refund: refund})
+		return updated, nil
+	})
 }
 
 // GetOrderForPayment reads an order for the payment flows (webhooks,

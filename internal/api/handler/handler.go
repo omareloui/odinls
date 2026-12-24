@@ -208,3 +208,9 @@ func New(app *application.Application, cfg Config) Handler {
 	})
 	return &handler{app: app, fm: mapper, cfg: cfg}
 }
+
+// withinTx runs fn in one transaction, for a write that takes several
+// service calls (the services join it).
+func (h *handler) withinTx(ctx context.Context, fn func(ctx context.Context) error) error {
+	return interfaces.OrNoTx(h.app.Tx).WithinTx(ctx, fn)
+}

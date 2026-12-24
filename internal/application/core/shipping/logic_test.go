@@ -27,7 +27,7 @@ var (
 func newService(t *testing.T) (*shipping_mock.MockShippingRepository, *settings_mock.MockSettingsService, shipping.ShippingService) {
 	repo := shipping_mock.NewMockShippingRepository(t)
 	st := settings_mock.NewMockSettingsService(t)
-	return repo, st, shipping.NewShippingService(repo, st, formmap.NewValidator(), conformadaptor.NewSanitizer())
+	return repo, st, shipping.NewShippingService(repo, nil, st, formmap.NewValidator(), conformadaptor.NewSanitizer())
 }
 
 func TestGetZonesListsEveryGovernorate(t *testing.T) {

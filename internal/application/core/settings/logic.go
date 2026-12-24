@@ -18,6 +18,7 @@ const cacheTTL = time.Minute
 
 type settingsService struct {
 	repo      SettingsRepository
+	tx        interfaces.Transactor
 	validator interfaces.Validator
 	sanitizer interfaces.Sanitizer
 
@@ -27,8 +28,8 @@ type settingsService struct {
 	now      func() time.Time
 }
 
-func NewSettingsService(repo SettingsRepository, validator interfaces.Validator, sanitizer interfaces.Sanitizer) *settingsService {
-	return &settingsService{repo: repo, validator: validator, sanitizer: sanitizer, now: time.Now}
+func NewSettingsService(repo SettingsRepository, tx interfaces.Transactor, validator interfaces.Validator, sanitizer interfaces.Sanitizer) *settingsService {
+	return &settingsService{repo: repo, tx: interfaces.OrNoTx(tx), validator: validator, sanitizer: sanitizer, now: time.Now}
 }
 
 func (s *settingsService) GetStoreSettings(ctx context.Context, _ *jwtadapter.AccessClaims) (*StoreSettings, error) {
@@ -70,14 +71,18 @@ func (s *settingsService) UpdateStoreSettings(ctx context.Context, claims *jwtad
 	st.ID = StoreDocID
 	st.UpdatedAt = s.now()
 
-	saved, err := s.repo.UpsertStoreSettings(ctx, st)
-	if err != nil {
-		return nil, err
-	}
+	return interfaces.InTx(ctx, s.tx, func(ctx context.Context) (*StoreSettings, error) {
+		saved, err := s.repo.UpsertStoreSettings(ctx, st)
+		if err != nil {
+			return nil, err
+		}
 
-	s.store(saved)
-	out := *saved
-	return &out, nil
+		// A rolled-back save must not reach the cache.
+		cached := *saved
+		s.tx.AfterCommit(ctx, func(context.Context) { s.store(&cached) })
+		out := *saved
+		return &out, nil
+	})
 }
 
 func (s *settingsService) store(st *StoreSettings) {

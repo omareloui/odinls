@@ -48,7 +48,7 @@ func newSvc(t *testing.T) (*user_mock.MockUserRepository, user.UserService) {
 	v := formmap.NewValidator()
 	_ = v.RegisterValidation("not_blank", func(validator.FieldLevel) bool { return true })
 	_ = v.RegisterValidation("alphanum_with_underscore", func(validator.FieldLevel) bool { return true })
-	return repo, user.NewUserService(repo, v, conformadaptor.NewSanitizer(), nil)
+	return repo, user.NewUserService(repo, nil, v, conformadaptor.NewSanitizer(), nil)
 }
 
 func TestGetUsers(t *testing.T) {

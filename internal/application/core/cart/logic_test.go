@@ -26,7 +26,7 @@ var customer = &jwtadapter.AccessClaims{ID: "u1", Role: user.NoAuthority}
 func newService(t *testing.T) (*cart_mock.MockCartRepository, *product_mock.MockProductService, cart.CartService) {
 	repo := cart_mock.NewMockCartRepository(t)
 	prods := product_mock.NewMockProductService(t)
-	return repo, prods, cart.NewCartService(repo, prods)
+	return repo, prods, cart.NewCartService(repo, nil, prods)
 }
 
 func saved(_ context.Context, c *cart.Cart) (*cart.Cart, error) { return c, nil }

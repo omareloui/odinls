@@ -3,7 +3,6 @@ package payment_test
 import (
 	"context"
 	"errors"
-	"github.com/stretchr/testify/mock"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -23,8 +22,10 @@ import (
 	"github.com/omareloui/odinls/internal/application/core/user"
 	"github.com/omareloui/odinls/internal/errs"
 	"github.com/omareloui/odinls/internal/interfaces"
+	"github.com/omareloui/odinls/internal/interfaces/txtest"
 	"github.com/omareloui/odinls/internal/sanitizer/conformadaptor"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 	"go.mongodb.org/mongo-driver/bson/primitive"
 )
@@ -194,6 +195,7 @@ type env struct {
 	orders   *memOrders
 	gw       *fakeGateway
 	events   *events.Recorder
+	tx       *txtest.Tx
 	orderSvc order.OrderService
 	svc      payment.PaymentService
 }
@@ -214,13 +216,14 @@ func newEnv(t *testing.T) *env {
 		}},
 		gw:     &fakeGateway{},
 		events: &events.Recorder{},
+		tx:     &txtest.Tx{},
 	}
 	clients := client_mock.NewMockClientService(t)
 	clients.EXPECT().GetClientByUserID(mock.Anything, customerClaims, customerClaims.ID).Return(&client.Client{ID: clientID}, nil).Maybe()
 
-	e.orderSvc = order.NewOrderService(e.orders, nil, nil, formmap.NewValidator(), conformadaptor.NewSanitizer(),
+	e.orderSvc = order.NewOrderService(e.orders, e.tx, nil, nil, formmap.NewValidator(), conformadaptor.NewSanitizer(),
 		order.StorefrontDeps{Clients: clients, Events: e.events})
-	e.svc = payment.NewPaymentService(e.payments, payment.Deps{
+	e.svc = payment.NewPaymentService(e.payments, e.tx, payment.Deps{
 		Orders:   e.orderSvc,
 		BaseURL:  baseURL + "/",
 		Gateways: map[payment.ProviderEnum]interfaces.PaymentGateway{payment.ProviderPaymob: e.gw},

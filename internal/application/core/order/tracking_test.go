@@ -55,7 +55,7 @@ func TestCancelMyOrder(t *testing.T) {
 		ord.Status = order.StatusConfirmed
 		expectMyOrder(d, ord)
 		d.repo.EXPECT().UpdateOrderByID(mock.Anything, orderID, mock.Anything).RunAndReturn(savedArg)
-		d.prods.EXPECT().ReleaseStock(mock.Anything, heldB).Once()
+		d.prods.EXPECT().ReleaseStock(mock.Anything, heldB).Return(nil).Once()
 
 		got, err := d.svc.CancelMyOrder(t.Context(), customerClaims, "ABCD1234", "  wrong colour ")
 		require.NoError(t, err)
@@ -78,7 +78,7 @@ func TestCancelMyOrder(t *testing.T) {
 		ord.MaterialsCommittedAt = time.Now()
 		expectMyOrder(d, ord)
 		d.repo.EXPECT().UpdateOrderByID(mock.Anything, orderID, mock.Anything).RunAndReturn(savedArg)
-		d.prods.EXPECT().ReleaseStock(mock.Anything, heldB).Once()
+		d.prods.EXPECT().ReleaseStock(mock.Anything, heldB).Return(nil).Once()
 
 		got, err := d.svc.CancelMyOrder(t.Context(), customerClaims, "ABCD1234", "")
 		require.NoError(t, err)
@@ -89,7 +89,7 @@ func TestCancelMyOrder(t *testing.T) {
 		d := newDeps(t)
 		expectMyOrder(d, trackedOrder())
 		d.repo.EXPECT().UpdateOrderByID(mock.Anything, orderID, mock.Anything).RunAndReturn(savedArg)
-		d.prods.EXPECT().ReleaseStock(mock.Anything, heldB).Once()
+		d.prods.EXPECT().ReleaseStock(mock.Anything, heldB).Return(nil).Once()
 
 		got, err := d.svc.CancelMyOrder(t.Context(), customerClaims, "ABCD1234", "")
 		require.NoError(t, err)
@@ -122,7 +122,7 @@ func TestCancelMyOrder(t *testing.T) {
 		ord.Items[0].Progress = order.ItemProgressDesigning
 		expectMyOrder(d, ord)
 		d.repo.EXPECT().UpdateOrderByID(mock.Anything, orderID, mock.Anything).RunAndReturn(savedArg)
-		d.prods.EXPECT().ReleaseStock(mock.Anything, mock.Anything)
+		d.prods.EXPECT().ReleaseStock(mock.Anything, mock.Anything).Return(nil)
 		_, err := d.svc.CancelMyOrder(t.Context(), customerClaims, "ABCD1234", "")
 		assert.NoError(t, err)
 	})
@@ -153,7 +153,7 @@ func TestCancelOrder(t *testing.T) {
 		ord.Deposit.Status = order.DepositProofSubmitted
 		d.repo.EXPECT().GetOrderByID(mock.Anything, orderID).Return(ord, nil)
 		d.repo.EXPECT().UpdateOrderByID(mock.Anything, orderID, mock.Anything, mock.Anything).RunAndReturn(savedArg)
-		d.prods.EXPECT().ReleaseStock(mock.Anything, heldB).Once()
+		d.prods.EXPECT().ReleaseStock(mock.Anything, heldB).Return(nil).Once()
 
 		got, err := d.svc.CancelOrder(t.Context(), adminClaims, orderID, "out of leather")
 		require.NoError(t, err)
@@ -279,7 +279,7 @@ func TestUpdateOrderStatusHistory(t *testing.T) {
 		ord.Deposit.Status = order.DepositConfirmed
 		d.repo.EXPECT().GetOrderByID(mock.Anything, orderID).Return(ord, nil)
 		d.repo.EXPECT().UpdateOrderByID(mock.Anything, orderID, mock.Anything).RunAndReturn(savedArg)
-		d.prods.EXPECT().ReleaseStock(mock.Anything, heldB).Once()
+		d.prods.EXPECT().ReleaseStock(mock.Anything, heldB).Return(nil).Once()
 
 		got, err := d.svc.UpdateOrderByID(t.Context(), adminClaims, orderID, edit(order.StatusCanceled))
 		require.NoError(t, err)
@@ -302,7 +302,7 @@ func TestUpdateOrderStatusHistory(t *testing.T) {
 		d := newDeps(t)
 		d.repo.EXPECT().GetOrderByID(mock.Anything, orderID).Return(trackedOrder(), nil)
 		d.repo.EXPECT().UpdateOrderByID(mock.Anything, orderID, mock.Anything).RunAndReturn(savedArg)
-		d.prods.EXPECT().ReleaseStock(mock.Anything, heldB).Once()
+		d.prods.EXPECT().ReleaseStock(mock.Anything, heldB).Return(nil).Once()
 
 		input := newInput(variantA)
 		input.Items[0].ID = itemID

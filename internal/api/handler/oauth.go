@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"context"
 	"crypto/rand"
 	"crypto/subtle"
 	"encoding/base64"
@@ -100,7 +101,19 @@ func (h *handler) GoogleCallback(w http.ResponseWriter, r *http.Request) (templ.
 		return h.oauthFailed(st.Next, "We couldn't reach Google to sign you in. Please try again.")
 	}
 
-	usr, err := h.app.UserService.SignInWithOAuth(r.Context(), identity)
+	var usr *user.User
+	err = h.withinTx(r.Context(), func(ctx context.Context) error {
+		var err error
+		if usr, err = h.app.UserService.SignInWithOAuth(ctx, identity); err != nil {
+			return err
+		}
+		// Ensured lazily too (account pages, checkout): a failure here
+		// mustn't fail the sign-in.
+		if _, err := h.app.ClientService.EnsureClientForUser(ctx, usr); err != nil {
+			l.Error("google sign-in: ensuring the client", zap.String("user_id", usr.ID), zap.Error(err))
+		}
+		return nil
+	})
 	switch {
 	case errors.Is(err, user.ErrOAuthEmailUnverified):
 		return h.oauthFailed(st.Next, "Your Google account's email isn't verified, so it can't be used to sign in.")
@@ -109,10 +122,6 @@ func (h *handler) GoogleCallback(w http.ResponseWriter, r *http.Request) (templ.
 	case err != nil:
 		l.Error("google sign-in: signing in the user", zap.Error(err))
 		return h.oauthFailed(st.Next, "Google sign-in failed. Please try again.")
-	}
-
-	if _, err := h.app.ClientService.EnsureClientForUser(r.Context(), usr); err != nil {
-		l.Error("google sign-in: ensuring the client", zap.String("user_id", usr.ID), zap.Error(err))
 	}
 
 	if err := h.signIn(w, usr); err != nil {

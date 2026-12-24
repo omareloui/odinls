@@ -32,9 +32,13 @@ type Application struct {
 	UserService          user.UserService
 
 	// Events carries what the services publish (orders placed, reset links
-	// asked for, ...). Subscribe to it (e.g. email notifications) before
-	// serving requests.
+	// asked for, ...), once the write that made it commits. Subscribe to it
+	// (e.g. email notifications) before serving requests.
 	Events *events.Bus
+
+	// Tx runs a unit of work in one transaction. Handlers that call several
+	// services for one write wrap the calls in it; the services join it.
+	Tx interfaces.Transactor
 }
 
 // Options are application settings that come from the environment.
@@ -58,6 +62,7 @@ type PaymentOptions struct {
 
 func NewApplication(
 	repo repository.Repository,
+	tx interfaces.Transactor,
 	validator interfaces.Validator,
 	sanitizer interfaces.Sanitizer,
 	storage interfaces.Storage,
@@ -65,18 +70,19 @@ func NewApplication(
 	privateFiles interfaces.FileStore,
 	opts Options,
 ) *Application {
+	tx = interfaces.OrNoTx(tx)
 	bus := events.NewBus()
 	counterService := counter.NewCounterService(repo)
 
-	clientService := client.NewClientService(repo, validator, sanitizer)
-	productService := product.NewProductService(repo, validator, sanitizer, counterService, storage, imageProcessor, clientService,
+	clientService := client.NewClientService(repo, tx, validator, sanitizer)
+	productService := product.NewProductService(repo, tx, validator, sanitizer, counterService, storage, imageProcessor, clientService,
 		product.WithCustomMinDeposit(opts.CustomMinDepositPercent))
-	settingsService := settings.NewSettingsService(repo, validator, sanitizer)
-	shippingService := shipping.NewShippingService(repo, settingsService, validator, sanitizer)
-	cartService := cart.NewCartService(repo, productService)
-	userService := user.NewUserService(repo, validator, sanitizer, bus)
+	settingsService := settings.NewSettingsService(repo, tx, validator, sanitizer)
+	shippingService := shipping.NewShippingService(repo, tx, settingsService, validator, sanitizer)
+	cartService := cart.NewCartService(repo, tx, productService)
+	userService := user.NewUserService(repo, tx, validator, sanitizer, bus)
 
-	orderService := order.NewOrderService(repo, productService, counterService, validator, sanitizer, order.StorefrontDeps{
+	orderService := order.NewOrderService(repo, tx, productService, counterService, validator, sanitizer, order.StorefrontDeps{
 		Carts:    cartService,
 		Clients:  clientService,
 		Shipping: shippingService,
@@ -84,7 +90,7 @@ func NewApplication(
 		Users:    userService,
 		Events:   bus,
 	})
-	customRequestService := customrequest.NewCustomRequestService(repo, validator, sanitizer, customrequest.Deps{
+	customRequestService := customrequest.NewCustomRequestService(repo, tx, validator, sanitizer, customrequest.Deps{
 		Clients:           clientService,
 		Orders:            orderService,
 		Files:             privateFiles,
@@ -92,7 +98,7 @@ func NewApplication(
 		MinDepositPercent: opts.CustomMinDepositPercent,
 	})
 
-	paymentService := payment.NewPaymentService(repo, payment.Deps{
+	paymentService := payment.NewPaymentService(repo, tx, payment.Deps{
 		Orders:   orderService,
 		Settings: settingsService,
 		BaseURL:  opts.Payments.BaseURL,
@@ -100,20 +106,22 @@ func NewApplication(
 		Sandbox:  opts.Payments.Sandbox,
 	})
 	// Refund canceled orders paid online; keep manual deposits as payments.
+	// Events reach subscribers after commit, outside the transaction.
 	bus.Subscribe(paymentService.HandleEvent)
 
 	return &Application{
 		CartService:          cartService,
 		ClientService:        clientService,
 		CustomRequestService: customRequestService,
-		MaterialService:      material.NewMaterialService(repo, validator, sanitizer),
+		MaterialService:      material.NewMaterialService(repo, tx, validator, sanitizer),
 		OrderService:         orderService,
 		PaymentService:       paymentService,
 		ProductService:       productService,
 		SettingsService:      settingsService,
 		ShippingService:      shippingService,
-		SupplierService:      supplier.NewSupplierService(repo, validator, sanitizer),
+		SupplierService:      supplier.NewSupplierService(repo, tx, validator, sanitizer),
 		UserService:          userService,
 		Events:               bus,
+		Tx:                   tx,
 	}
 }

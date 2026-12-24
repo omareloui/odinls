@@ -13,6 +13,7 @@ import (
 	jwtadapter "github.com/omareloui/odinls/internal/adapters/jwt"
 	"github.com/omareloui/odinls/internal/errs"
 	"github.com/omareloui/odinls/internal/ids"
+	"github.com/omareloui/odinls/internal/interfaces"
 	"github.com/omareloui/odinls/internal/logger"
 	"go.uber.org/zap"
 )
@@ -82,20 +83,39 @@ func (s *orderService) AddPaymentProof(ctx context.Context, claims *jwtadapter.A
 	if len([]rune(note)) > maxProofNoteLen {
 		note = string([]rune(note)[:maxProofNoteLen])
 	}
-	ord.PaymentProofs = append(ord.PaymentProofs, Proof{
-		ID: id, FileKey: key, ContentType: ct, Note: note, UploadedAt: time.Now(),
-	})
-	ord.Deposit.Status = DepositProofSubmitted
-	ord.Deposit.RejectionNote = ""
 
-	updated, err := s.repo.UpdateOrderByID(ctx, ord.ID, ord)
+	// The file is saved outside the transaction; read the order again
+	// inside it, since it may have changed meanwhile.
+	updated, err := interfaces.InTx(ctx, s.tx, func(ctx context.Context) (*Order, error) {
+		ord, err := s.repo.GetOrderByID(ctx, ord.ID)
+		if err != nil {
+			return nil, err
+		}
+		if isClosed(ord) || !ord.Deposit.AcceptsProofs() {
+			return nil, ErrDepositClosed
+		}
+		if len(ord.PaymentProofs) >= MaxProofs {
+			return nil, ErrTooManyProofs
+		}
+		ord.PaymentProofs = append(ord.PaymentProofs, Proof{
+			ID: id, FileKey: key, ContentType: ct, Note: note, UploadedAt: time.Now(),
+		})
+		ord.Deposit.Status = DepositProofSubmitted
+		ord.Deposit.RejectionNote = ""
+
+		updated, err := s.repo.UpdateOrderByID(ctx, ord.ID, ord)
+		if err != nil {
+			return nil, err
+		}
+		s.publish(ctx, ProofUploaded{Order: updated})
+		return updated, nil
+	})
 	if err != nil {
-		if derr := s.files.Delete(ctx, key); derr != nil {
+		if derr := s.files.Delete(context.WithoutCancel(ctx), key); derr != nil {
 			logger.FromCtx(ctx).Error("removing an orphan payment proof", zap.String("key", key), zap.Error(derr))
 		}
 		return nil, err
 	}
-	s.publish(ctx, ProofUploaded{Order: updated})
 	return updated, nil
 }
 
@@ -131,82 +151,88 @@ func (s *orderService) openProof(ctx context.Context, ord *Order, proofID string
 }
 
 func (s *orderService) ConfirmDeposit(ctx context.Context, claims *jwtadapter.AccessClaims, id string) (*Order, error) {
-	if !canWrite(claims) {
-		return nil, errs.ErrForbidden
-	}
-	ord, err := s.repo.GetOrderByID(ctx, id)
-	if err != nil {
-		return nil, err
-	}
-	if isClosed(ord) || !ord.Deposit.AcceptsProofs() {
-		return nil, ErrDepositClosed
-	}
+	return interfaces.InTx(ctx, s.tx, func(ctx context.Context) (*Order, error) {
+		if !canWrite(claims) {
+			return nil, errs.ErrForbidden
+		}
+		ord, err := s.repo.GetOrderByID(ctx, id)
+		if err != nil {
+			return nil, err
+		}
+		if isClosed(ord) || !ord.Deposit.AcceptsProofs() {
+			return nil, ErrDepositClosed
+		}
 
-	ord.ReceivedAmounts = append(ord.ReceivedAmounts, ReceivedAmount{Amount: ord.Deposit.Amount, Date: time.Now()})
-	ord.Deposit.Status = DepositConfirmed
-	ord.Deposit.RejectionNote = ""
-	if ord.Status == StatusPendingConfirmation {
-		ord.setStatus(StatusConfirmed, claims.ID, "Deposit received", time.Now())
-	}
-	updated, err := s.repo.UpdateOrderByID(ctx, id, ord, WithPopulatedClient)
-	if err != nil {
-		return nil, err
-	}
-	// One email covers both the deposit and the confirmation.
-	s.publish(ctx, DepositReceived{Order: updated})
-	return updated, nil
+		ord.ReceivedAmounts = append(ord.ReceivedAmounts, ReceivedAmount{Amount: ord.Deposit.Amount, Date: time.Now()})
+		ord.Deposit.Status = DepositConfirmed
+		ord.Deposit.RejectionNote = ""
+		if ord.Status == StatusPendingConfirmation {
+			ord.setStatus(StatusConfirmed, claims.ID, "Deposit received", time.Now())
+		}
+		updated, err := s.repo.UpdateOrderByID(ctx, id, ord, WithPopulatedClient)
+		if err != nil {
+			return nil, err
+		}
+		// One email covers both the deposit and the confirmation.
+		s.publish(ctx, DepositReceived{Order: updated})
+		return updated, nil
+	})
 }
 
 func (s *orderService) RejectDepositProof(ctx context.Context, claims *jwtadapter.AccessClaims, id, note string) (*Order, error) {
-	if !canWrite(claims) {
-		return nil, errs.ErrForbidden
-	}
-	ord, err := s.repo.GetOrderByID(ctx, id)
-	if err != nil {
-		return nil, err
-	}
-	if ord.Deposit.Status != DepositProofSubmitted {
-		return nil, ErrDepositClosed
-	}
+	return interfaces.InTx(ctx, s.tx, func(ctx context.Context) (*Order, error) {
+		if !canWrite(claims) {
+			return nil, errs.ErrForbidden
+		}
+		ord, err := s.repo.GetOrderByID(ctx, id)
+		if err != nil {
+			return nil, err
+		}
+		if ord.Deposit.Status != DepositProofSubmitted {
+			return nil, ErrDepositClosed
+		}
 
-	note = strings.TrimSpace(note)
-	if len([]rune(note)) > maxRejectNoteLen {
-		note = string([]rune(note)[:maxRejectNoteLen])
-	}
-	ord.Deposit.Status = DepositAwaiting
-	ord.Deposit.RejectionNote = note
-	updated, err := s.repo.UpdateOrderByID(ctx, id, ord, WithPopulatedClient)
-	if err != nil {
-		return nil, err
-	}
-	s.publish(ctx, DepositRejected{Order: updated})
-	return updated, nil
+		note = strings.TrimSpace(note)
+		if len([]rune(note)) > maxRejectNoteLen {
+			note = string([]rune(note)[:maxRejectNoteLen])
+		}
+		ord.Deposit.Status = DepositAwaiting
+		ord.Deposit.RejectionNote = note
+		updated, err := s.repo.UpdateOrderByID(ctx, id, ord, WithPopulatedClient)
+		if err != nil {
+			return nil, err
+		}
+		s.publish(ctx, DepositRejected{Order: updated})
+		return updated, nil
+	})
 }
 
 func (s *orderService) SetDepositPercent(ctx context.Context, claims *jwtadapter.AccessClaims, id string, percent float64) (*Order, error) {
-	if !canWrite(claims) {
-		return nil, errs.ErrForbidden
-	}
-	if percent < 0 || percent > 100 {
-		return nil, errs.ErrInvalidFloat
-	}
-	ord, err := s.repo.GetOrderByID(ctx, id)
-	if err != nil {
-		return nil, err
-	}
-	switch ord.Deposit.Status {
-	case DepositConfirmed, DepositRefunded, DepositForfeited:
-		return nil, ErrDepositClosed
-	}
-	if isClosed(ord) {
-		return nil, ErrDepositClosed
-	}
+	return interfaces.InTx(ctx, s.tx, func(ctx context.Context) (*Order, error) {
+		if !canWrite(claims) {
+			return nil, errs.ErrForbidden
+		}
+		if percent < 0 || percent > 100 {
+			return nil, errs.ErrInvalidFloat
+		}
+		ord, err := s.repo.GetOrderByID(ctx, id)
+		if err != nil {
+			return nil, err
+		}
+		switch ord.Deposit.Status {
+		case DepositConfirmed, DepositRefunded, DepositForfeited:
+			return nil, ErrDepositClosed
+		}
+		if isClosed(ord) {
+			return nil, ErrDepositClosed
+		}
 
-	dep := DepositForPercent(ord.Subtotal(), percent)
-	dep.RejectionNote = ord.Deposit.RejectionNote
-	if dep.Required() && ord.Deposit.Status == DepositProofSubmitted {
-		dep.Status = DepositProofSubmitted
-	}
-	ord.Deposit = dep
-	return s.repo.UpdateOrderByID(ctx, id, ord, WithPopulatedClient)
+		dep := DepositForPercent(ord.Subtotal(), percent)
+		dep.RejectionNote = ord.Deposit.RejectionNote
+		if dep.Required() && ord.Deposit.Status == DepositProofSubmitted {
+			dep.Status = DepositProofSubmitted
+		}
+		ord.Deposit = dep
+		return s.repo.UpdateOrderByID(ctx, id, ord, WithPopulatedClient)
+	})
 }

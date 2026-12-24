@@ -72,6 +72,7 @@ type Deps struct {
 
 type service struct {
 	repo     PaymentRepository
+	tx       interfaces.Transactor
 	orders   Orders
 	settings StoreSettings
 	baseURL  string
@@ -80,14 +81,17 @@ type service struct {
 	goFn     func(func())
 	now      func() time.Time
 	// locks serializes the work on one order (webhooks, refunds), so a
-	// repeated webhook can't record a payment twice. The app runs as one
-	// process.
+	// repeated webhook can't record a payment twice and gateway calls for
+	// one order don't overlap. The app runs as one process. Database
+	// writes have their own transactions; none is held over a gateway
+	// call.
 	locks keyedMutex
 }
 
-func NewPaymentService(repo PaymentRepository, deps Deps) *service {
+func NewPaymentService(repo PaymentRepository, tx interfaces.Transactor, deps Deps) *service {
 	s := &service{
 		repo:     repo,
+		tx:       interfaces.OrNoTx(tx),
 		orders:   deps.Orders,
 		settings: deps.Settings,
 		baseURL:  strings.TrimRight(deps.BaseURL, "/"),
@@ -160,32 +164,38 @@ func (s *service) StartMyPayment(ctx context.Context, claims *jwtadapter.AccessC
 		return nil, ErrNotPayable
 	}
 
-	now := s.now()
-	existing, err := s.repo.GetPaymentsByOrderID(ctx, ord.ID)
-	if err != nil {
-		return nil, err
-	}
-	for i := range existing {
-		p := &existing[i]
-		if p.Status == StatusPending && p.Provider == provider && p.Purpose == purpose &&
-			p.Amount == amount && p.RedirectURL != "" && now.Sub(p.CreatedAt) < reuseWindow {
-			return p, nil
+	// Reuse a recent pending payment, or save a new one, then talk to the
+	// gateway outside the transaction.
+	reused := false
+	p, err := interfaces.InTx(ctx, s.tx, func(ctx context.Context) (*Payment, error) {
+		now := s.now()
+		existing, err := s.repo.GetPaymentsByOrderID(ctx, ord.ID)
+		if err != nil {
+			return nil, err
 		}
-	}
+		for i := range existing {
+			p := &existing[i]
+			if p.Status == StatusPending && p.Provider == provider && p.Purpose == purpose &&
+				p.Amount == amount && p.RedirectURL != "" && now.Sub(p.CreatedAt) < reuseWindow {
+				reused = true
+				return p, nil
+			}
+		}
 
-	p, err := s.repo.CreatePayment(ctx, &Payment{
-		OrderID:   ord.ID,
-		OrderRef:  ord.Ref,
-		Provider:  provider,
-		Purpose:   purpose,
-		Amount:    amount,
-		Currency:  Currency,
-		Status:    StatusPending,
-		CreatedAt: now,
-		UpdatedAt: now,
+		return s.repo.CreatePayment(ctx, &Payment{
+			OrderID:   ord.ID,
+			OrderRef:  ord.Ref,
+			Provider:  provider,
+			Purpose:   purpose,
+			Amount:    amount,
+			Currency:  Currency,
+			Status:    StatusPending,
+			CreatedAt: now,
+			UpdatedAt: now,
+		})
 	})
-	if err != nil {
-		return nil, err
+	if err != nil || reused {
+		return p, err
 	}
 
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), gatewayTimeout)
@@ -329,49 +339,63 @@ func (s *service) applySuccess(ctx context.Context, l *zap.Logger, p *Payment, e
 		return nil
 	}
 
-	switch p.Status {
-	case StatusRefunded:
+	if p.Status == StatusRefunded {
 		return nil
-	case StatusPending, StatusFailed:
+	}
+	save := p.Status == StatusPending || p.Status == StatusFailed
+	if save {
 		p.Status = StatusSucceeded
 		p.ProviderRef = ev.ProviderRef
 		p.FailureReason = ""
 		p.PaidAt = s.now()
 		p.Raw = raw
 		p.UpdatedAt = p.PaidAt
-		updated, err := s.repo.UpdatePayment(ctx, p)
-		if errors.Is(err, errs.ErrDocumentAlreadyExists) {
-			l.Error("online payment reference already belongs to another payment")
-			return nil
-		}
-		if err != nil {
-			return err
-		}
-		p = updated
 	}
 
-	// Recording is idempotent, so a webhook retried after a failed order
-	// save completes it.
-	_, err := s.orders.RecordOnlinePayment(ctx, &order.OnlinePayment{
-		OrderID:   p.OrderID,
-		PaymentID: p.ID,
-		Provider:  string(p.Provider),
-		Purpose:   p.Purpose,
-		Amount:    p.Amount,
-		At:        p.PaidAt,
+	// The payment is marked succeeded only together with the order taking
+	// it. Recording is idempotent, so a webhook retried after a failure
+	// completes it.
+	err := s.tx.WithinTx(ctx, func(ctx context.Context) error {
+		if save {
+			updated, err := s.repo.UpdatePayment(ctx, p)
+			if err != nil {
+				return err
+			}
+			p = updated
+		}
+		_, err := s.orders.RecordOnlinePayment(ctx, &order.OnlinePayment{
+			OrderID:   p.OrderID,
+			PaymentID: p.ID,
+			Provider:  string(p.Provider),
+			Purpose:   p.Purpose,
+			Amount:    p.Amount,
+			At:        p.PaidAt,
+		})
+		return err
 	})
-	if errors.Is(err, order.ErrPaymentNotApplicable) {
+	switch {
+	case errors.Is(err, errs.ErrDocumentAlreadyExists):
+		l.Error("online payment reference already belongs to another payment")
+		return nil
+	case errors.Is(err, order.ErrPaymentNotApplicable):
 		l.Warn("online payment for an order that can't take it: refunding it")
 		ctx, cancel := context.WithTimeout(ctx, gatewayTimeout)
 		defer cancel()
-		_, rerr := s.refundPayment(ctx, p, p.Refundable(), "The order can't take this payment")
-		return rerr
+		if _, err := s.refundPayment(ctx, p, p.Refundable(), "The order can't take this payment"); err != nil {
+			return err
+		}
+		// The money went back: keep the payment as paid and refunded.
+		if _, err := s.repo.UpdatePayment(ctx, p); err != nil {
+			logger.FromCtx(ctx).Error("saving a refund the provider made",
+				zap.String("payment", p.ID), zap.Error(err))
+		}
+		return nil
 	}
 	return err
 }
 
 // refundPayment sends amount of p back through its provider and records it
-// on p.
+// on p (the caller saves p).
 func (s *service) refundPayment(ctx context.Context, p *Payment, amount float64, reason string) (*Refund, error) {
 	amount = roundMoney(amount)
 	if amount <= 0 {
@@ -406,11 +430,6 @@ func (s *service) refundPayment(ctx context.Context, p *Payment, amount float64,
 		p.Status = StatusRefunded
 	}
 	p.UpdatedAt = rf.At
-	if _, err := s.repo.UpdatePayment(ctx, p); err != nil {
-		// The money went back; the order still records it.
-		logger.FromCtx(ctx).Error("saving a refund the provider made",
-			zap.String("payment", p.ID), zap.String("refund", ref), zap.Error(err))
-	}
 	return &rf, nil
 }
 
@@ -477,7 +496,18 @@ func (s *service) refundOrder(ctx context.Context, orderID string) (*order.Order
 		if err != nil {
 			return ord, err
 		}
-		if ord, err = s.orders.RecordOnlineRefund(ctx, orderID, onlineRefund(p, *rf)); err != nil {
+		// The payment and the order record the refund together. If that
+		// fails, a retry asks the provider again with the same idempotency
+		// key, so the money isn't sent twice.
+		ord, err = interfaces.InTx(ctx, s.tx, func(ctx context.Context) (*order.Order, error) {
+			if _, err := s.repo.UpdatePayment(ctx, p); err != nil {
+				return nil, err
+			}
+			return s.orders.RecordOnlineRefund(ctx, orderID, onlineRefund(p, *rf))
+		})
+		if err != nil {
+			logger.FromCtx(ctx).Error("saving a refund the provider made",
+				zap.String("payment", p.ID), zap.String("refund", rf.ProviderRef), zap.Error(err))
 			return nil, err
 		}
 		due = roundMoney(due - amount)

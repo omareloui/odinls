@@ -497,3 +497,28 @@ func TestWithinTxRealBusy(t *testing.T) {
 	require.NoError(t, <-done)
 	assert.Equal(t, 2, count(t, db, "things"))
 }
+
+func TestDBAfterCommitStartsFresh(t *testing.T) {
+	db, ctx := open(t), context.Background()
+
+	ranHook := false
+	err := db.WithinTx(ctx, func(ctx context.Context) error {
+		require.NoError(t, sqldb.Insert(ctx, db, "things", &thing{Name: "a"}))
+		db.AfterCommit(ctx, func(ctx context.Context) {
+			ranHook = true
+			assert.False(t, db.InTx(ctx), "hook ctx carries no committed tx")
+			// A hook can run its own transaction.
+			assert.NoError(t, db.WithinTx(ctx, func(ctx context.Context) error {
+				return sqldb.Insert(ctx, db, "things", &thing{Name: "b"})
+			}))
+		})
+		return nil
+	})
+	require.NoError(t, err)
+	assert.True(t, ranHook)
+	assert.Equal(t, 2, count(t, db, "things"))
+
+	ran := false
+	db.AfterCommit(ctx, func(context.Context) { ran = true })
+	assert.True(t, ran, "no tx: runs now")
+}

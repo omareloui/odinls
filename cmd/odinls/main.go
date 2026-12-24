@@ -75,7 +75,8 @@ func main() {
 	validator := formmap.NewValidator()
 	sanitizer := conformadaptor.NewSanitizer()
 
-	app := application.NewApplication(repo, validator, sanitizer, storage, imageproc.New(), privateFiles, application.Options{
+	// Mongo has no transactions (NoTx); phase 06 passes the sqldb.DB.
+	app := application.NewApplication(repo, nil, validator, sanitizer, storage, imageproc.New(), privateFiles, application.Options{
 		CustomMinDepositPercent: config.GetCustomMinDepositPercent(),
 		Payments:                paymentOptions(),
 	})

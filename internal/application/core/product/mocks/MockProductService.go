@@ -890,9 +890,20 @@ func (_c *MockProductService_GetPublishedProducts_Call) RunAndReturn(run func(ct
 }
 
 // ReleaseStock provides a mock function for the type MockProductService
-func (_mock *MockProductService) ReleaseStock(ctx context.Context, lines []product.CheckoutLine) {
-	_mock.Called(ctx, lines)
-	return
+func (_mock *MockProductService) ReleaseStock(ctx context.Context, lines []product.CheckoutLine) error {
+	ret := _mock.Called(ctx, lines)
+
+	if len(ret) == 0 {
+		panic("no return value specified for ReleaseStock")
+	}
+
+	var r0 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, []product.CheckoutLine) error); ok {
+		r0 = returnFunc(ctx, lines)
+	} else {
+		r0 = ret.Error(0)
+	}
+	return r0
 }
 
 // MockProductService_ReleaseStock_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'ReleaseStock'
@@ -925,13 +936,13 @@ func (_c *MockProductService_ReleaseStock_Call) Run(run func(ctx context.Context
 	return _c
 }
 
-func (_c *MockProductService_ReleaseStock_Call) Return() *MockProductService_ReleaseStock_Call {
-	_c.Call.Return()
+func (_c *MockProductService_ReleaseStock_Call) Return(err error) *MockProductService_ReleaseStock_Call {
+	_c.Call.Return(err)
 	return _c
 }
 
-func (_c *MockProductService_ReleaseStock_Call) RunAndReturn(run func(ctx context.Context, lines []product.CheckoutLine)) *MockProductService_ReleaseStock_Call {
-	_c.Run(run)
+func (_c *MockProductService_ReleaseStock_Call) RunAndReturn(run func(ctx context.Context, lines []product.CheckoutLine) error) *MockProductService_ReleaseStock_Call {
+	_c.Call.Return(run)
 	return _c
 }
 

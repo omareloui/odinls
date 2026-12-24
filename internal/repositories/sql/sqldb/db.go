@@ -72,9 +72,11 @@ func (d *DB) Rebind(q string) string { return sqlx.Rebind(d.dialect.BindType(), 
 type txKey struct{}
 
 type txState struct {
-	db    *DB
-	tx    *sqlx.Tx
-	hooks []func()
+	db *DB
+	tx *sqlx.Tx
+	// parent is the ctx WithinTx got: no transaction, no tx deadline.
+	parent context.Context
+	hooks  []func()
 }
 
 func txFrom(ctx context.Context, d *DB) *txState {
@@ -143,7 +145,7 @@ func (d *DB) runTx(parent context.Context, fn func(ctx context.Context) error) (
 	if err != nil {
 		return fmt.Errorf("begin tx: %w", err)
 	}
-	state := &txState{db: d, tx: tx}
+	state := &txState{db: d, tx: tx, parent: parent}
 
 	committed := false
 	defer func() {
@@ -171,6 +173,18 @@ func (d *DB) runTx(parent context.Context, fn func(ctx context.Context) error) (
 		h()
 	}
 	return nil
+}
+
+// AfterCommit queues fn to run once the transaction of d carried by ctx
+// commits; it's dropped on rollback. With no such transaction, fn runs now.
+// fn gets the ctx the transaction was started from, so it can start its
+// own.
+func (d *DB) AfterCommit(ctx context.Context, fn func(ctx context.Context)) {
+	if s := txFrom(ctx, d); s != nil {
+		s.hooks = append(s.hooks, func() { fn(s.parent) })
+		return
+	}
+	fn(ctx)
 }
 
 // AfterCommit queues fn to run once the transaction carried by ctx commits;

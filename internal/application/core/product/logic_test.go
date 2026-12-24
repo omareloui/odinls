@@ -16,6 +16,7 @@ import (
 	"github.com/omareloui/odinls/internal/application/core/user"
 	"github.com/omareloui/odinls/internal/errs"
 	"github.com/omareloui/odinls/internal/interfaces"
+	"github.com/omareloui/odinls/internal/interfaces/txtest"
 	"github.com/omareloui/odinls/internal/sanitizer/conformadaptor"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
@@ -74,6 +75,7 @@ type deps struct {
 	counter *counter_mock.MockCounterService
 	storage *fakeStorage
 	clients *client_mock.MockClientService
+	tx      *txtest.Tx
 	svc     product.ProductService
 }
 
@@ -83,8 +85,9 @@ func newDeps(t *testing.T) *deps {
 		counter: counter_mock.NewMockCounterService(t),
 		storage: &fakeStorage{},
 		clients: client_mock.NewMockClientService(t),
+		tx:      &txtest.Tx{},
 	}
-	d.svc = product.NewProductService(d.repo, formmap.NewValidator(), conformadaptor.NewSanitizer(), d.counter, d.storage, fakeProcessor{}, d.clients)
+	d.svc = product.NewProductService(d.repo, d.tx, formmap.NewValidator(), conformadaptor.NewSanitizer(), d.counter, d.storage, fakeProcessor{}, d.clients)
 	return d
 }
 
@@ -323,6 +326,20 @@ func TestUpdateProductImageUnknownVariant(t *testing.T) {
 	assert.ErrorIs(t, err, errs.ErrInvalidID)
 }
 
+func TestDeleteProductImageRolledBackKeepsFiles(t *testing.T) {
+	d := newDeps(t)
+	d.repo.EXPECT().GetProductByID(mock.Anything, prodID).Return(storedProduct(), nil)
+	d.repo.EXPECT().UpdateProductImages(mock.Anything, prodID, mock.Anything, mock.Anything).Return(&product.Product{}, nil)
+
+	err := d.tx.WithinTx(t.Context(), func(ctx context.Context) error {
+		_, err := d.svc.DeleteProductImage(ctx, adminClaims, prodID, "b")
+		require.NoError(t, err)
+		return assert.AnError
+	})
+	require.ErrorIs(t, err, assert.AnError)
+	assert.Empty(t, d.storage.deleted)
+}
+
 func TestDeleteProductImage(t *testing.T) {
 	d := newDeps(t)
 	d.repo.EXPECT().GetProductByID(mock.Anything, prodID).Return(storedProduct(), nil)
@@ -333,7 +350,11 @@ func TestDeleteProductImage(t *testing.T) {
 			return &product.Product{}, nil
 		})
 
-	_, err := d.svc.DeleteProductImage(t.Context(), adminClaims, prodID, "b")
+	err := d.tx.WithinTx(t.Context(), func(ctx context.Context) error {
+		_, err := d.svc.DeleteProductImage(ctx, adminClaims, prodID, "b")
+		assert.Empty(t, d.storage.deleted, "the files stay until the delete commits")
+		return err
+	})
 	require.NoError(t, err)
 	assert.Len(t, d.storage.deleted, len(product.ImageSizes))
 	assert.Contains(t, d.storage.deleted, "products/"+prodID+"/b-thumb.webp")

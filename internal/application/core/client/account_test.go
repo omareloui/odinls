@@ -34,7 +34,7 @@ func newSvc(t *testing.T) (*client_mock.MockClientRepository, client.ClientServi
 	repo := client_mock.NewMockClientRepository(t)
 	v := formmap.NewValidator()
 	_ = v.RegisterValidation("not_blank", func(validator.FieldLevel) bool { return true })
-	return repo, client.NewClientService(repo, v, conformadaptor.NewSanitizer())
+	return repo, client.NewClientService(repo, nil, v, conformadaptor.NewSanitizer())
 }
 
 func newUser() *user.User {

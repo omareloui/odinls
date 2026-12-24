@@ -10,13 +10,15 @@ import (
 
 type materialService struct {
 	repo      MaterialRepository
+	tx        interfaces.Transactor
 	validator interfaces.Validator
 	sanitizer interfaces.Sanitizer
 }
 
-func NewMaterialService(repo MaterialRepository, validator interfaces.Validator, sanitizer interfaces.Sanitizer) *materialService {
+func NewMaterialService(repo MaterialRepository, tx interfaces.Transactor, validator interfaces.Validator, sanitizer interfaces.Sanitizer) *materialService {
 	return &materialService{
 		repo:      repo,
+		tx:        interfaces.OrNoTx(tx),
 		validator: validator,
 		sanitizer: sanitizer,
 	}
@@ -39,35 +41,39 @@ func (s *materialService) GetMaterialByID(ctx context.Context, claims *jwtadapte
 }
 
 func (s *materialService) CreateMaterial(ctx context.Context, claims *jwtadapter.AccessClaims, mat *Material, options ...RetrieveOptsFunc) (*Material, error) {
-	if claims == nil || !claims.Role.IsAdmin() {
-		return nil, errs.ErrForbidden
-	}
+	return interfaces.InTx(ctx, s.tx, func(ctx context.Context) (*Material, error) {
+		if claims == nil || !claims.Role.IsAdmin() {
+			return nil, errs.ErrForbidden
+		}
 
-	err := s.sanitizer.SanitizeStruct(mat)
-	if err != nil {
-		return nil, errs.ErrSanitizer
-	}
+		err := s.sanitizer.SanitizeStruct(mat)
+		if err != nil {
+			return nil, errs.ErrSanitizer
+		}
 
-	if err := s.validator.Validate(mat); err != nil {
-		return nil, err
-	}
+		if err := s.validator.Validate(mat); err != nil {
+			return nil, err
+		}
 
-	return s.repo.CreateMaterial(ctx, mat, options...)
+		return s.repo.CreateMaterial(ctx, mat, options...)
+	})
 }
 
 func (s *materialService) UpdateMaterialByID(ctx context.Context, claims *jwtadapter.AccessClaims, id string, umat *Material, options ...RetrieveOptsFunc) (*Material, error) {
-	if claims == nil || !claims.Role.IsAdmin() {
-		return nil, errs.ErrForbidden
-	}
+	return interfaces.InTx(ctx, s.tx, func(ctx context.Context) (*Material, error) {
+		if claims == nil || !claims.Role.IsAdmin() {
+			return nil, errs.ErrForbidden
+		}
 
-	err := s.sanitizer.SanitizeStruct(umat)
-	if err != nil {
-		return nil, errs.ErrSanitizer
-	}
+		err := s.sanitizer.SanitizeStruct(umat)
+		if err != nil {
+			return nil, errs.ErrSanitizer
+		}
 
-	if err := s.validator.Validate(umat); err != nil {
-		return nil, err
-	}
+		if err := s.validator.Validate(umat); err != nil {
+			return nil, err
+		}
 
-	return s.repo.UpdateMaterialByID(ctx, id, umat, options...)
+		return s.repo.UpdateMaterialByID(ctx, id, umat, options...)
+	})
 }

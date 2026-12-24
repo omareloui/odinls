@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/omareloui/odinls/internal/errs"
+	"github.com/omareloui/odinls/internal/interfaces"
 	"github.com/omareloui/odinls/internal/logger"
 	"go.uber.org/zap"
 	"golang.org/x/crypto/bcrypt"
@@ -158,70 +159,76 @@ func (s *userService) sendVerification(ctx context.Context, usr *User) error {
 }
 
 func (s *userService) RequestEmailVerification(ctx context.Context, actor Actor) error {
-	if actor == nil || actor.ActorID() == "" {
-		return errs.ErrForbidden
-	}
-	usr, err := s.repo.GetUser(ctx, actor.ActorID())
-	if err != nil {
-		return err
-	}
-	if usr.EmailVerified {
-		return nil
-	}
-	return s.sendVerification(ctx, usr)
+	return s.tx.WithinTx(ctx, func(ctx context.Context) error {
+		if actor == nil || actor.ActorID() == "" {
+			return errs.ErrForbidden
+		}
+		usr, err := s.repo.GetUser(ctx, actor.ActorID())
+		if err != nil {
+			return err
+		}
+		if usr.EmailVerified {
+			return nil
+		}
+		return s.sendVerification(ctx, usr)
+	})
 }
 
 func (s *userService) VerifyEmail(ctx context.Context, token string) (*User, error) {
-	if token == "" {
-		return nil, ErrInvalidToken
-	}
-	t, err := s.repo.ConsumeUserToken(ctx, TokenVerifyEmail, hashToken(token))
-	if errors.Is(err, errs.ErrDocumentNotFound) {
-		return nil, ErrInvalidToken
-	}
-	if err != nil {
-		return nil, err
-	}
-	usr, err := s.tokenUser(ctx, t)
-	if err != nil {
-		return nil, err
-	}
-	if usr.EmailVerified {
-		return usr, nil
-	}
-	return s.repo.SetUserEmailVerified(ctx, usr.ID)
+	return interfaces.InTx(ctx, s.tx, func(ctx context.Context) (*User, error) {
+		if token == "" {
+			return nil, ErrInvalidToken
+		}
+		t, err := s.repo.ConsumeUserToken(ctx, TokenVerifyEmail, hashToken(token))
+		if errors.Is(err, errs.ErrDocumentNotFound) {
+			return nil, ErrInvalidToken
+		}
+		if err != nil {
+			return nil, err
+		}
+		usr, err := s.tokenUser(ctx, t)
+		if err != nil {
+			return nil, err
+		}
+		if usr.EmailVerified {
+			return usr, nil
+		}
+		return s.repo.SetUserEmailVerified(ctx, usr.ID)
+	})
 }
 
 func (s *userService) RequestPasswordReset(ctx context.Context, email string) error {
-	email = s.sanitizer.Lower(s.sanitizer.Trim(email))
-	if email == "" {
-		return nil
-	}
-	usr, err := s.repo.GetUserByEmailOrUsername(ctx, email)
-	// Whether an account exists is nobody's business: unknown emails (and
-	// usernames) succeed silently.
-	if errors.Is(err, errs.ErrDocumentNotFound) {
-		return nil
-	}
-	if err != nil {
-		return err
-	}
-	if usr.Email != email {
-		return nil
-	}
+	return s.tx.WithinTx(ctx, func(ctx context.Context) error {
+		email = s.sanitizer.Lower(s.sanitizer.Trim(email))
+		if email == "" {
+			return nil
+		}
+		usr, err := s.repo.GetUserByEmailOrUsername(ctx, email)
+		// Whether an account exists is nobody's business: unknown emails (and
+		// usernames) succeed silently.
+		if errors.Is(err, errs.ErrDocumentNotFound) {
+			return nil
+		}
+		if err != nil {
+			return err
+		}
+		if usr.Email != email {
+			return nil
+		}
 
-	raw, err := s.issueToken(ctx, usr, TokenResetPassword, ResetPasswordTTL)
-	if errors.Is(err, ErrTokenCooldown) {
-		logger.FromCtx(ctx).Info("password reset asked again too soon", zap.String("user_id", usr.ID))
+		raw, err := s.issueToken(ctx, usr, TokenResetPassword, ResetPasswordTTL)
+		if errors.Is(err, ErrTokenCooldown) {
+			logger.FromCtx(ctx).Info("password reset asked again too soon", zap.String("user_id", usr.ID))
+			return nil
+		}
+		if err != nil {
+			return err
+		}
+		s.events.Publish(ctx, PasswordResetRequested{
+			UserID: usr.ID, Name: usr.Name, Email: usr.Email, Token: raw,
+		})
 		return nil
-	}
-	if err != nil {
-		return err
-	}
-	s.events.Publish(ctx, PasswordResetRequested{
-		UserID: usr.ID, Name: usr.Name, Email: usr.Email, Token: raw,
 	})
-	return nil
 }
 
 func (s *userService) CheckPasswordResetToken(ctx context.Context, token string) error {
@@ -247,34 +254,38 @@ func (s *userService) ResetPassword(ctx context.Context, token string, reset *Pa
 	if verr := s.validator.Validate(reset); verr != nil {
 		return nil, verr
 	}
-
-	t, err := s.repo.ConsumeUserToken(ctx, TokenResetPassword, hashToken(token))
-	if errors.Is(err, errs.ErrDocumentNotFound) {
-		return nil, ErrInvalidToken
-	}
-	if err != nil {
-		return nil, err
-	}
-	usr, err := s.tokenUser(ctx, t)
-	if err != nil {
-		return nil, err
-	}
-
+	// Hash before the transaction: bcrypt is too slow to hold it over.
 	hash, err := bcrypt.GenerateFromPassword([]byte(reset.Password), passwordHashCost)
 	if err != nil {
 		return nil, err
 	}
-	if _, err := s.repo.SetUserPassword(ctx, usr.ID, string(hash)); err != nil {
-		return nil, err
-	}
-	// Opening the link proved they own the email.
-	if !usr.EmailVerified {
-		if _, err := s.repo.SetUserEmailVerified(ctx, usr.ID); err != nil {
+
+	return interfaces.InTx(ctx, s.tx, func(ctx context.Context) (*User, error) {
+
+		t, err := s.repo.ConsumeUserToken(ctx, TokenResetPassword, hashToken(token))
+		if errors.Is(err, errs.ErrDocumentNotFound) {
+			return nil, ErrInvalidToken
+		}
+		if err != nil {
 			return nil, err
 		}
-	}
-	if err := s.repo.DeleteUserTokens(ctx, usr.ID, TokenResetPassword); err != nil {
-		logger.FromCtx(ctx).Error("deleting used reset tokens", zap.String("user_id", usr.ID), zap.Error(err))
-	}
-	return s.repo.GetUser(ctx, usr.ID)
+		usr, err := s.tokenUser(ctx, t)
+		if err != nil {
+			return nil, err
+		}
+
+		if _, err := s.repo.SetUserPassword(ctx, usr.ID, string(hash)); err != nil {
+			return nil, err
+		}
+		// Opening the link proved they own the email.
+		if !usr.EmailVerified {
+			if _, err := s.repo.SetUserEmailVerified(ctx, usr.ID); err != nil {
+				return nil, err
+			}
+		}
+		if err := s.repo.DeleteUserTokens(ctx, usr.ID, TokenResetPassword); err != nil {
+			logger.FromCtx(ctx).Error("deleting used reset tokens", zap.String("user_id", usr.ID), zap.Error(err))
+		}
+		return s.repo.GetUser(ctx, usr.ID)
+	})
 }

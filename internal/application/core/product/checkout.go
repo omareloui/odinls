@@ -7,8 +7,6 @@ import (
 	"time"
 
 	jwtadapter "github.com/omareloui/odinls/internal/adapters/jwt"
-	"github.com/omareloui/odinls/internal/logger"
-	"go.uber.org/zap"
 )
 
 // ErrOutOfStock is returned when an in-stock variant doesn't have enough
@@ -202,31 +200,33 @@ func resolveLine(p *Product, r LineRequest, wholesale bool, customMinDeposit flo
 }
 
 func (s *productService) ReserveStock(ctx context.Context, lines []CheckoutLine) error {
-	var done []CheckoutLine
-	for _, l := range lines {
-		if l.StockMode != InStock || l.Quantity <= 0 {
-			continue
-		}
-		if err := s.repo.DecrementVariantStock(ctx, l.VariantID, l.Quantity); err != nil {
-			s.ReleaseStock(ctx, done)
-			if errors.Is(err, ErrOutOfStock) {
-				return fmt.Errorf("variant %q: %w", l.VariantID, ErrOutOfStock)
+	// One transaction: a line short of stock rolls the others back.
+	return s.tx.WithinTx(ctx, func(ctx context.Context) error {
+		for _, l := range lines {
+			if l.StockMode != InStock || l.Quantity <= 0 {
+				continue
 			}
-			return err
+			if err := s.repo.DecrementVariantStock(ctx, l.VariantID, l.Quantity); err != nil {
+				if errors.Is(err, ErrOutOfStock) {
+					return fmt.Errorf("variant %q: %w", l.VariantID, ErrOutOfStock)
+				}
+				return err
+			}
 		}
-		done = append(done, l)
-	}
-	return nil
+		return nil
+	})
 }
 
-func (s *productService) ReleaseStock(ctx context.Context, lines []CheckoutLine) {
-	for _, l := range lines {
-		if l.StockMode != InStock || l.Quantity <= 0 {
-			continue
+func (s *productService) ReleaseStock(ctx context.Context, lines []CheckoutLine) error {
+	return s.tx.WithinTx(ctx, func(ctx context.Context) error {
+		for _, l := range lines {
+			if l.StockMode != InStock || l.Quantity <= 0 {
+				continue
+			}
+			if err := s.repo.IncrementVariantStock(ctx, l.VariantID, l.Quantity); err != nil {
+				return fmt.Errorf("restoring stock of variant %q: %w", l.VariantID, err)
+			}
 		}
-		if err := s.repo.IncrementVariantStock(ctx, l.VariantID, l.Quantity); err != nil {
-			logger.FromCtx(ctx).Error("restoring variant stock",
-				zap.String("variant", l.VariantID), zap.Int("quantity", l.Quantity), zap.Error(err))
-		}
-	}
+		return nil
+	})
 }

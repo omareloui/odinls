@@ -21,6 +21,7 @@ import (
 	"github.com/omareloui/odinls/internal/application/core/user"
 	user_mock "github.com/omareloui/odinls/internal/application/core/user/mocks"
 	"github.com/omareloui/odinls/internal/errs"
+	"github.com/omareloui/odinls/internal/interfaces/txtest"
 	"github.com/omareloui/odinls/internal/sanitizer/conformadaptor"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
@@ -45,6 +46,7 @@ var (
 )
 
 type deps struct {
+	tx       *txtest.Tx
 	repo     *order_mock.MockOrderRepository
 	prods    *product_mock.MockProductService
 	counter  *counter_mock.MockCounterService
@@ -68,10 +70,11 @@ func newDeps(t *testing.T) *deps {
 		users:    user_mock.NewMockUserService(t),
 		files:    newMemFiles(),
 		events:   &events.Recorder{},
+		tx:       &txtest.Tx{},
 	}
 	v := formmap.NewValidator()
 	_ = v.RegisterValidation("not_blank", validators.NotBlank)
-	d.svc = order.NewOrderService(d.repo, d.prods, d.counter, v, conformadaptor.NewSanitizer(), order.StorefrontDeps{
+	d.svc = order.NewOrderService(d.repo, d.tx, d.prods, d.counter, v, conformadaptor.NewSanitizer(), order.StorefrontDeps{
 		Carts: d.carts, Clients: d.clients, Shipping: d.shipping, Files: d.files, Users: d.users,
 		Events: d.events,
 	})

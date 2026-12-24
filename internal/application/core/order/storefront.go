@@ -15,8 +15,7 @@ import (
 	"github.com/omareloui/odinls/internal/application/core/product"
 	"github.com/omareloui/odinls/internal/application/core/shipping"
 	"github.com/omareloui/odinls/internal/errs"
-	"github.com/omareloui/odinls/internal/logger"
-	"go.uber.org/zap"
+	"github.com/omareloui/odinls/internal/interfaces"
 )
 
 const maxCheckoutTokenLen = 64
@@ -94,66 +93,70 @@ func (s *orderService) PlaceStorefrontOrder(ctx context.Context, claims *jwtadap
 		return nil, ErrInvalidCheckout
 	}
 
-	cli, err := s.clients.GetClientByUserID(ctx, claims, claims.ID)
-	if err != nil {
-		return nil, err
-	}
-
-	// A repeated submit returns the order the first one placed.
-	if existing, err := s.repo.GetOrderByCheckoutToken(ctx, cli.ID, in.Token); err == nil {
-		return existing, nil
-	} else if !errors.Is(err, errs.ErrDocumentNotFound) {
-		return nil, err
-	}
-
-	c, err := s.carts.GetMyCart(ctx, claims)
-	if err != nil {
-		return nil, err
-	}
-	if len(c.Items) == 0 {
-		return nil, ErrCartEmpty
-	}
-
-	lines, err := s.productService.ResolveLines(ctx, claims, c.LineRequests())
-	if err != nil {
-		return nil, err
-	}
-	for _, l := range lines {
-		if !l.OK() {
-			return nil, ErrCartChanged
+	// Stock, the order number, the order and the cleared cart are saved
+	// together or not at all.
+	var cli *client.Client
+	created, err := interfaces.InTx(ctx, s.tx, func(ctx context.Context) (*Order, error) {
+		var err error
+		if cli, err = s.clients.GetClientByUserID(ctx, claims, claims.ID); err != nil {
+			return nil, err
 		}
-	}
 
-	ord, err := s.buildStorefrontOrder(ctx, claims, cli, lines, in)
-	if err != nil {
-		return nil, err
-	}
-
-	if err := s.productService.ReserveStock(ctx, lines); err != nil {
-		if errors.Is(err, product.ErrOutOfStock) {
-			return nil, ErrCartChanged
+		// A repeated submit returns the order the first one placed.
+		if existing, err := s.repo.GetOrderByCheckoutToken(ctx, cli.ID, in.Token); err == nil {
+			return existing, nil
+		} else if !errors.Is(err, errs.ErrDocumentNotFound) {
+			return nil, err
 		}
-		return nil, err
-	}
 
-	created, err := s.insertStorefrontOrder(ctx, ord)
-	if err != nil {
-		s.productService.ReleaseStock(ctx, lines)
-		// Lost a race with a concurrent submit of the same checkout.
-		if errors.Is(err, errs.ErrDocumentAlreadyExists) {
-			if existing, gerr := s.repo.GetOrderByCheckoutToken(ctx, cli.ID, in.Token); gerr == nil {
-				return existing, nil
+		c, err := s.carts.GetMyCart(ctx, claims)
+		if err != nil {
+			return nil, err
+		}
+		if len(c.Items) == 0 {
+			return nil, ErrCartEmpty
+		}
+
+		lines, err := s.productService.ResolveLines(ctx, claims, c.LineRequests())
+		if err != nil {
+			return nil, err
+		}
+		for _, l := range lines {
+			if !l.OK() {
+				return nil, ErrCartChanged
 			}
 		}
-		return nil, err
-	}
 
-	if err := s.carts.Clear(ctx, claims); err != nil {
-		logger.FromCtx(ctx).Error("clearing the cart after checkout",
-			zap.String("user", claims.ID), zap.String("order", created.ID), zap.Error(err))
+		ord, err := s.buildStorefrontOrder(ctx, claims, cli, lines, in)
+		if err != nil {
+			return nil, err
+		}
+
+		if err := s.productService.ReserveStock(ctx, lines); err != nil {
+			if errors.Is(err, product.ErrOutOfStock) {
+				return nil, ErrCartChanged
+			}
+			return nil, err
+		}
+
+		created, err := s.insertStorefrontOrder(ctx, ord)
+		if err != nil {
+			return nil, err
+		}
+		if err := s.carts.Clear(ctx, claims); err != nil {
+			return nil, err
+		}
+		s.publish(ctx, Placed{Order: created})
+		return created, nil
+	})
+	// Lost a race with a concurrent submit of the same checkout: what this
+	// one wrote is rolled back, the first one's order stands.
+	if errors.Is(err, errs.ErrDocumentAlreadyExists) && cli != nil {
+		if existing, gerr := s.repo.GetOrderByCheckoutToken(ctx, cli.ID, in.Token); gerr == nil {
+			return existing, nil
+		}
 	}
-	s.publish(ctx, Placed{Order: created})
-	return created, nil
+	return created, err
 }
 
 // buildStorefrontOrder makes the order for lines and the checkout choices,

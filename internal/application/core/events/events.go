@@ -100,3 +100,28 @@ func (r *Recorder) Events() []Event {
 	defer r.mu.Unlock()
 	return append([]Event(nil), r.events...)
 }
+
+// TxDeferrer queues work until the transaction in ctx commits
+// (interfaces.Transactor has it).
+type TxDeferrer interface {
+	AfterCommit(ctx context.Context, fn func(ctx context.Context))
+}
+
+// AfterCommit wraps pub so that events published inside a transaction are
+// handed over once it commits, and dropped if it rolls back. Outside one,
+// they go out right away.
+func AfterCommit(pub Publisher, tx TxDeferrer) Publisher {
+	return afterCommit{pub: OrNop(pub), tx: tx}
+}
+
+type afterCommit struct {
+	pub Publisher
+	tx  TxDeferrer
+}
+
+func (a afterCommit) Publish(ctx context.Context, e Event) {
+	if e == nil {
+		return
+	}
+	a.tx.AfterCommit(ctx, func(ctx context.Context) { a.pub.Publish(ctx, e) })
+}

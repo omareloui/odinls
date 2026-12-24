@@ -12,6 +12,7 @@ import (
 	"github.com/omareloui/odinls/internal/application/core/product"
 	"github.com/omareloui/odinls/internal/application/core/user"
 	"github.com/omareloui/odinls/internal/errs"
+	"github.com/omareloui/odinls/internal/interfaces"
 	"github.com/omareloui/odinls/internal/logger"
 	"go.uber.org/zap"
 )
@@ -209,108 +210,123 @@ func trimNote(note string, max int) string {
 	return note
 }
 
-// releaseHeld puts canceled stock back, logging failures (the order is
-// already saved).
-func (s *orderService) releaseHeld(ctx context.Context, ord *Order, held []product.CheckoutLine) {
+// releaseHeld puts canceled stock back, in the transaction that saves the
+// order.
+func (s *orderService) releaseHeld(ctx context.Context, ord *Order, held []product.CheckoutLine) error {
 	if len(held) == 0 {
-		return
+		return nil
 	}
-	s.productService.ReleaseStock(ctx, held)
+	if err := s.productService.ReleaseStock(ctx, held); err != nil {
+		return err
+	}
 	logger.FromCtx(ctx).Info("restored stock of a canceled order",
 		zap.String("order", ord.ID), zap.Int("lines", len(held)))
+	return nil
 }
 
 func (s *orderService) CancelMyOrder(ctx context.Context, claims *jwtadapter.AccessClaims, ref, reason string) (*Order, error) {
-	ord, err := s.GetMyOrderByRef(ctx, claims, ref)
-	if err != nil {
-		return nil, err
-	}
-	if !ord.CustomerCanCancel() {
-		return nil, ErrCannotCancel
-	}
-	held := ord.cancel(CanceledByCustomer, claims.ID, trimNote(reason, maxCancelNoteLen), time.Now())
-	updated, err := s.repo.UpdateOrderByID(ctx, ord.ID, ord)
-	if err != nil {
-		return nil, err
-	}
-	s.releaseHeld(ctx, updated, held)
-	s.publish(ctx, Canceled{Order: updated})
-	return updated, nil
+	return interfaces.InTx(ctx, s.tx, func(ctx context.Context) (*Order, error) {
+		ord, err := s.GetMyOrderByRef(ctx, claims, ref)
+		if err != nil {
+			return nil, err
+		}
+		if !ord.CustomerCanCancel() {
+			return nil, ErrCannotCancel
+		}
+		held := ord.cancel(CanceledByCustomer, claims.ID, trimNote(reason, maxCancelNoteLen), time.Now())
+		updated, err := s.repo.UpdateOrderByID(ctx, ord.ID, ord)
+		if err != nil {
+			return nil, err
+		}
+		if err := s.releaseHeld(ctx, updated, held); err != nil {
+			return nil, err
+		}
+		s.publish(ctx, Canceled{Order: updated})
+		return updated, nil
+	})
 }
 
 func (s *orderService) CancelOrder(ctx context.Context, claims *jwtadapter.AccessClaims, id, reason string) (*Order, error) {
-	if !canWrite(claims) {
-		return nil, errs.ErrForbidden
-	}
-	ord, err := s.repo.GetOrderByID(ctx, id)
-	if err != nil {
-		return nil, err
-	}
-	if !ord.StaffCanCancel() {
-		return nil, ErrCannotCancel
-	}
-	held := ord.cancel(CanceledByStaff, claims.ID, trimNote(reason, maxCancelNoteLen), time.Now())
-	updated, err := s.repo.UpdateOrderByID(ctx, id, ord, WithPopulatedClient)
-	if err != nil {
-		return nil, err
-	}
-	s.releaseHeld(ctx, updated, held)
-	s.publish(ctx, Canceled{Order: updated})
-	return updated, nil
+	return interfaces.InTx(ctx, s.tx, func(ctx context.Context) (*Order, error) {
+		if !canWrite(claims) {
+			return nil, errs.ErrForbidden
+		}
+		ord, err := s.repo.GetOrderByID(ctx, id)
+		if err != nil {
+			return nil, err
+		}
+		if !ord.StaffCanCancel() {
+			return nil, ErrCannotCancel
+		}
+		held := ord.cancel(CanceledByStaff, claims.ID, trimNote(reason, maxCancelNoteLen), time.Now())
+		updated, err := s.repo.UpdateOrderByID(ctx, id, ord, WithPopulatedClient)
+		if err != nil {
+			return nil, err
+		}
+		if err := s.releaseHeld(ctx, updated, held); err != nil {
+			return nil, err
+		}
+		s.publish(ctx, Canceled{Order: updated})
+		return updated, nil
+	})
 }
 
 func (s *orderService) RecordRefund(ctx context.Context, claims *jwtadapter.AccessClaims, id string, refund *Refund) (*Order, error) {
-	if !canWrite(claims) {
-		return nil, errs.ErrForbidden
-	}
-	ord, err := s.repo.GetOrderByID(ctx, id)
-	if err != nil {
-		return nil, err
-	}
-	// Money paid online goes back online (see RecordOnlineRefund).
-	if ord.Deposit.Status != DepositRefundPending || ord.OnlineRefundDue() > 0 {
-		return nil, ErrDepositClosed
-	}
+	return interfaces.InTx(ctx, s.tx, func(ctx context.Context) (*Order, error) {
+		if !canWrite(claims) {
+			return nil, errs.ErrForbidden
+		}
+		ord, err := s.repo.GetOrderByID(ctx, id)
+		if err != nil {
+			return nil, err
+		}
+		// Money paid online goes back online (see RecordOnlineRefund).
+		if ord.Deposit.Status != DepositRefundPending || ord.OnlineRefundDue() > 0 {
+			return nil, ErrDepositClosed
+		}
 
-	if err := s.sanitizer.SanitizeStruct(refund); err != nil {
-		return nil, errs.ErrSanitizer
-	}
-	if err := s.validator.Validate(refund); err != nil {
-		return nil, err
-	}
-	if refund.Date.IsZero() {
-		refund.Date = time.Now()
-	}
-	refund.ByUserID = claims.ID
-	refund.PaymentID, refund.ProviderRef = "", ""
+		if err := s.sanitizer.SanitizeStruct(refund); err != nil {
+			return nil, errs.ErrSanitizer
+		}
+		if err := s.validator.Validate(refund); err != nil {
+			return nil, err
+		}
+		if refund.Date.IsZero() {
+			refund.Date = time.Now()
+		}
+		refund.ByUserID = claims.ID
+		refund.PaymentID, refund.ProviderRef = "", ""
 
-	ord.Refunds = append(ord.Refunds, *refund)
-	ord.Deposit.Status = DepositRefunded
-	updated, err := s.repo.UpdateOrderByID(ctx, id, ord, WithPopulatedClient)
-	if err != nil {
-		return nil, err
-	}
-	s.publish(ctx, RefundRecorded{Order: updated, Refund: *refund})
-	return updated, nil
+		ord.Refunds = append(ord.Refunds, *refund)
+		ord.Deposit.Status = DepositRefunded
+		updated, err := s.repo.UpdateOrderByID(ctx, id, ord, WithPopulatedClient)
+		if err != nil {
+			return nil, err
+		}
+		s.publish(ctx, RefundRecorded{Order: updated, Refund: *refund})
+		return updated, nil
+	})
 }
 
 func (s *orderService) SetMaterialsCommitted(ctx context.Context, claims *jwtadapter.AccessClaims, id string, committed bool) (*Order, error) {
-	if !canWrite(claims) {
-		return nil, errs.ErrForbidden
-	}
-	ord, err := s.repo.GetOrderByID(ctx, id)
-	if err != nil {
-		return nil, err
-	}
-	if ord.IsFinished() {
-		return nil, ErrOrderClosed
-	}
-	if committed {
-		ord.commitMaterials(time.Now())
-	} else {
-		ord.MaterialsCommittedAt = time.Time{}
-	}
-	return s.repo.UpdateOrderByID(ctx, id, ord, WithPopulatedClient)
+	return interfaces.InTx(ctx, s.tx, func(ctx context.Context) (*Order, error) {
+		if !canWrite(claims) {
+			return nil, errs.ErrForbidden
+		}
+		ord, err := s.repo.GetOrderByID(ctx, id)
+		if err != nil {
+			return nil, err
+		}
+		if ord.IsFinished() {
+			return nil, ErrOrderClosed
+		}
+		if committed {
+			ord.commitMaterials(time.Now())
+		} else {
+			ord.MaterialsCommittedAt = time.Time{}
+		}
+		return s.repo.UpdateOrderByID(ctx, id, ord, WithPopulatedClient)
+	})
 }
 
 // canWorkOn reports whether claims may update the item's progress: admins,
@@ -334,65 +350,69 @@ func itemByID(ord *Order, itemID string) (*Item, bool) {
 }
 
 func (s *orderService) UpdateItemProgress(ctx context.Context, claims *jwtadapter.AccessClaims, id, itemID string, progress ItemProgressEnum, options ...RetrieveOptsFunc) (*Order, error) {
-	if claims == nil || !claims.IsStaff() {
-		return nil, errs.ErrForbidden
-	}
-	ord, err := s.repo.GetOrderByID(ctx, id)
-	if err != nil {
-		return nil, err
-	}
-	it, ok := itemByID(ord, itemID)
-	if !ok {
-		return nil, fmt.Errorf("item %q of order %q: %w", itemID, id, errs.ErrDocumentNotFound)
-	}
-	if !canWorkOn(claims, it) {
-		return nil, errs.ErrForbidden
-	}
-	if !progress.IsValid() {
-		return nil, ErrInvalidProgress
-	}
-	if ord.IsFinished() {
-		return nil, ErrOrderClosed
-	}
-
-	if progress.committed() && !it.Progress.committed() {
-		ord.commitMaterials(time.Now())
-	}
-	it.Progress = progress
-	return s.repo.UpdateOrderByID(ctx, id, ord, options...)
-}
-
-func (s *orderService) AssignItemCraftsman(ctx context.Context, claims *jwtadapter.AccessClaims, id, itemID, craftsmanID string) (*Order, error) {
-	if claims == nil || !claims.Role.IsAdmin() {
-		return nil, errs.ErrForbidden
-	}
-	ord, err := s.repo.GetOrderByID(ctx, id)
-	if err != nil {
-		return nil, err
-	}
-	it, ok := itemByID(ord, itemID)
-	if !ok {
-		return nil, fmt.Errorf("item %q of order %q: %w", itemID, id, errs.ErrDocumentNotFound)
-	}
-	if ord.IsFinished() {
-		return nil, ErrOrderClosed
-	}
-
-	craftsmanID = strings.TrimSpace(craftsmanID)
-	if craftsmanID != "" {
-		usr, err := s.users.GetUserByID(ctx, craftsmanID)
-		if errors.Is(err, errs.ErrDocumentNotFound) || errors.Is(err, errs.ErrInvalidID) {
-			return nil, ErrNotCraftsman
+	return interfaces.InTx(ctx, s.tx, func(ctx context.Context) (*Order, error) {
+		if claims == nil || !claims.IsStaff() {
+			return nil, errs.ErrForbidden
 		}
+		ord, err := s.repo.GetOrderByID(ctx, id)
 		if err != nil {
 			return nil, err
 		}
-		if !usr.IsCraftsman() {
-			return nil, ErrNotCraftsman
+		it, ok := itemByID(ord, itemID)
+		if !ok {
+			return nil, fmt.Errorf("item %q of order %q: %w", itemID, id, errs.ErrDocumentNotFound)
 		}
-	}
-	it.CraftsmanID = craftsmanID
-	return s.repo.UpdateOrderByID(ctx, id, ord, WithPopulatedClient)
+		if !canWorkOn(claims, it) {
+			return nil, errs.ErrForbidden
+		}
+		if !progress.IsValid() {
+			return nil, ErrInvalidProgress
+		}
+		if ord.IsFinished() {
+			return nil, ErrOrderClosed
+		}
+
+		if progress.committed() && !it.Progress.committed() {
+			ord.commitMaterials(time.Now())
+		}
+		it.Progress = progress
+		return s.repo.UpdateOrderByID(ctx, id, ord, options...)
+	})
+}
+
+func (s *orderService) AssignItemCraftsman(ctx context.Context, claims *jwtadapter.AccessClaims, id, itemID, craftsmanID string) (*Order, error) {
+	return interfaces.InTx(ctx, s.tx, func(ctx context.Context) (*Order, error) {
+		if claims == nil || !claims.Role.IsAdmin() {
+			return nil, errs.ErrForbidden
+		}
+		ord, err := s.repo.GetOrderByID(ctx, id)
+		if err != nil {
+			return nil, err
+		}
+		it, ok := itemByID(ord, itemID)
+		if !ok {
+			return nil, fmt.Errorf("item %q of order %q: %w", itemID, id, errs.ErrDocumentNotFound)
+		}
+		if ord.IsFinished() {
+			return nil, ErrOrderClosed
+		}
+
+		craftsmanID = strings.TrimSpace(craftsmanID)
+		if craftsmanID != "" {
+			usr, err := s.users.GetUserByID(ctx, craftsmanID)
+			if errors.Is(err, errs.ErrDocumentNotFound) || errors.Is(err, errs.ErrInvalidID) {
+				return nil, ErrNotCraftsman
+			}
+			if err != nil {
+				return nil, err
+			}
+			if !usr.IsCraftsman() {
+				return nil, ErrNotCraftsman
+			}
+		}
+		it.CraftsmanID = craftsmanID
+		return s.repo.UpdateOrderByID(ctx, id, ord, WithPopulatedClient)
+	})
 }
 
 func (s *orderService) GetMyWork(ctx context.Context, claims *jwtadapter.AccessClaims) ([]Order, error) {

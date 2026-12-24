@@ -13,6 +13,7 @@ import (
 
 type productService struct {
 	repo           ProductRepository
+	tx             interfaces.Transactor
 	validator      interfaces.Validator
 	sanitizer      interfaces.Sanitizer
 	counterService counter.CounterService
@@ -40,6 +41,7 @@ func WithCustomMinDeposit(percent float64) ServiceOption {
 
 func NewProductService(
 	repo ProductRepository,
+	tx interfaces.Transactor,
 	validator interfaces.Validator,
 	sanitizer interfaces.Sanitizer,
 	counterService counter.CounterService,
@@ -50,6 +52,7 @@ func NewProductService(
 ) *productService {
 	s := &productService{
 		repo:           repo,
+		tx:             interfaces.OrNoTx(tx),
 		validator:      validator,
 		sanitizer:      sanitizer,
 		counterService: counterService,
@@ -99,108 +102,112 @@ func (s *productService) GetProductByVariantID(ctx context.Context, claims *jwta
 }
 
 func (s *productService) CreateProduct(ctx context.Context, claims *jwtadapter.AccessClaims, prod *Product, options ...RetrieveOptsFunc) (*Product, error) {
-	if !canWrite(claims) {
-		return nil, errs.ErrForbidden
-	}
+	return interfaces.InTx(ctx, s.tx, func(ctx context.Context) (*Product, error) {
+		if !canWrite(claims) {
+			return nil, errs.ErrForbidden
+		}
 
-	err := s.sanitizer.SanitizeStruct(prod)
-	if err != nil {
-		return nil, errs.ErrSanitizer
-	}
+		err := s.sanitizer.SanitizeStruct(prod)
+		if err != nil {
+			return nil, errs.ErrSanitizer
+		}
 
-	prod.Slug = normalizeSlug(prod.Slug, prod.Name)
+		prod.Slug = normalizeSlug(prod.Slug, prod.Name)
 
-	if err := s.validate(prod); err != nil {
-		return nil, err
-	}
+		if err := s.validate(prod); err != nil {
+			return nil, err
+		}
 
-	prod.Slug, err = uniqueSlug(prod.Slug, func(c string) (bool, error) { return s.repo.SlugTaken(ctx, c, "") })
-	if err != nil {
-		return nil, err
-	}
+		prod.Slug, err = uniqueSlug(prod.Slug, func(c string) (bool, error) { return s.repo.SlugTaken(ctx, c, "") })
+		if err != nil {
+			return nil, err
+		}
 
-	num, err := s.counterService.AddOneToProduct(ctx, claims, prod.Category.Code())
-	if err != nil {
-		return nil, err
-	}
+		num, err := s.counterService.AddOneToProduct(ctx, claims, prod.Category.Code())
+		if err != nil {
+			return nil, err
+		}
 
-	prod.Number = num
-	prod.SlugHistory = nil
-	prod.Images = nil
+		prod.Number = num
+		prod.SlugHistory = nil
+		prod.Images = nil
 
-	fillVariantsDefaults(prod)
+		fillVariantsDefaults(prod)
 
-	return s.repo.CreateProduct(ctx, prod, options...)
+		return s.repo.CreateProduct(ctx, prod, options...)
+	})
 }
 
 func (s *productService) UpdateProductByID(ctx context.Context, claims *jwtadapter.AccessClaims, id string, uprod *Product, options ...RetrieveOptsFunc) (*Product, error) {
-	if !canWrite(claims) {
-		return nil, errs.ErrForbidden
-	}
+	return interfaces.InTx(ctx, s.tx, func(ctx context.Context) (*Product, error) {
+		if !canWrite(claims) {
+			return nil, errs.ErrForbidden
+		}
 
-	err := s.sanitizer.SanitizeStruct(uprod)
-	if err != nil {
-		return nil, errs.ErrSanitizer
-	}
+		err := s.sanitizer.SanitizeStruct(uprod)
+		if err != nil {
+			return nil, errs.ErrSanitizer
+		}
 
-	prod, err := s.repo.GetProductByID(ctx, id)
-	if err != nil {
-		return nil, err
-	}
-
-	// An empty slug keeps the current one rather than regenerating it, so
-	// links don't change on every save.
-	if uprod.Slug == "" {
-		uprod.Slug = prod.Slug
-	}
-	uprod.Slug = normalizeSlug(uprod.Slug, uprod.Name)
-
-	if err := s.validate(uprod); err != nil {
-		return nil, err
-	}
-
-	if uprod.Slug != prod.Slug {
-		uprod.Slug, err = uniqueSlug(uprod.Slug, func(c string) (bool, error) { return s.repo.SlugTaken(ctx, c, id) })
+		prod, err := s.repo.GetProductByID(ctx, id)
 		if err != nil {
 			return nil, err
 		}
-	}
-	uprod.SlugHistory = nextSlugHistory(prod.SlugHistory, prod.Slug, uprod.Slug)
 
-	if prod.Category != uprod.Category {
-		newnum, err := s.counterService.AddOneToProduct(ctx, claims, uprod.Category.Code())
-		if err != nil {
+		// An empty slug keeps the current one rather than regenerating it, so
+		// links don't change on every save.
+		if uprod.Slug == "" {
+			uprod.Slug = prod.Slug
+		}
+		uprod.Slug = normalizeSlug(uprod.Slug, uprod.Name)
+
+		if err := s.validate(uprod); err != nil {
 			return nil, err
 		}
-		uprod.Number = newnum
-	} else {
-		uprod.Number = prod.Number
-	}
 
-	uprod.ID = id
-	uprod.CreatedAt = prod.CreatedAt
-	// Images are managed by the image methods; the form never carries them.
-	uprod.Images = prod.Images
-	for i := range uprod.Variants {
-		if v, ok := prod.VariantByID(uprod.Variants[i].ID); ok {
-			uprod.Variants[i].Images = v.Images
+		if uprod.Slug != prod.Slug {
+			uprod.Slug, err = uniqueSlug(uprod.Slug, func(c string) (bool, error) { return s.repo.SlugTaken(ctx, c, id) })
+			if err != nil {
+				return nil, err
+			}
 		}
-	}
+		uprod.SlugHistory = nextSlugHistory(prod.SlugHistory, prod.Slug, uprod.Slug)
 
-	fillVariantsDefaults(uprod)
-
-	// This keeps the variant even if the new update data doesn't
-	// include the same variant.
-	for _, variant := range prod.Variants {
-		idx := slices.IndexFunc(uprod.Variants, func(uvariant Variant) bool {
-			return variant.ID == uvariant.ID
-		})
-		if idx == -1 {
-			uprod.Variants = append(uprod.Variants, variant)
+		if prod.Category != uprod.Category {
+			newnum, err := s.counterService.AddOneToProduct(ctx, claims, uprod.Category.Code())
+			if err != nil {
+				return nil, err
+			}
+			uprod.Number = newnum
+		} else {
+			uprod.Number = prod.Number
 		}
-	}
 
-	return s.repo.UpdateProductByID(ctx, id, uprod, options...)
+		uprod.ID = id
+		uprod.CreatedAt = prod.CreatedAt
+		// Images are managed by the image methods; the form never carries them.
+		uprod.Images = prod.Images
+		for i := range uprod.Variants {
+			if v, ok := prod.VariantByID(uprod.Variants[i].ID); ok {
+				uprod.Variants[i].Images = v.Images
+			}
+		}
+
+		fillVariantsDefaults(uprod)
+
+		// This keeps the variant even if the new update data doesn't
+		// include the same variant.
+		for _, variant := range prod.Variants {
+			idx := slices.IndexFunc(uprod.Variants, func(uvariant Variant) bool {
+				return variant.ID == uvariant.ID
+			})
+			if idx == -1 {
+				uprod.Variants = append(uprod.Variants, variant)
+			}
+		}
+
+		return s.repo.UpdateProductByID(ctx, id, uprod, options...)
+	})
 }
 
 // validate normalizes the product's personalization fields and validates

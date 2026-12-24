@@ -280,17 +280,34 @@ func TestPlaceStorefrontOrder(t *testing.T) {
 		assert.ErrorIs(t, err, order.ErrCartChanged)
 	})
 
-	t.Run("failed insert gives the stock back", func(t *testing.T) {
+	t.Run("failed insert fails the whole transaction", func(t *testing.T) {
 		d := newDeps(t)
 		expectCheckout(d)
 		d.prods.EXPECT().ReserveStock(mock.Anything, mock.Anything).Return(nil)
 		d.counter.EXPECT().NextOrderNumber(mock.Anything).Return(uint(1), nil)
 		boom := errors.New("boom")
 		d.repo.EXPECT().CreateOrder(mock.Anything, mock.Anything).Return(nil, boom)
-		d.prods.EXPECT().ReleaseStock(mock.Anything, newLines()).Once()
+
+		// No compensation: the reservation, counter and cart roll back
+		// with the transaction (no ReleaseStock or Clear is expected).
+		_, err := d.svc.PlaceStorefrontOrder(t.Context(), customerClaims, deliveryInput())
+		assert.ErrorIs(t, err, boom)
+		assert.Equal(t, 1, d.tx.Calls())
+		assert.Empty(t, d.events.Events(), "nothing is announced")
+	})
+
+	t.Run("failed cart clear fails the whole transaction", func(t *testing.T) {
+		d := newDeps(t)
+		expectCheckout(d)
+		d.prods.EXPECT().ReserveStock(mock.Anything, mock.Anything).Return(nil)
+		d.counter.EXPECT().NextOrderNumber(mock.Anything).Return(uint(1), nil)
+		d.repo.EXPECT().CreateOrder(mock.Anything, mock.Anything).Return(storefrontOrder(), nil)
+		boom := errors.New("boom")
+		d.carts.EXPECT().Clear(mock.Anything, customerClaims).Return(boom)
 
 		_, err := d.svc.PlaceStorefrontOrder(t.Context(), customerClaims, deliveryInput())
 		assert.ErrorIs(t, err, boom)
+		assert.Empty(t, d.events.Events(), "nothing is announced")
 	})
 
 	t.Run("losing a double-submit race returns the winner's order", func(t *testing.T) {
@@ -299,7 +316,6 @@ func TestPlaceStorefrontOrder(t *testing.T) {
 		d.prods.EXPECT().ReserveStock(mock.Anything, mock.Anything).Return(nil)
 		d.counter.EXPECT().NextOrderNumber(mock.Anything).Return(uint(1), nil)
 		d.repo.EXPECT().CreateOrder(mock.Anything, mock.Anything).Return(nil, errs.ErrDocumentAlreadyExists)
-		d.prods.EXPECT().ReleaseStock(mock.Anything, mock.Anything)
 		winner := &order.Order{ID: orderID}
 		d.repo.EXPECT().GetOrderByCheckoutToken(mock.Anything, clientID, token).Return(winner, nil).Once()
 
@@ -356,6 +372,7 @@ func TestAddPaymentProof(t *testing.T) {
 	t.Run("stores the file and marks the proof submitted", func(t *testing.T) {
 		d := newDeps(t)
 		expectOwnOrder(d, storefrontOrder())
+		d.repo.EXPECT().GetOrderByID(mock.Anything, orderID).Return(storefrontOrder(), nil)
 		d.repo.EXPECT().UpdateOrderByID(mock.Anything, orderID, mock.Anything).RunAndReturn(
 			func(_ context.Context, _ string, ord *order.Order, _ ...order.RetrieveOptsFunc) (*order.Order, error) {
 				return ord, nil
@@ -370,6 +387,32 @@ func TestAddPaymentProof(t *testing.T) {
 		assert.True(t, strings.HasPrefix(p.FileKey, "proofs/"+orderID+"/"))
 		assert.Equal(t, order.DepositProofSubmitted, ord.Deposit.Status)
 		assert.Contains(t, d.files.files, p.FileKey)
+		assert.Equal(t, 1, d.tx.Calls())
+	})
+
+	t.Run("deposit closed while the file was saved: the file goes", func(t *testing.T) {
+		d := newDeps(t)
+		expectOwnOrder(d, storefrontOrder())
+		confirmed := storefrontOrder()
+		confirmed.Deposit.Status = order.DepositConfirmed
+		d.repo.EXPECT().GetOrderByID(mock.Anything, orderID).Return(confirmed, nil)
+
+		_, err := d.svc.AddPaymentProof(t.Context(), customerClaims, "ABCD1234", bytes.NewReader(pngHeader), "")
+		assert.ErrorIs(t, err, order.ErrDepositClosed)
+		assert.Empty(t, d.files.files, "the orphan file is removed")
+	})
+
+	t.Run("failed save removes the file", func(t *testing.T) {
+		d := newDeps(t)
+		expectOwnOrder(d, storefrontOrder())
+		d.repo.EXPECT().GetOrderByID(mock.Anything, orderID).Return(storefrontOrder(), nil)
+		boom := errors.New("boom")
+		d.repo.EXPECT().UpdateOrderByID(mock.Anything, orderID, mock.Anything).Return(nil, boom)
+
+		_, err := d.svc.AddPaymentProof(t.Context(), customerClaims, "ABCD1234", bytes.NewReader(pngHeader), "")
+		assert.ErrorIs(t, err, boom)
+		assert.Empty(t, d.files.files)
+		assert.Empty(t, d.events.Events())
 	})
 
 	t.Run("rejects other file types", func(t *testing.T) {

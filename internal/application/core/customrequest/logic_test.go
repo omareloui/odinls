@@ -23,6 +23,7 @@ import (
 	"github.com/omareloui/odinls/internal/application/core/shipping"
 	"github.com/omareloui/odinls/internal/application/core/user"
 	"github.com/omareloui/odinls/internal/errs"
+	"github.com/omareloui/odinls/internal/interfaces/txtest"
 	"github.com/omareloui/odinls/internal/sanitizer/conformadaptor"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
@@ -82,6 +83,7 @@ type deps struct {
 	orders  *order_mock.MockOrderService
 	files   *memFiles
 	events  *events.Recorder
+	tx      *txtest.Tx
 	svc     customrequest.CustomRequestService
 }
 
@@ -92,8 +94,9 @@ func newDeps(t *testing.T) *deps {
 		orders:  order_mock.NewMockOrderService(t),
 		files:   &memFiles{files: map[string][]byte{}},
 		events:  &events.Recorder{},
+		tx:      &txtest.Tx{},
 	}
-	d.svc = customrequest.NewCustomRequestService(d.repo, formmap.NewValidator(), conformadaptor.NewSanitizer(), customrequest.Deps{
+	d.svc = customrequest.NewCustomRequestService(d.repo, d.tx, formmap.NewValidator(), conformadaptor.NewSanitizer(), customrequest.Deps{
 		Clients: d.clients, Orders: d.orders, Files: d.files, Events: d.events, MinDepositPercent: 50,
 	})
 	return d
@@ -301,6 +304,18 @@ func TestAcceptQuote(t *testing.T) {
 		assert.Equal(t, "ORDREF01", req.OrderRef)
 		assert.False(t, req.AcceptedAt.IsZero())
 		assert.Equal(t, []string{"customrequest.accepted"}, eventNames(d.events.Events()))
+	})
+
+	t.Run("a failed accept fails the order with it", func(t *testing.T) {
+		d := newDeps(t)
+		d.repo.EXPECT().GetRequestByRef(mock.Anything, ref).Return(quoted(time.Hour), nil)
+		d.orders.EXPECT().PlaceCustomOrder(mock.Anything, customer, mock.Anything).Return(&order.Order{ID: "o1"}, nil)
+		d.repo.EXPECT().UpdateRequest(mock.Anything, mock.Anything, mock.Anything).Return(nil, customrequest.ErrConflict)
+
+		_, _, err := d.svc.AcceptQuote(t.Context(), customer, ref, checkout)
+		assert.ErrorIs(t, err, customrequest.ErrConflict)
+		assert.Equal(t, 1, d.tx.Calls(), "the order is placed in the accept's transaction")
+		assert.Empty(t, d.events.Events())
 	})
 
 	t.Run("expired quote", func(t *testing.T) {

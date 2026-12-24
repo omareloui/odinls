@@ -27,13 +27,14 @@ type StoreSettingsReader interface {
 
 type shippingService struct {
 	repo      ShippingRepository
+	tx        interfaces.Transactor
 	settings  StoreSettingsReader
 	validator interfaces.Validator
 	sanitizer interfaces.Sanitizer
 }
 
-func NewShippingService(repo ShippingRepository, st StoreSettingsReader, validator interfaces.Validator, sanitizer interfaces.Sanitizer) *shippingService {
-	return &shippingService{repo: repo, settings: st, validator: validator, sanitizer: sanitizer}
+func NewShippingService(repo ShippingRepository, tx interfaces.Transactor, st StoreSettingsReader, validator interfaces.Validator, sanitizer interfaces.Sanitizer) *shippingService {
+	return &shippingService{repo: repo, tx: interfaces.OrNoTx(tx), settings: st, validator: validator, sanitizer: sanitizer}
 }
 
 func (s *shippingService) GetZones(ctx context.Context, claims *jwtadapter.AccessClaims) ([]Zone, error) {
@@ -65,20 +66,22 @@ func (s *shippingService) allZones(ctx context.Context) ([]Zone, error) {
 }
 
 func (s *shippingService) UpdateZone(ctx context.Context, claims *jwtadapter.AccessClaims, z *Zone) (*Zone, error) {
-	if claims == nil || !claims.Role.IsAdmin() {
-		return nil, errs.ErrForbidden
-	}
-	if !z.Governorate.IsValid() {
-		return nil, errs.ErrDocumentNotFound
-	}
-	if err := s.sanitizer.SanitizeStruct(z); err != nil {
-		return nil, errs.ErrSanitizer
-	}
-	if err := s.validator.Validate(z); err != nil {
-		return nil, err
-	}
-	z.UpdatedAt = time.Now()
-	return s.repo.UpsertShippingZone(ctx, z)
+	return interfaces.InTx(ctx, s.tx, func(ctx context.Context) (*Zone, error) {
+		if claims == nil || !claims.Role.IsAdmin() {
+			return nil, errs.ErrForbidden
+		}
+		if !z.Governorate.IsValid() {
+			return nil, errs.ErrDocumentNotFound
+		}
+		if err := s.sanitizer.SanitizeStruct(z); err != nil {
+			return nil, errs.ErrSanitizer
+		}
+		if err := s.validator.Validate(z); err != nil {
+			return nil, err
+		}
+		z.UpdatedAt = time.Now()
+		return s.repo.UpsertShippingZone(ctx, z)
+	})
 }
 
 func (s *shippingService) GetDeliveryZones(ctx context.Context) ([]Zone, error) {

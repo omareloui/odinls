@@ -41,6 +41,7 @@ func TestOrderEvents(t *testing.T) {
 	t.Run("proof upload", func(t *testing.T) {
 		d := newDeps(t)
 		expectMyOrder(d, storefrontOrder())
+		d.repo.EXPECT().GetOrderByID(mock.Anything, orderID).Return(storefrontOrder(), nil)
 		d.repo.EXPECT().UpdateOrderByID(mock.Anything, orderID, mock.Anything).RunAndReturn(savedArg)
 		_, err := d.svc.AddPaymentProof(t.Context(), customerClaims, "ABCD1234", bytes.NewReader(pngHeader), "")
 		require.NoError(t, err)
@@ -80,7 +81,7 @@ func TestOrderEvents(t *testing.T) {
 		ord.Deposit.Status = order.DepositConfirmed
 		d.repo.EXPECT().GetOrderByID(mock.Anything, orderID).Return(ord, nil)
 		d.repo.EXPECT().UpdateOrderByID(mock.Anything, orderID, mock.Anything, mock.Anything).RunAndReturn(savedArg)
-		d.prods.EXPECT().ReleaseStock(mock.Anything, heldB).Once()
+		d.prods.EXPECT().ReleaseStock(mock.Anything, heldB).Return(nil).Once()
 		_, err := d.svc.CancelOrder(t.Context(), adminClaims, orderID, "")
 		require.NoError(t, err)
 
@@ -96,7 +97,7 @@ func TestOrderEvents(t *testing.T) {
 		d := newDeps(t)
 		d.repo.EXPECT().GetOrderByID(mock.Anything, orderID).Return(trackedOrder(), nil)
 		d.repo.EXPECT().UpdateOrderByID(mock.Anything, orderID, mock.Anything).RunAndReturn(savedArg)
-		d.prods.EXPECT().ReleaseStock(mock.Anything, heldB).Once()
+		d.prods.EXPECT().ReleaseStock(mock.Anything, heldB).Return(nil).Once()
 		input := newInput(variantA, variantB)
 		input.Items[0].ID, input.Items[1].ID = itemID, item2ID
 		input.Status = order.StatusCanceled
@@ -109,7 +110,7 @@ func TestOrderEvents(t *testing.T) {
 		d := newDeps(t)
 		expectMyOrder(d, trackedOrder())
 		d.repo.EXPECT().UpdateOrderByID(mock.Anything, orderID, mock.Anything).RunAndReturn(savedArg)
-		d.prods.EXPECT().ReleaseStock(mock.Anything, heldB).Once()
+		d.prods.EXPECT().ReleaseStock(mock.Anything, heldB).Return(nil).Once()
 		_, err := d.svc.CancelMyOrder(t.Context(), customerClaims, "ABCD1234", "changed my mind")
 		require.NoError(t, err)
 		assert.Equal(t, []string{"order.canceled"}, eventNames(d.events.Events()))
