@@ -25,9 +25,9 @@ templ ForgotPassword() {
 // check the inbox (whether or not the account exists).
 templ ForgotPasswordForm(email string, sent bool) {
 	if sent {
-		<div class="card stitch px-6 py-8 md:px-10" role="status">
+		<div class="card px-6 py-8 md:px-10" role="status">
 			<div class="relative z-10 grid gap-4 text-center">
-				<p class="font-display text-2xl italic text-espresso">Check your inbox</p>
+				<p class="font-display text-2xl text-ink">Check your inbox</p>
 				<p class="meta">
 					If an account uses <span class="break-all font-medium text-espresso">{ email }</span>, we've emailed it a link to choose a new password. The link works for an hour.
 				</p>
@@ -44,7 +44,7 @@ templ ForgotPasswordForm(email string, sent bool) {
 		}
 		<p class="mt-6 text-center text-sm text-walnut" hx-boost="true">
 			Remembered it?
-			<a href="/login" class="font-medium text-cognac underline-offset-4 hover:underline">Sign in</a>
+			<a href="/login" class="link">Sign in</a>
 		</p>
 	}
 }
@@ -66,9 +66,9 @@ templ ResetPasswordForm(token string, fd *ResetPasswordFormData) {
 }
 
 templ ResetPasswordDone() {
-	<div class="card stitch px-6 py-8 md:px-10" role="status">
+	<div class="card px-6 py-8 md:px-10" role="status">
 		<div class="relative z-10 grid gap-4 text-center">
-			<p class="font-display text-2xl italic text-espresso">Your password is changed</p>
+			<p class="font-display text-2xl text-ink">Your password is changed</p>
 			<p class="meta">Sign in with your new password.</p>
 			<div hx-boost="true">
 				<a href="/login" class="btn btn-primary px-8">Sign in</a>
@@ -80,9 +80,9 @@ templ ResetPasswordDone() {
 // ResetLinkInvalid replaces the reset form (or page) when the link is used
 // or expired.
 templ ResetLinkInvalid() {
-	<div class="card stitch px-6 py-8 md:px-10" role="alert">
+	<div class="card px-6 py-8 md:px-10" role="alert">
 		<div class="relative z-10 grid gap-4 text-center">
-			<p class="font-display text-2xl italic text-espresso">This link has expired</p>
+			<p class="font-display text-2xl text-ink">This link has expired</p>
 			<p class="meta">Reset links work once, for an hour. Ask for a new one and use the latest email.</p>
 			<div hx-boost="true">
 				<a href={ templ.SafeURL(ForgotPasswordPath) } class="btn btn-primary px-8">Send a new link</a>
@@ -103,20 +103,20 @@ templ ResetLinkInvalidPage() {
 templ VerifyEmailResult(access *jwtadapter.AccessClaims, verified bool) {
 	@publicLayout(access, pageTitle("Confirm your email")) {
 		@authShell("Your account", "Confirm your email") {
-			<div class="card stitch px-6 py-8 md:px-10" role="status">
+			<div class="card px-6 py-8 md:px-10" role="status">
 				<div class="relative z-10 grid gap-4 text-center">
 					if verified {
-						<p class="font-display text-2xl italic text-espresso">Your email is confirmed</p>
+						<p class="font-display text-2xl text-ink">Your email is confirmed</p>
 						<p class="meta">Thank you. Your account is all set.</p>
 						<div hx-boost="true">
 							if access != nil {
-								<a href="/products" class="btn btn-primary px-8">Continue shopping</a>
+								<a href="/products" class="btn btn-primary px-8">See the pieces</a>
 							} else {
 								<a href="/login" class="btn btn-primary px-8">Sign in</a>
 							}
 						</div>
 					} else {
-						<p class="font-display text-2xl italic text-espresso">This link has expired</p>
+						<p class="font-display text-2xl text-ink">This link has expired</p>
 						<p class="meta">
 							Confirmation links work once, for { strconv.Itoa(int(user.VerifyEmailTTL.Hours())) } hours.
 							Ask for a new one from your account page.
@@ -134,7 +134,7 @@ templ VerifyEmailResult(access *jwtadapter.AccessClaims, verified bool) {
 // EmailStatus is the account page's email card, with a button to resend the
 // verification link while the email isn't verified.
 templ EmailStatus(email string, verified bool, notice string, noticeIsErr bool) {
-	<div id="email-status" class="card stitch mb-6 px-6 py-5 md:px-8">
+	<div id="email-status" class="card mb-6 px-6 py-5 md:px-8">
 		<div class="relative z-10">
 			<p class="eyebrow">Email</p>
 			<p class="mt-1 break-all text-espresso">{ email }</p>

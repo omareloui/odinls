@@ -58,7 +58,7 @@ templ OrderCancelPanel(o *order.Order, errMsg string) {
 			>
 				<p>{ cancelOutcomeText(o) }</p>
 				if o.CancelDepositOutcome() == order.DepositForfeited {
-					<p class="rounded-sm border border-oxblood/30 bg-oxblood/5 px-3 py-2 text-oxblood">
+					<p class="border border-oxblood/30 bg-oxblood/5 px-3 py-2 text-oxblood">
 						The deposit of { formatEGP(o.Deposit.Amount) } won't be refunded.
 					</p>
 				}
@@ -482,7 +482,7 @@ templ WorkOrderCard(access *jwtadapter.AccessClaims, ord *order.Order, errMsg st
 			}
 		</dl>
 		if ord.Note != "" {
-			<p class="mt-3 font-display text-lg italic text-walnut">“{ ord.Note }”</p>
+			<p class="mt-3 font-display text-lg text-ink/75">“{ ord.Note }”</p>
 		}
 		@errorMessage(errMsg)
 	</article>

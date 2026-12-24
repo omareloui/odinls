@@ -142,7 +142,7 @@ templ ShopPage(accessClaims *jwtadapter.AccessClaims, q ShopQuery, prods []produ
 		<div class="mx-auto max-w-6xl px-4 pt-10 md:px-6 md:pt-14">
 			<header class="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
 				<div>
-					<p class="eyebrow">The collection</p>
+					<p class="eyebrow">The pieces</p>
 					<h1 class="page-title mt-1">Shop</h1>
 				</div>
 				<form
@@ -198,8 +198,8 @@ templ catalog(q ShopQuery, prods []product.PublicProduct, total, pageSize int, c
 		</p>
 		if len(prods) == 0 {
 			<div class="py-20 text-center">
-				<p class="font-display text-2xl italic text-walnut">Nothing on the bench matches that.</p>
-				<a href="/products" class="link mt-4 inline-block" hx-boost="true">See the whole collection</a>
+				<p class="empty-title">Nothing on the bench matches that.</p>
+				<a href="/products" class="link mt-4 inline-block" hx-boost="true">See all pieces</a>
 			</div>
 		} else {
 			<div class="mt-6">
@@ -250,10 +250,10 @@ templ pagination(q ShopQuery, total, pageSize int) {
 
 func shopMeta(q ShopQuery) PageMeta {
 	title := "Shop"
-	desc := "Browse handcrafted leather goods from the " + BrandName + " atelier."
+	desc := "Leather pieces saddle stitched by hand at the " + BrandName + " atelier, one at a time."
 	if q.Category != "" {
 		title = q.Category.View()
-		desc = "Handcrafted leather " + q.Category.View() + " from the " + BrandName + " atelier."
+		desc = categoryDescription(q.Category)
 	}
 	if q.Page > 1 {
 		title += " — page " + strconv.Itoa(q.Page)
@@ -275,9 +275,10 @@ templ ShopProductPage(accessClaims *jwtadapter.AccessClaims, p *product.PublicPr
 				<section class="mt-14 max-w-3xl">
 					<hr class="rule"/>
 					<h2 class="mt-8 text-2xl">About this piece</h2>
-					<p class="mt-3 whitespace-pre-line leading-relaxed text-walnut">{ p.Description }</p>
+					<p class="mt-3 whitespace-pre-line leading-relaxed text-ink/75">{ p.Description }</p>
 				</section>
 			}
+			@careNote()
 		</div>
 	}
 }
@@ -288,11 +289,11 @@ templ productMain(accessClaims *jwtadapter.AccessClaims, p *product.PublicProduc
 		@gallery(p.Name, v.Images)
 		<div>
 			<h1 class="page-title">{ p.Name }</h1>
-			<p class="mt-3 font-display text-3xl font-semibold tabular-nums">{ formatEGP(v.UnitPrice) }</p>
+			<p class="figure mt-3 text-3xl">{ formatEGP(v.UnitPrice) }</p>
 			if p.Wholesale {
 				<p class="mt-1"><span class="badge badge-progress">Wholesale price</span></p>
 			}
-			<p class={ "mt-3 text-sm font-medium", templ.KV("text-olive", v.Available), templ.KV("text-oxblood", !v.Available) }>
+			<p class={ "mt-3 text-label uppercase tracking-[0.2em]", templ.KV("text-olive", v.Available), templ.KV("text-oxblood", !v.Available) }>
 				{ availabilityLabel(v) }
 			</p>
 			if len(p.Variants) > 1 {
@@ -332,13 +333,12 @@ templ productMain(accessClaims *jwtadapter.AccessClaims, p *product.PublicProduc
 			</div>
 			if p.DepositPercent > 0 {
 				<p class="mt-4 text-sm text-walnut">
-					A { formatPercent(p.DepositPercent) } deposit is required to start crafting your piece.
+					A { formatPercent(p.DepositPercent) } deposit starts work on your piece.
 				</p>
 			}
 			<p class="mt-4 text-sm text-walnut">
-				Want it different? <a href={ templ.SafeURL(CustomRequestPath + "?category=" + string(p.Category)) } class="link">Request a custom piece</a>.
+				Want it made differently? <a href={ templ.SafeURL(CustomRequestPath + "?category=" + string(p.Category)) } class="link">Ask for a custom piece</a>.
 			</p>
-
 		</div>
 	</div>
 }
@@ -413,7 +413,7 @@ templ gallery(name string, imgs []product.Image) {
 func productMeta(p *product.PublicProduct) PageMeta {
 	desc := p.Description
 	if desc == "" {
-		desc = "Handcrafted leather " + p.Category.View() + " from the " + BrandName + " atelier."
+		desc = categoryDescription(p.Category)
 	}
 	m := PageMeta{
 		Title:       pageTitle(p.Name),
@@ -427,37 +427,50 @@ func productMeta(p *product.PublicProduct) PageMeta {
 	return m
 }
 
+// careNote is the short care card under a piece's details.
+templ careNote() {
+	<section class="mt-14 max-w-3xl">
+		<hr class="rule"/>
+		<h2 class="mt-8 text-2xl">Care</h2>
+		<p class="mt-3 leading-relaxed text-ink/75">
+			Keep it dry and condition it sparingly. Marks and a deeper colour come with use.
+		</p>
+		<a href={ templ.SafeURL(CarePath) } class="link mt-3 inline-block text-sm" hx-boost="true">Looking after leather</a>
+	</section>
+}
+
+const aboutDescription = BrandName + " is a leather atelier in the Phrygian tradition. Every seam is saddle stitched by hand, one piece at a time."
+
 // AboutPage is the atelier's story.
 templ AboutPage(accessClaims *jwtadapter.AccessClaims) {
-	@storefrontLayout(accessClaims, PageMeta{Title: pageTitle("Our atelier"), Description: "The story of the " + BrandName + " leather atelier: full-grain hides, saddle stitching and hand-finished edges.", Path: "/about"}) {
+	@storefrontLayout(accessClaims, PageMeta{Title: pageTitle("The atelier"), Description: aboutDescription, Path: "/about"}) {
 		<article class="mx-auto max-w-2xl px-4 pt-14 md:px-6 md:pt-20">
-			<p class="eyebrow">Our atelier</p>
-			<h1 class="page-title mt-1">Made by hand, meant to be used.</h1>
-			<div class="mt-8 grid gap-5 text-lg leading-relaxed text-walnut">
+			<p class="eyebrow">The atelier</p>
+			<h1 class="page-title mt-1">Stitched by hand.</h1>
+			<div class="mt-8 grid gap-5 text-lg leading-relaxed text-ink/80">
 				<p>
-					{ BrandName } began at a single workbench with a simple idea: everyday leather goods
-					should be built like heirlooms. Not glued, not rushed — cut from full-grain hides,
-					stitched by hand and finished until the edges feel like polished wood.
+					Phrygia, in ancient Anatolia, was known for its leatherwork. { BrandName } takes
+					its name from there and keeps to the same way of working: a knife, two needles
+					and waxed thread.
 				</p>
 				<p>
-					We still work that way. Every piece is saddle-stitched with two needles and waxed
-					linen thread, so a single broken stitch never unravels a seam. Edges are sanded,
-					dyed and burnished by hand, layer after layer.
+					Every seam is saddle stitched. Two needles pass through one hole from opposite
+					sides. If one thread breaks, the other still holds. It is slower than a machine,
+					and no machine touches the seam.
 				</p>
 				<p>
-					Most of what you see in the shop is made to order. That means a short wait, and a
-					piece that was cut for you rather than pulled from a shelf. Some pieces can be
-					personalized — just ask.
+					We make one piece at a time. Most are made to order, so there is a short wait and
+					the piece is cut for you. Some can carry your initials or a name.
 				</p>
 			</div>
-			<div class="my-12 h-px w-24 bg-brass/60"></div>
-			<div class="grid gap-px overflow-hidden rounded-sm border border-vellum bg-vellum sm:grid-cols-3">
-				@pillar("Full-grain", "Only the strongest layer of the hide, aged to a rich patina.")
-				@pillar("Saddle-stitched", "Two needles, waxed linen thread — seams that outlive machines.")
-				@pillar("Hand-finished", "Edges sanded, dyed and burnished by hand, layer after layer.")
+			<div class="my-12 h-px w-24 bg-mist"></div>
+			<div class="grid gap-px border border-ink/10 bg-ink/10 sm:grid-cols-3">
+				@pillar("Cut", "From full-grain hides, by hand.")
+				@pillar("Saddle stitched", "Two needles, one hole, waxed thread.")
+				@pillar("Finished", "Edges sanded, dyed and burnished by hand.")
 			</div>
 			<div class="mt-12 flex flex-wrap gap-3" hx-boost="true">
-				<a href="/products" class="btn btn-primary px-8">Shop the collection</a>
+				<a href="/products" class="btn btn-primary px-8">See the pieces</a>
 			</div>
 		</article>
 	}

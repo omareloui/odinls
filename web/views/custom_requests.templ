@@ -56,7 +56,7 @@ const accountRequestsPath = AccountRoot + "/requests"
 templ CustomRequestPage(access *jwtadapter.AccessClaims, fd *CustomRequestFormData) {
 	@storefrontLayout(access, PageMeta{
 		Title:       pageTitle("Custom orders"),
-		Description: "Tell us about the leather piece you have in mind and we'll quote it: wallets, bags, desk pads and more, made by hand for you.",
+		Description: "Describe the leather piece you have in mind and the " + BrandName + " atelier will quote it. Cut and saddle stitched by hand, to order.",
 		Path:        CustomRequestPath,
 	}) {
 		<div class="mx-auto w-full max-w-3xl px-4 pt-10 md:px-6 md:pt-14">
@@ -69,9 +69,9 @@ templ CustomRequestPage(access *jwtadapter.AccessClaims, fd *CustomRequestFormDa
 				</p>
 			</header>
 			if access == nil {
-				<div class="card stitch px-6 py-10 text-center md:px-8">
+				<div class="card px-6 py-10 text-center md:px-8">
 					<div class="relative z-10">
-						<p class="font-display text-2xl italic text-walnut">Sign in to send a request.</p>
+						<p class="empty-title">Sign in to send a request.</p>
 						<p class="meta mt-2">We'll keep your quote and our conversation in your account.</p>
 						<div class="mt-6 flex flex-wrap justify-center gap-3">
 							<a href={ loginURL(CustomRequestPath) } class="btn btn-primary px-8">Sign in</a>
@@ -95,11 +95,11 @@ templ CustomRequestForm(fd *CustomRequestFormData) {
 		hx-target="this"
 		hx-swap="outerHTML"
 		hx-disabled-elt="find button[type=submit]"
-		class="card stitch px-6 py-6 md:px-8"
+		class="card px-6 py-6 md:px-8"
 	>
 		<div class="relative z-10 grid gap-5">
 			if fd.Error != "" {
-				<p class="rounded-sm border border-oxblood/30 bg-oxblood/5 px-4 py-3 text-sm text-oxblood" role="alert">{ fd.Error }</p>
+				<p class="border border-oxblood/30 bg-oxblood/5 px-4 py-3 text-sm text-oxblood" role="alert">{ fd.Error }</p>
 			}
 			<div>
 				<label for="category" class="input-label">What would you like?</label>
@@ -149,10 +149,10 @@ templ AccountRequestsPage(access *jwtadapter.AccessClaims, reqs []customrequest.
 			<a href={ templ.SafeURL(CustomRequestPath) } class="btn btn-secondary">+ New request</a>
 		</div>
 		if len(reqs) == 0 {
-			<div class="card stitch px-6 py-10 text-center md:px-8">
+			<div class="card px-6 py-10 text-center md:px-8">
 				<div class="relative z-10">
-					<p class="font-display text-2xl italic text-walnut">No requests yet.</p>
-					<p class="meta mt-2">Ask us for a piece made just for you, and follow its quote here.</p>
+					<p class="empty-title">No requests yet.</p>
+					<p class="meta mt-2">Ask for a piece made to your design and follow its quote here.</p>
 				</div>
 			</div>
 		} else {
@@ -186,7 +186,7 @@ templ AccountRequestPage(access *jwtadapter.AccessClaims, r *customrequest.Custo
 	@accountLayout(access, "Request "+r.RefView(), AccountRequestsTab) {
 		<div id="request" class="grid gap-6">
 			if justSent {
-				<div class="card stitch px-6 py-5 md:px-8" role="status">
+				<div class="card px-6 py-5 md:px-8" role="status">
 					<div class="relative z-10">
 						<p class="eyebrow">Thank you</p>
 						<p class="mt-1 font-display text-2xl">Your request is in.</p>
@@ -199,7 +199,7 @@ templ AccountRequestPage(access *jwtadapter.AccessClaims, r *customrequest.Custo
 				<span class="meta text-sm">Sent { r.CreatedAt.Format("2 Jan 2006") }</span>
 			</div>
 			if panels.Action != "" {
-				<p class="rounded-sm border border-oxblood/30 bg-oxblood/5 px-4 py-3 text-sm text-oxblood" role="alert">{ panels.Action }</p>
+				<p class="border border-oxblood/30 bg-oxblood/5 px-4 py-3 text-sm text-oxblood" role="alert">{ panels.Action }</p>
 			}
 			@customerQuotePanel(r, accept)
 			@requestSummary(r, AccountRequestPath(r.Ref, "images"))
@@ -246,7 +246,7 @@ templ customerQuotePanel(r *customrequest.CustomRequest, accept *AcceptForm) {
 				<p class="meta mt-2">We're looking at your request. You'll hear from us here and by email.</p>
 			</section>
 		case customrequest.StatusAccepted:
-			<section class="card stitch px-6 py-5 md:px-8">
+			<section class="card px-6 py-5 md:px-8">
 				<div class="relative z-10">
 					<h2 class="text-2xl">Quote accepted</h2>
 					<p class="meta mt-2">Your piece is ordered. Follow it, and pay the deposit, on its order page.</p>
@@ -269,7 +269,7 @@ templ customerQuotePanel(r *customrequest.CustomRequest, accept *AcceptForm) {
 			</section>
 	}
 	if r.Quote != nil && (r.Status == customrequest.StatusQuoted || r.Status == customrequest.StatusExpired) {
-		<section class="card stitch px-6 py-6 md:px-8">
+		<section class="card px-6 py-6 md:px-8">
 			<div class="relative z-10 grid gap-4">
 				<div class="flex flex-wrap items-baseline justify-between gap-3">
 					<h2 class="text-2xl">Your quote</h2>
@@ -296,7 +296,7 @@ templ customerQuotePanel(r *customrequest.CustomRequest, accept *AcceptForm) {
 templ quoteFigures(q *customrequest.Quote) {
 	<dl class="grid grid-cols-2 gap-4 sm:grid-cols-3">
 		@metaItem("Price") {
-			<span class="font-display text-2xl font-semibold tabular-nums">{ formatEGP(q.Price) }</span>
+			<span class="figure">{ formatEGP(q.Price) }</span>
 		}
 		@metaItem("Deposit") {
 			<span class="tabular-nums">{ formatEGP(q.DepositAmount()) } ({ formatPercent(q.DepositPercent) })</span>
@@ -401,7 +401,7 @@ templ RequestThread(r *customrequest.CustomRequest, postPath string, staffView b
 		} else {
 			<ol class="mt-4 grid gap-3">
 				for _, m := range r.Messages {
-					<li class={ "max-w-[85%] rounded-sm border px-4 py-3 text-sm", templ.KV("justify-self-end border-cognac/30 bg-cognac/5", m.FromStaff == staffView), templ.KV("justify-self-start border-vellum bg-linen", m.FromStaff != staffView) }>
+					<li class={ "max-w-[85%] border px-4 py-3 text-sm", templ.KV("justify-self-end border-cognac/30 bg-cognac/5", m.FromStaff == staffView), templ.KV("justify-self-start border-vellum bg-linen", m.FromStaff != staffView) }>
 						<p class="meta text-xs">
 							if m.FromStaff && !staffView {
 								The atelier
@@ -446,7 +446,7 @@ templ DashRequestsPage(access *jwtadapter.AccessClaims, reqs []customrequest.Cus
 				}
 			</nav>
 			if len(reqs) == 0 {
-				<p class="font-display text-lg italic text-walnut/70">No requests here.</p>
+				<p class="font-display text-lg text-ink/75">No requests here.</p>
 			} else {
 				<ul class="grid gap-3" hx-boost="true">
 					for _, r := range reqs {
@@ -499,10 +499,10 @@ templ DashRequestDetail(access *jwtadapter.AccessClaims, r *customrequest.Custom
 			<span class="meta">· Sent { r.CreatedAt.Format("2 Jan 2006, 15:04") }</span>
 		</div>
 		if panels.Action != "" {
-			<p class="rounded-sm border border-oxblood/30 bg-oxblood/5 px-4 py-3 text-sm text-oxblood" role="alert">{ panels.Action }</p>
+			<p class="border border-oxblood/30 bg-oxblood/5 px-4 py-3 text-sm text-oxblood" role="alert">{ panels.Action }</p>
 		}
 		if r.Status == customrequest.StatusAccepted && r.OrderID != "" {
-			<section class="card stitch px-6 py-5">
+			<section class="card px-6 py-5">
 				<div class="relative z-10 flex flex-wrap items-center justify-between gap-3">
 					<p>Accepted { r.AcceptedAt.Format("2 Jan 2006") }. The customer's order is waiting for its deposit.</p>
 					<a href={ DashURL("orders", r.OrderID) } class="btn btn-primary" hx-boost="true">Open order</a>
@@ -567,7 +567,7 @@ templ quoteForm(r *customrequest.CustomRequest, qf *QuoteFormData, minDeposit fl
 		hx-target="#request"
 		hx-swap="outerHTML"
 		hx-disabled-elt="find button[type=submit]"
-		class="card stitch px-6 py-6 md:px-8"
+		class="card px-6 py-6 md:px-8"
 	>
 		<div class="relative z-10 grid gap-4">
 			<h2 class="text-2xl">

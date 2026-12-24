@@ -44,7 +44,7 @@ templ AddToCartStatus(ok bool, msg string) {
 	if ok {
 		<p class="text-center text-sm font-medium text-olive" role="status">
 			{ msg }
-			<a href="/cart" class="link ml-1" hx-boost="true">View cart →</a>
+			<a href="/cart" class="link ml-1" hx-boost="true">View bag</a>
 		</p>
 	} else {
 		<p class="text-center text-sm font-medium text-oxblood" role="alert">{ msg }</p>
@@ -66,7 +66,7 @@ templ addToCartForm(p *product.PublicProduct, v *product.PublicVariant) {
 				max={ strconv.Itoa(maxOrderQty(v)) }
 				class="input-field w-20 text-center tabular-nums"
 			/>
-			<button type="submit" class="btn btn-primary grow">Add to cart</button>
+			<button type="submit" class="btn btn-primary grow">Add to bag</button>
 		</div>
 	</form>
 	<div class="add-to-cart-status" aria-live="polite"></div>
@@ -74,11 +74,11 @@ templ addToCartForm(p *product.PublicProduct, v *product.PublicVariant) {
 
 // CartPage is the signed-in customer's cart.
 templ CartPage(access *jwtadapter.AccessClaims, v *cart.View, notice string) {
-	@publicLayout(access, pageTitle("Cart")) {
+	@publicLayout(access, pageTitle("Bag")) {
 		<div class="mx-auto w-full max-w-4xl px-4 pt-10 md:px-6 md:pt-14">
 			<header class="mb-8">
 				<p class="eyebrow">Your selection</p>
-				<h1 class="page-title mt-1">Cart</h1>
+				<h1 class="page-title mt-1">Bag</h1>
 			</header>
 			@CartBody(v, notice)
 		</div>
@@ -89,14 +89,14 @@ templ CartPage(access *jwtadapter.AccessClaims, v *cart.View, notice string) {
 templ CartBody(v *cart.View, msg string) {
 	<div id="cart">
 		if msg != "" {
-			<p class="mb-6 rounded-sm border border-oxblood/30 bg-oxblood/5 px-4 py-3 text-sm text-oxblood" role="alert">{ msg }</p>
+			<p class="mb-6 border border-oxblood/30 bg-oxblood/5 px-4 py-3 text-sm text-oxblood" role="alert">{ msg }</p>
 		}
 		if v.IsEmpty() {
-			<div class="card stitch px-6 py-12 text-center">
+			<div class="card px-6 py-12 text-center">
 				<div class="relative z-10">
-					<p class="font-display text-2xl italic text-walnut">Your cart is empty.</p>
+					<p class="empty-title">Your bag is empty.</p>
 					<div class="mt-6" hx-boost="true">
-						<a href="/products" class="btn btn-primary px-8">Browse the shop</a>
+						<a href="/products" class="btn btn-primary px-8">See the pieces</a>
 					</div>
 				</div>
 			</div>
@@ -113,11 +113,11 @@ templ CartBody(v *cart.View, msg string) {
 					}
 					Shipping and any deposit are worked out at checkout.
 				</p>
-				<div class="card stitch px-6 py-5">
+				<div class="card px-6 py-5">
 					<div class="relative z-10 grid gap-4">
 						<div class="flex items-baseline justify-between">
 							<span class="eyebrow">Subtotal</span>
-							<span class="font-display text-2xl font-semibold tabular-nums">{ formatEGP(v.Subtotal) }</span>
+							<span class="figure">{ formatEGP(v.Subtotal) }</span>
 						</div>
 						if v.HasIssues() {
 							<p class="text-sm text-oxblood">Remove or adjust the flagged pieces to check out.</p>
@@ -150,7 +150,7 @@ templ cartLine(l product.CheckoutLine) {
 				} else if l.ProductName != "" {
 					<p class="text-lg leading-snug">{ l.ProductName }</p>
 				} else {
-					<p class="text-lg leading-snug italic text-walnut">Unavailable piece</p>
+					<p class="text-lg leading-snug text-ink/60">Unavailable piece</p>
 				}
 				if l.VariantName != "" {
 					<p class="meta text-sm">{ l.VariantName }</p>
@@ -190,7 +190,7 @@ templ cartLine(l product.CheckoutLine) {
 						/>
 					</form>
 				}
-				<p class="w-28 text-right font-medium tabular-nums">
+				<p class="w-28 text-right tabular-nums">
 					if l.OK() {
 						{ formatEGP(l.Total()) }
 					} else {
@@ -265,7 +265,7 @@ templ CheckoutPage(access *jwtadapter.AccessClaims, d *CheckoutData) {
 	@publicLayout(access, pageTitle("Checkout")) {
 		<div class="mx-auto w-full max-w-5xl px-4 pt-10 md:px-6 md:pt-14">
 			<header class="mb-8">
-				<p class="eyebrow">Almost yours</p>
+				<p class="eyebrow">Your order</p>
 				<h1 class="page-title mt-1">Checkout</h1>
 			</header>
 			@checkoutForm(d)
@@ -289,9 +289,9 @@ templ checkoutForm(d *CheckoutData) {
 		<input type="hidden" name="token" value={ d.Form.Token.Value }/>
 		<div class="grid gap-6">
 			if d.Error != "" {
-				<p class="rounded-sm border border-oxblood/30 bg-oxblood/5 px-4 py-3 text-sm text-oxblood" role="alert">{ d.Error }</p>
+				<p class="border border-oxblood/30 bg-oxblood/5 px-4 py-3 text-sm text-oxblood" role="alert">{ d.Error }</p>
 			}
-			<section class="card stitch px-6 py-6 md:px-8">
+			<section class="card px-6 py-6 md:px-8">
 				<div class="relative z-10 grid gap-4">
 					<h2 class="text-2xl">1. Delivery</h2>
 					<fieldset class="grid gap-3" { summaryRefresh()... }>
@@ -341,7 +341,7 @@ templ checkoutForm(d *CheckoutData) {
 					</div>
 				</div>
 			</section>
-			<section class="card stitch px-6 py-6 md:px-8">
+			<section class="card px-6 py-6 md:px-8">
 				<div class="relative z-10 grid gap-4">
 					<h2 class="text-2xl">2. Review</h2>
 					<ul class="divide-y divide-vellum border-y border-vellum">
@@ -406,7 +406,7 @@ func summaryRefresh() templ.Attributes {
 templ checkoutSummary(d *CheckoutData) {
 	{{ store := settings.FromContext(ctx) }}
 	{{ s := d.Summary }}
-	<div id="checkout-summary" class="card stitch px-6 py-6">
+	<div id="checkout-summary" class="card px-6 py-6">
 		<div class="relative z-10 grid gap-3 text-sm">
 			<h2 class="text-2xl">3. Payment</h2>
 			<dl class="grid gap-2">
@@ -428,7 +428,7 @@ templ checkoutSummary(d *CheckoutData) {
 				</div>
 				<div class="flex items-baseline justify-between gap-4 border-t border-vellum pt-3">
 					<dt class="eyebrow">Total</dt>
-					<dd class="font-display text-2xl font-semibold tabular-nums">{ formatEGP(s.Total()) }</dd>
+					<dd class="figure">{ formatEGP(s.Total()) }</dd>
 				</div>
 			</dl>
 			if s.ShippingNote != "" {

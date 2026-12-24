@@ -75,12 +75,12 @@ templ accountLayout(access *jwtadapter.AccessClaims, title string, active Accoun
 				<h1 class="page-title mt-1">{ title }</h1>
 			</header>
 			<div class="grid gap-8 md:grid-cols-[12rem_1fr]">
-				<nav hx-boost="true" class="flex gap-1 overflow-x-auto border-b border-vellum pb-2 md:flex-col md:border-b-0 md:pb-0" aria-label="Account">
+				<nav hx-boost="true" class="-mx-4 flex gap-5 overflow-x-auto border-b border-ink/10 px-4 md:mx-0 md:flex-col md:gap-1 md:border-b-0 md:px-0" aria-label="Account">
 					for _, e := range accountNav {
 						if e.Tab == active {
-							<a href={ e.Href } class="btn btn-secondary justify-start whitespace-nowrap" aria-current="page">{ e.Label }</a>
+							<a href={ e.Href } class="account-tab border-cobalt text-cobalt" aria-current="page">{ e.Label }</a>
 						} else {
-							<a href={ e.Href } class="btn btn-ghost justify-start whitespace-nowrap">{ e.Label }</a>
+							<a href={ e.Href } class="account-tab border-transparent text-ink/65 hover:text-ink">{ e.Label }</a>
 						}
 					}
 				</nav>
@@ -100,7 +100,7 @@ templ AccountProfilePage(access *jwtadapter.AccessClaims, email string, emailVer
 }
 
 templ ProfileForm(fd *ProfileFormData, saved bool) {
-	@form("put", AccountRoot, templ.Attributes{"hx-target": "this", "class": "card stitch px-6 py-6 md:px-8"}) {
+	@form("put", AccountRoot, templ.Attributes{"hx-target": "this", "class": "card px-6 py-6 md:px-8"}) {
 		<div class="relative z-10 grid gap-4">
 			<div class="grid gap-4 sm:grid-cols-2">
 				@input("First name", "text", "first_name", "e.g. Omar", "", fd.Name.First)
@@ -124,7 +124,7 @@ templ AccountPasswordPage(access *jwtadapter.AccessClaims, hasPassword bool, fd 
 }
 
 templ PasswordForm(hasPassword bool, fd *PasswordFormData, saved bool) {
-	@form("put", AccountRoot+"/password", templ.Attributes{"hx-target": "this", "class": "card stitch px-6 py-6 md:px-8"}) {
+	@form("put", AccountRoot+"/password", templ.Attributes{"hx-target": "this", "class": "card px-6 py-6 md:px-8"}) {
 		<div class="relative z-10 grid gap-4">
 			if hasPassword {
 				@input("Current password", "password", "current_password", "********", "", fd.CurrentPassword)
@@ -175,7 +175,7 @@ templ AddressBook(cli *client.Client, newForm AddressForm) {
 }
 
 templ AddressCard(a client.Address) {
-	<article class="card stitch px-5 py-5">
+	<article class="card px-5 py-5">
 		<div class="relative z-10 grid gap-3">
 			<div class="flex items-start justify-between gap-3">
 				<p class="font-display text-xl text-espresso">
@@ -186,7 +186,7 @@ templ AddressCard(a client.Address) {
 					}
 				</p>
 				if a.IsDefault {
-					<span class="rounded-sm border border-olive/40 px-2 py-0.5 text-xs font-medium text-olive">Default</span>
+					<span class="border border-olive/40 px-2 py-0.5 text-xs font-medium text-olive">Default</span>
 				}
 			</div>
 			<address class="text-sm not-italic leading-relaxed text-walnut">
@@ -201,7 +201,7 @@ templ AddressCard(a client.Address) {
 				<span class="tabular-nums">{ a.Phone }</span>
 				if a.Notes != "" {
 					<br/>
-					<span class="italic">{ a.Notes }</span>
+					<span>{ a.Notes }</span>
 				}
 			</address>
 			<div class="flex flex-wrap gap-2 border-t border-vellum pt-3">
@@ -235,7 +235,7 @@ templ AddressCard(a client.Address) {
 }
 
 templ NewAddressForm(f AddressForm) {
-	<div class="card stitch px-6 py-5 md:px-8" x-data={ templ.JSONString(map[string]bool{"open": f.Open}) } hx-target="this" hx-swap="outerHTML">
+	<div class="card px-6 py-5 md:px-8" x-data={ templ.JSONString(map[string]bool{"open": f.Open}) } hx-target="this" hx-swap="outerHTML">
 		<div class="relative z-10">
 			<button type="button" class="flex w-full items-center justify-between gap-4 text-left" @click="open = !open" :aria-expanded="open">
 				<span>
@@ -258,7 +258,7 @@ templ NewAddressForm(f AddressForm) {
 }
 
 templ EditAddressForm(id string, fd *AddressFormData) {
-	<article class="card stitch px-5 py-5 sm:col-span-2">
+	<article class="card px-5 py-5 sm:col-span-2">
 		@form("put", addressPath(id), templ.Attributes{"hx-target": "closest article", "class": "relative z-10 grid gap-4"}) {
 			@addressFields(fd, id)
 			<div class="flex gap-3 border-t border-vellum pt-4">

@@ -90,32 +90,34 @@
   }
 
   .meta {
-    @apply text-sm text-walnut;
+    @apply text-sm text-ink/70;
   }
 
   .meta-label {
-    @apply text-label uppercase tracking-[0.3em] text-walnut;
+    @apply text-label uppercase tracking-[0.3em] text-ink/65;
   }
 
   .mono-id {
-    @apply font-mono text-[0.7rem] text-walnut/60;
+    @apply font-mono text-[0.7rem] text-ink/50;
   }
 
   .figure {
     @apply font-sans text-2xl font-light tabular-nums text-ink;
   }
 
-  /* ---------- surfaces ---------- */
-  .card,
-  .entry-container {
-    @apply relative bg-linen border border-vellum rounded-sm shadow-[0_1px_2px_rgba(17,17,20,0.04),0_8px_24px_-12px_rgba(17,17,20,0.14)];
+  /* quiet statement for empty lists and done states (Italiana) */
+  .empty-title {
+    @apply font-display text-2xl text-ink/75;
   }
 
-  /* dashed "stitch" line inset inside a card, like hand-stitched leather */
-  .stitch::after {
-    content: "";
-    @apply pointer-events-none absolute inset-1.5 rounded-[1px] border border-dashed border-brass/40;
+  /* ---------- surfaces ---------- */
+  /* paper on chalk: chalk-light, ink hairline, no shadow */
+  .card,
+  .entry-container {
+    @apply relative bg-chalk-light border border-ink/10;
   }
+
+  /* .stitch is a no-op left on dashboard cards until phase 06 */
 
   .entry-container {
     @apply py-5 px-6 md:px-8;
@@ -123,45 +125,46 @@
 
   .no-entries:empty:before {
     content: "Nothing here yet.";
-    @apply font-display text-xl text-walnut/70;
+    @apply font-display text-xl text-ink/60;
   }
 
   /* ---------- buttons ---------- */
+  /* Jost caps labels; square corners, hairlines, no shadows */
   .btn {
-    @apply inline-flex items-center justify-center gap-2 rounded-sm px-5 py-2.5 text-sm font-normal uppercase tracking-[0.2em] transition-colors duration-200 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed;
+    @apply inline-flex items-center justify-center gap-2 border border-transparent px-6 py-3 text-label font-normal uppercase tracking-[0.25em] transition-colors duration-200 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed;
   }
 
   .btn-primary {
-    @apply bg-cognac text-linen shadow-sm hover:bg-cognac-dark;
+    @apply bg-cobalt text-chalk hover:bg-cognac-dark;
   }
 
   .btn-secondary {
-    @apply border border-brass/60 bg-transparent text-cognac hover:bg-vellum/60 hover:border-brass;
+    @apply border-ink bg-transparent text-ink hover:border-cobalt hover:text-cobalt;
   }
 
   .btn-ghost {
-    @apply bg-transparent text-walnut hover:bg-vellum/70 hover:text-espresso;
+    @apply bg-transparent text-ink/70 hover:bg-ink/5 hover:text-ink;
   }
 
   .btn-danger {
-    @apply border border-oxblood/40 bg-transparent text-oxblood hover:bg-oxblood hover:text-linen;
+    @apply border-oxblood/50 bg-transparent text-oxblood hover:bg-oxblood hover:text-chalk;
   }
 
   .link {
-    @apply font-medium text-cognac underline decoration-brass/40 underline-offset-4 hover:decoration-brass transition-colors;
+    @apply font-normal text-cobalt underline decoration-cobalt/30 underline-offset-4 hover:decoration-cobalt transition-colors;
   }
 
   /* ---------- badges ---------- */
   .badge {
-    @apply inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[0.7rem] font-medium uppercase tracking-[0.12em];
+    @apply inline-flex items-center gap-1.5 border px-2.5 py-0.5 text-[0.7rem] font-normal uppercase tracking-[0.2em];
   }
 
   .badge-neutral {
-    @apply border-brass/50 bg-vellum/50 text-walnut;
+    @apply border-ink/20 bg-chalk text-ink/70;
   }
 
   .badge-progress {
-    @apply border-cognac/40 bg-cognac/10 text-cognac;
+    @apply border-cobalt/40 bg-cobalt/5 text-cobalt;
   }
 
   .badge-success {
@@ -174,11 +177,11 @@
 
   /* ---------- forms ---------- */
   .input-label {
-    @apply mb-1.5 block text-[0.7rem] font-medium uppercase tracking-[0.18em] text-walnut;
+    @apply mb-1.5 block text-[0.7rem] font-normal uppercase tracking-[0.25em] text-ink/70;
   }
 
   .input-field {
-    @apply block w-full h-11 rounded-sm border border-vellum bg-parchment/60 px-3 text-sm text-espresso placeholder:text-walnut/40 transition-colors focus:border-brass focus:bg-linen focus:outline-none focus:ring-2 focus:ring-brass/20;
+    @apply block w-full h-11 border border-ink/25 bg-chalk-light px-3 text-base font-light text-ink placeholder:text-ink/35 transition-colors focus:border-cobalt focus:outline-none focus:ring-1 focus:ring-cobalt;
   }
 
   textarea.input-field {
@@ -190,7 +193,7 @@
   }
 
   input[type="checkbox"] {
-    @apply size-4 accent-cognac align-middle mr-1.5;
+    @apply size-4 accent-cobalt align-middle mr-1.5;
   }
 
   .form-visibility-button {
@@ -206,7 +209,7 @@
   }
 
   .subsection {
-    @apply relative rounded-sm border border-vellum bg-parchment/50 p-4 md:p-5;
+    @apply relative border border-ink/10 bg-chalk p-4 md:p-5;
   }
 
   /* ---------- navigation ---------- */
@@ -234,23 +237,29 @@
     @apply block w-full px-5 py-2.5 text-left text-label font-normal uppercase tracking-[0.25em] text-ink transition-colors hover:bg-chalk hover:text-cobalt cursor-pointer;
   }
 
+  /* account section tabs: bottom rule on phones, left rule from md */
+  .account-tab {
+    @apply whitespace-nowrap border-b-2 py-3 text-label font-normal uppercase tracking-[0.25em] transition-colors md:border-b-0 md:border-l-2 md:py-2 md:pl-4;
+  }
+
   .footer-link {
     @apply text-ink/75 underline decoration-transparent underline-offset-4 transition-colors hover:text-cobalt hover:decoration-cobalt/40;
   }
 
+  /* filters and variant options: Jost caps, ink hairline; cobalt when picked */
   .pill {
-    @apply inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-brass/40 px-3.5 py-1.5 text-xs font-medium tracking-wide text-walnut transition-colors hover:border-brass hover:bg-vellum/60 hover:text-espresso;
+    @apply inline-flex items-center gap-1.5 whitespace-nowrap border border-ink/20 px-4 py-2 text-[0.7rem] font-normal uppercase tracking-[0.2em] text-ink/75 transition-colors hover:border-ink hover:text-ink;
   }
 
   .pill.active {
-    @apply border-cognac bg-cognac text-linen hover:bg-cognac-dark hover:text-linen;
+    @apply border-cobalt bg-cobalt text-chalk hover:border-cobalt hover:text-chalk;
   }
 
   .photo-frame {
-    @apply relative overflow-hidden rounded-sm border border-vellum bg-vellum/60;
+    @apply relative overflow-hidden bg-chalk-light;
   }
 
   .photo-placeholder {
-    @apply grid size-full place-items-center bg-vellum/70;
+    @apply grid size-full place-items-center bg-chalk-light;
   }
 }

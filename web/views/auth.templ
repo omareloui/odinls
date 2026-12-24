@@ -47,7 +47,7 @@ templ LoginForm(formdata *LoginFormData, next string) {
 		@input("Username or Email", "text", "email_or_username", "e.g. omareloui", "", formdata.Email)
 		@input("Password", "password", "password", "********", "", formdata.Password)
 		<p class="-mt-2 text-right text-sm" hx-boost="true">
-			<a href={ templ.SafeURL(ForgotPasswordPath) } class="text-cognac underline-offset-4 hover:underline">Forgot your password?</a>
+			<a href={ templ.SafeURL(ForgotPasswordPath) } class="link">Forgot your password?</a>
 		</p>
 	}
 }
@@ -80,7 +80,7 @@ templ RegisterForm(formdata *RegisterFormData, next string) {
 
 templ authNotice(msg string) {
 	if msg != "" {
-		<div class="mb-5 rounded-sm border border-oxblood/40 bg-oxblood/5 px-4 py-3 text-sm text-oxblood" role="alert">
+		<div class="mb-5 border border-oxblood/40 bg-oxblood/5 px-4 py-3 text-sm text-oxblood" role="alert">
 			{ msg }
 		</div>
 	}
@@ -102,10 +102,10 @@ templ authAlternatives(opts AuthOpts, onRegister bool) {
 	<p class="mt-6 text-center text-sm text-walnut" hx-boost="true">
 		if onRegister {
 			Already have an account?
-			<a href={ authURL("/login", opts.Next) } class="font-medium text-cognac underline-offset-4 hover:underline">Sign in</a>
+			<a href={ authURL("/login", opts.Next) } class="link">Sign in</a>
 		} else {
 			New here?
-			<a href={ authURL("/register", opts.Next) } class="font-medium text-cognac underline-offset-4 hover:underline">Create an account</a>
+			<a href={ authURL("/register", opts.Next) } class="link">Create an account</a>
 		}
 	</p>
 }
@@ -126,14 +126,14 @@ templ authShell(eyebrow, title string) {
 			</div>
 			<p class="eyebrow">{ eyebrow }</p>
 			<h1 class="page-title mt-2">{ title }</h1>
-			<div class="mx-auto mt-4 h-px w-24 bg-brass/60"></div>
+			<div class="mx-auto mt-4 h-px w-24 bg-mist"></div>
 		</div>
 		{ children... }
 	</div>
 }
 
 templ authCard(postTo, submitStr string) {
-	<div class="card stitch px-6 py-8 md:px-10" hx-target="this">
+	<div class="card px-6 py-8 md:px-10" hx-target="this">
 		@form("post", postTo, templ.Attributes{"class": "relative z-10 grid gap-4"}) {
 			{ children... }
 			<button type="submit" class="btn btn-primary mt-2 w-full py-3">{ submitStr }</button>

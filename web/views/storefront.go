@@ -94,6 +94,12 @@ func priceLabel(p *product.PublicProduct) string {
 	return formatEGP(lo)
 }
 
+// categoryDescription is a category's meta description, e.g. "Leather
+// wallets saddle stitched by hand at the Phryx atelier."
+func categoryDescription(c product.CategoryEnum) string {
+	return "Leather " + strings.ToLower(c.View()) + " saddle stitched by hand at the " + BrandName + " atelier."
+}
+
 // heroPiece is the landing hero's piece: the first featured product with a
 // photo.
 func heroPiece(featured []product.PublicProduct) (*product.PublicProduct, product.Image, bool) {
@@ -204,7 +210,7 @@ func variantURL(slug, variantID string) string {
 
 // whatsAppOrderURL is a wa.me link with a message about the variant.
 func whatsAppOrderURL(base, productName, variantName, pageURL string) templ.SafeURL {
-	msg := fmt.Sprintf("Hello! I'd like to order the %s (%s): %s", productName, variantName, pageURL)
+	msg := fmt.Sprintf("Hello, I'd like to order the %s (%s): %s", productName, variantName, pageURL)
 	return templ.SafeURL(base + "?text=" + url.QueryEscape(msg))
 }
 

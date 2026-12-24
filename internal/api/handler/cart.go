@@ -65,7 +65,7 @@ func (h *handler) AddCartItem(w http.ResponseWriter, r *http.Request) (templ.Com
 
 	return responder.OK(
 		responder.WithOOBComponent(w, ctx, views.CartLink(c.Count(), true)),
-		responder.WithComponent(views.AddToCartStatus(true, "Added to your cart.")))
+		responder.WithComponent(views.AddToCartStatus(true, "Added to your bag.")))
 }
 
 func (h *handler) UpdateCartItem(w http.ResponseWriter, r *http.Request) (templ.Component, error) {
@@ -153,7 +153,7 @@ func cartErrMessage(err error) string {
 	case errors.Is(err, cart.ErrInvalidQty):
 		return "Pick a quantity between 1 and " + strconv.Itoa(cart.MaxQty) + "."
 	case errors.Is(err, cart.ErrCartFull):
-		return "Your cart is full. Check out or remove something first."
+		return "Your bag is full. Check out or remove something first."
 	case errors.Is(err, cart.ErrSoldOut):
 		return "Sorry, this piece just sold out."
 	case errors.Is(err, cart.ErrNotEnoughQty):
@@ -161,7 +161,7 @@ func cartErrMessage(err error) string {
 	case errors.Is(err, cart.ErrUnavailable), errors.Is(err, errs.ErrInvalidID):
 		return "This piece can't be ordered right now."
 	case errors.Is(err, errs.ErrDocumentNotFound):
-		return "That item isn't in your cart anymore."
+		return "That piece isn't in your bag anymore."
 	}
 	return ""
 }
@@ -170,7 +170,7 @@ func cartErrMessage(err error) string {
 // checkout found the cart changed).
 func cartNotice(r *http.Request) string {
 	if r.URL.Query().Get("changed") != "" {
-		return "Some pieces in your cart changed since you added them. Please review your cart."
+		return "Some pieces in your bag changed since you added them. Check them below."
 	}
 	return ""
 }

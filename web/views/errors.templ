@@ -28,7 +28,7 @@ templ ForbiddenPage(accessClaims *jwtadapter.AccessClaims) {
 
 templ NotFoundPage(accessClaims *jwtadapter.AccessClaims) {
 	@errorLayout(accessClaims, "Not found", "Lost the thread", 404, "We couldn't find that page. It may have moved, or never existed.") {
-		<a href="/products" class="btn btn-primary">Browse the shop</a>
+		<a href="/products" class="btn btn-primary">See the pieces</a>
 		<a href="/" class="btn btn-secondary">Return home</a>
 	}
 }
@@ -37,9 +37,9 @@ templ errorLayout(accessClaims *jwtadapter.AccessClaims, title, eyebrow string, 
 	@publicLayout(accessClaims, pageTitle(title)) {
 		<section class="mx-auto max-w-xl px-5 pt-20 pb-12 text-center md:pt-28">
 			<p class="eyebrow">{ eyebrow }</p>
-			<p class="mt-4 font-display text-8xl font-semibold text-cognac md:text-9xl tabular-nums">{ strconv.Itoa(status) }</p>
-			<div class="mx-auto my-6 h-px w-24 bg-brass/60"></div>
-			<p class="font-display text-2xl italic text-walnut">{ message }</p>
+			<p class="mt-4 font-display text-8xl text-cobalt md:text-9xl">{ strconv.Itoa(status) }</p>
+			<div class="mx-auto my-6 h-px w-24 bg-mist"></div>
+			<p class="empty-title">{ message }</p>
 			<div class="mt-10 flex flex-wrap items-center justify-center gap-3" hx-boost="true">
 				{ children... }
 			</div>

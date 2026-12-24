@@ -13,7 +13,7 @@ const PersonalizationInputPrefix = "p_"
 // add-to-cart form.
 templ personalizationInputs(p *product.PublicProduct) {
 	if len(p.Personalization) > 0 {
-		<fieldset class="grid gap-4 rounded-sm border border-dashed border-brass/50 p-4">
+		<fieldset class="grid gap-4 border border-ink/15 bg-chalk-light p-4">
 			<legend class="eyebrow px-1">Personalize it</legend>
 			for _, f := range p.Personalization {
 				{{ id := "pz-" + p.ID + "-" + f.Key }}
@@ -55,7 +55,7 @@ templ personalizationInputs(p *product.PublicProduct) {
 				</div>
 			}
 			<p class="text-xs text-walnut">
-				Personalized pieces are made just for you: they ask for a { formatPercent(p.PersonalizedDepositPercent) } deposit and can't be returned.
+				Personalized pieces are made for you alone. They take a { formatPercent(p.PersonalizedDepositPercent) } deposit and can't be returned.
 			</p>
 		</fieldset>
 	}

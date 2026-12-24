@@ -101,7 +101,7 @@ templ PaymentReturnPage(access *jwtadapter.AccessClaims, o *order.Order, p *paym
 templ paymentStatus(o *order.Order, p *payment.Payment, poll, maxPolls int) {
 	<section
 		id="payment-status"
-		class="card stitch px-6 py-6 md:px-8"
+		class="card px-6 py-6 md:px-8"
 		role="status"
 		aria-live="polite"
 		if p.Status == payment.StatusPending && poll < maxPolls {
@@ -115,7 +115,7 @@ templ paymentStatus(o *order.Order, p *payment.Payment, poll, maxPolls int) {
 			<p class="eyebrow">{ p.Purpose.View() } · { formatEGP(p.Amount) } · { p.Provider.View() }</p>
 			switch p.Status {
 				case payment.StatusSucceeded, payment.StatusRefunded:
-					<p class="font-display text-2xl">Payment received. Thank you!</p>
+					<p class="font-display text-2xl">Payment received. Thank you.</p>
 					<p class="meta">We've emailed you a receipt. Your order is on its way to the bench.</p>
 				case payment.StatusFailed:
 					<p class="font-display text-2xl">The payment didn't go through.</p>
@@ -126,7 +126,7 @@ templ paymentStatus(o *order.Order, p *payment.Payment, poll, maxPolls int) {
 				default:
 					if poll < maxPolls {
 						<p class="font-display text-2xl">Confirming your payment…</p>
-						<p class="meta">This takes a few seconds. Please keep this page open.</p>
+						<p class="meta">This takes a few seconds. Keep this page open.</p>
 					} else {
 						<p class="font-display text-2xl">Your payment is still processing.</p>
 						<p class="meta">We'll email you as soon as the provider confirms it. If you paid at a Fawry outlet, that happens once you pay.</p>
@@ -141,11 +141,11 @@ templ paymentStatus(o *order.Order, p *payment.Payment, poll, maxPolls int) {
 templ orderPaymentNotice(notice string) {
 	switch notice {
 		case "canceled":
-			<p class="rounded-sm border border-oxblood/30 bg-oxblood/5 px-4 py-3 text-sm text-oxblood" role="alert">
+			<p class="border border-oxblood/30 bg-oxblood/5 px-4 py-3 text-sm text-oxblood" role="alert">
 				The payment wasn't completed. You can try again below.
 			</p>
 		case "failed":
-			<p class="rounded-sm border border-oxblood/30 bg-oxblood/5 px-4 py-3 text-sm text-oxblood" role="alert">
+			<p class="border border-oxblood/30 bg-oxblood/5 px-4 py-3 text-sm text-oxblood" role="alert">
 				Your order is placed, but we couldn't start the online payment. You can try again below.
 			</p>
 	}
