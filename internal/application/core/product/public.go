@@ -42,6 +42,12 @@ type PublicProduct struct {
 	Variants       []PublicVariant
 	// Wholesale reports whether UnitPrice is the wholesale price.
 	Wholesale bool
+
+	// Personalization is what the customer can personalize.
+	Personalization []PersonalizationField
+	// PersonalizedDepositPercent is the deposit a personalized piece asks
+	// for (at least the store's minimum for custom work).
+	PersonalizedDepositPercent float64
 }
 
 // PublicVariant is a visible variant of a PublicProduct.
@@ -130,8 +136,11 @@ func (p *PublicProduct) Available() bool {
 }
 
 // toPublic maps a product to what the storefront may see.
-func toPublic(p *Product, wholesale bool) PublicProduct {
+func toPublic(p *Product, wholesale bool, customMinDeposit float64) PublicProduct {
 	out := PublicProduct{
+		Personalization:            p.Personalization,
+		PersonalizedDepositPercent: max(p.DepositPercent, customMinDeposit),
+
 		ID:             p.ID,
 		Slug:           p.Slug,
 		Name:           p.Name,
@@ -219,7 +228,7 @@ func (s *productService) GetPublishedProducts(claims *jwtadapter.AccessClaims, f
 	wholesale := s.isWholesale(claims)
 	out := make([]PublicProduct, 0, len(prods))
 	for i := range prods {
-		out = append(out, toPublic(&prods[i], wholesale))
+		out = append(out, toPublic(&prods[i], wholesale, s.customMinDeposit))
 	}
 	return out, total, nil
 }
@@ -241,7 +250,7 @@ func (s *productService) GetPublishedProductBySlug(claims *jwtadapter.AccessClai
 		return nil, "", err
 	}
 
-	out := toPublic(prod, s.isWholesale(claims))
+	out := toPublic(prod, s.isWholesale(claims), s.customMinDeposit)
 	if len(out.Variants) == 0 {
 		return nil, "", errs.ErrDocumentNotFound
 	}

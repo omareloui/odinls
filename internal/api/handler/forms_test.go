@@ -127,3 +127,40 @@ func TestPopulateProductForm(t *testing.T) {
 	err := populateProductForm(formRequest(http.MethodPost, url.Values{"variant_stock_qty-0": {"1.5"}}), new(product.Product))
 	assert.Error(t, err)
 }
+
+func TestPopulateProductFormPersonalization(t *testing.T) {
+	form := url.Values{
+		"name":              {"Wallet"},
+		"variant_name-0":    {"Black"},
+		"pz_label-1":        {"Thread"},
+		"pz_kind-1":         {"SELECT"},
+		"pz_options-1":      {"Red\r\nBlue\n"},
+		"pz_key-0":          {"initials"},
+		"pz_label-0":        {"Initials"},
+		"pz_kind-0":         {"TEXT"},
+		"pz_max_len-0":      {"3"},
+		"pz_required-0":     {"on"},
+		"pz_surcharge-0":    {"E£ 50"},
+		"unrelated_field-0": {"x"},
+	}
+	var prod product.Product
+	require.NoError(t, populateProductForm(formRequest(http.MethodPost, form), &prod))
+	require.Len(t, prod.Personalization, 2)
+	assert.Equal(t, product.PersonalizationField{
+		Key: "initials", Label: "Initials", Kind: product.PersonalizationText,
+		MaxLen: 3, Required: true, Surcharge: 50,
+	}, prod.Personalization[0])
+	assert.Equal(t, []string{"Red", "Blue"}, prod.Personalization[1].Options)
+	assert.False(t, prod.Personalization[1].Required)
+}
+
+func TestPersonalizationFromForm(t *testing.T) {
+	got := personalizationFromForm(url.Values{
+		"variant_id": {"v"},
+		"p_initials": {"OE"},
+		"p_":         {"ignored"},
+		"p_thread":   {""},
+	})
+	assert.Equal(t, map[string]string{"initials": "OE", "thread": ""}, got)
+	assert.Nil(t, personalizationFromForm(url.Values{"quantity": {"1"}}))
+}

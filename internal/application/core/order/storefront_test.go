@@ -491,3 +491,33 @@ func TestStaffEditKeepsCheckoutDetails(t *testing.T) {
 	assert.NotNil(t, got.ShippingAddress)
 	assert.Len(t, got.PaymentProofs, 1)
 }
+
+func TestPlaceStorefrontOrderKeepsPersonalization(t *testing.T) {
+	d := newDeps(t)
+	d.clients.EXPECT().GetClientByUserID(customerClaims, customerClaims.ID).Return(newClient(), nil)
+	d.repo.EXPECT().GetOrderByCheckoutToken(clientID, token).Return(nil, errs.ErrDocumentNotFound).Once()
+	d.carts.EXPECT().GetMyCart(customerClaims).Return(&cart.Cart{UserID: customerClaims.ID, Items: []cart.Item{
+		{VariantID: variantA, Quantity: 1, Personalization: map[string]string{"initials": "OE"}},
+	}}, nil)
+	vals := []product.PersonalizationValue{{Key: "initials", Label: "Initials", Value: "OE", Surcharge: 50}}
+	d.prods.EXPECT().ResolveLines(customerClaims, mock.Anything).Return([]product.CheckoutLine{{
+		VariantID: variantA, Quantity: 1, ProductID: prodID, ProductName: "Minimal Wallet",
+		Category: product.Bags, VariantName: "Black", SKU: "BAGS007-blk",
+		UnitPrice: 350, Surcharge: 50, Personalization: vals,
+		DepositPercent: 50, StockMode: product.MadeToOrder,
+	}}, nil)
+	d.shipping.EXPECT().Quote(shipping.Delivery, shipping.Cairo).Return(&shipping.Quote{Method: shipping.Delivery, Fee: 50}, nil)
+	d.prods.EXPECT().ReserveStock(mock.Anything).Return(nil)
+	d.counter.EXPECT().NextOrderNumber().Return(uint(9), nil)
+	d.repo.EXPECT().CreateOrder(mock.Anything).RunAndReturn(returnArg)
+	d.carts.EXPECT().Clear(customerClaims).Return(nil)
+
+	ord, err := d.svc.PlaceStorefrontOrder(customerClaims, deliveryInput())
+	require.NoError(t, err)
+	snap := ord.Items[0].Snapshot
+	assert.True(t, snap.Personalized())
+	assert.Equal(t, vals, snap.Personalization)
+	assert.Equal(t, 350.0, snap.Price)
+	assert.Equal(t, 50.0, snap.Surcharge)
+	assert.Equal(t, 175.0, ord.Deposit.Amount)
+}

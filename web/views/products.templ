@@ -9,6 +9,7 @@ import (
 	"github.com/omareloui/odinls/internal/application/core/material"
 	"github.com/omareloui/odinls/internal/application/core/product"
 	"math"
+	"strings"
 )
 
 type ProductFormData struct {
@@ -19,7 +20,21 @@ type ProductFormData struct {
 	Published      formmap.FormInputData
 	Featured       formmap.FormInputData
 	DepositPercent formmap.FormInputData
-	Variants       []ProductVariantFormData
+	// Personalization mirrors product.Product.Personalization.
+	Personalization []PersonalizationFormData
+	Variants        []ProductVariantFormData
+}
+
+// PersonalizationFormData mirrors product.PersonalizationField. Options are
+// one per line.
+type PersonalizationFormData struct {
+	Key       formmap.FormInputData
+	Label     formmap.FormInputData
+	Kind      formmap.FormInputData
+	Options   formmap.FormInputData
+	MaxLen    formmap.FormInputData
+	Required  formmap.FormInputData
+	Surcharge formmap.FormInputData
 }
 
 type ProductVariantFormData struct {
@@ -83,6 +98,7 @@ templ productFormBody(prod *product.Product, formdata *ProductFormData, material
 			@checkbox("Featured (shown on the landing page)", "featured", prod.ID, formdata.Featured)
 		</div>
 	</div>
+	@personalizationEditor(formdata)
 	<div
 		x-data={ fmt.Sprintf(`{
 				hourlyRate: %f,
@@ -158,6 +174,56 @@ templ productFormBody(prod *product.Product, formdata *ProductFormData, material
 			class="btn btn-secondary w-fit"
 			@click="addNew"
 		>+ Add variant</button>
+	</div>
+}
+
+// personalizationEditor edits the product's personalization fields.
+templ personalizationEditor(formdata *ProductFormData) {
+	<div
+		x-data={ fmt.Sprintf(`{
+				kinds: %s,
+				fields: %s.map((f) => { f.rand = randnum(1000000000, 9999999999); return f; }),
+				add() {
+					const f = %s;
+					f.rand = randnum(1000000000, 9999999999);
+					this.fields.push(f);
+				},
+				rm(idx) { this.fields.splice(idx, 1) },
+			}`,
+			toJSON(getPersonalizationKindOptions()),
+			toJSON(nonNilPersonalization(formdata.Personalization)),
+			toJSON(PersonalizationFormData{})) }
+		class="subsection grid gap-4"
+	>
+		<div class="flex items-center justify-between gap-4">
+			<div>
+				<p class="eyebrow">Personalization</p>
+				<p class="meta mt-1 text-xs">What customers can personalize, e.g. initials. Personalized orders always ask for a deposit.</p>
+			</div>
+			<button type="button" class="btn btn-secondary px-3 py-1 text-xs" @click="add">+ Add field</button>
+		</div>
+		<template x-for="(field, idx) in fields" :key="field.rand">
+			<div class="grid gap-3 rounded-sm border border-vellum bg-linen p-3">
+				<input type="hidden" :name="`pz_key-${idx}`" :value="field.key.value"/>
+				<div class="grid gap-3 sm:grid-cols-3">
+					@alpineInput("Label", "text", "`pz_label-${idx}`", "e.g. Initials", "field.rand", "field.label", "sm:col-span-2")
+					@alpineSelect("Kind", "`pz_kind-${idx}`", "Select a kind", "field.rand", "kinds", "field.kind")
+				</div>
+				<div x-show="field.kind.value === 'SELECT'">
+					@alpineTextarea("Options (one per line)", "`pz_options-${idx}`", "e.g. Red, then Blue on the next line", "field.rand", "field.options")
+				</div>
+				<div class="grid items-end gap-3 sm:grid-cols-3">
+					<div x-show="field.kind.value !== 'SELECT'">
+						@alpineInput("Max characters", "number", "`pz_max_len-${idx}`", "40", "field.rand", "field.max_len")
+					</div>
+					@alpineInput("Surcharge (EGP)", "number", "`pz_surcharge-${idx}`", "0", "field.rand", "field.surcharge")
+					<div class="flex items-center justify-between gap-3 pb-3">
+						@alpineCheckbox("Required", "`pz_required-${idx}`", "field.rand", "field.required")
+						<button type="button" class="btn btn-danger px-3 py-1 text-xs" @click="rm(idx)">Remove</button>
+					</div>
+				</div>
+			</div>
+		</template>
 	</div>
 }
 
@@ -314,6 +380,29 @@ templ Product(prod *product.Product, hourlyRate float64) {
 		if prod.Description != "" {
 			<p class="mt-3 max-w-2xl text-sm leading-relaxed text-walnut">{ prod.Description }</p>
 		}
+		if len(prod.Personalization) > 0 {
+			<div class="mt-4">
+				<p class="eyebrow mb-2">Personalization</p>
+				<ul class="flex flex-wrap gap-2 text-xs">
+					for _, f := range prod.Personalization {
+						<li class="badge badge-neutral">
+							{ f.Label } · { f.Kind.View() }
+							if f.Kind == product.PersonalizationSelect {
+								({ strings.Join(f.Options, ", ") })
+							} else {
+								(max { strconv.Itoa(f.Limit()) })
+							}
+							if f.Required {
+								· required
+							}
+							if f.Surcharge > 0 {
+								· +{ strconv.FormatFloat(f.Surcharge, 'f', -1, 64) } EGP
+							}
+						</li>
+					}
+				</ul>
+			</div>
+		}
 		@ProductImages(prod, false, "")
 		<p class="eyebrow mt-6 mb-3">{ strconv.Itoa(len(prod.Variants)) } variant(s)</p>
 		<div class="grid gap-4">
@@ -404,6 +493,22 @@ templ ProductOOB(prod *product.Product, hourlyRate float64) {
 	<div id="productsList" hx-swap-oob="beforeend">
 		@Product(prod, hourlyRate)
 	</div>
+}
+
+func getPersonalizationKindOptions() []SelectOptions {
+	kinds := product.PersonalizationKindsEnums()
+	out := make([]SelectOptions, len(kinds))
+	for i, k := range kinds {
+		out[i] = SelectOptions{Value: string(k), View: k.View()}
+	}
+	return out
+}
+
+func nonNilPersonalization(f []PersonalizationFormData) []PersonalizationFormData {
+	if f == nil {
+		return []PersonalizationFormData{}
+	}
+	return f
 }
 
 func getStockModeOptions() []SelectOptions {

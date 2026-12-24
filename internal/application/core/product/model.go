@@ -45,6 +45,10 @@ type Product struct {
 	// Images are managed through the image endpoints, never the product form.
 	Images []Image `json:"images" formfield:"-" bson:"images,omitempty"`
 
+	// Personalization lists what customers can personalize (initials, a
+	// thread color, ...). A personalized piece always asks for a deposit.
+	Personalization []PersonalizationField `json:"personalization" formfield:"-" bson:"personalization" validate:"dive"`
+
 	Variants []Variant `json:"variants" formfield:"variant" bson:"variants" validate:"required,min=1,dive"`
 
 	CreatedAt time.Time `json:"created_at" formfield:"-" bson:"created_at"`

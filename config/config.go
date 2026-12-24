@@ -53,6 +53,12 @@ func GetUploadMaxBytes() int64 {
 	return int64(getEnvironmentIntWithDefault("UPLOAD_MAX_MB", 10)) << 20
 }
 
+// GetCustomMinDepositPercent is the least deposit (percent of the price)
+// personalized pieces and custom requests ask for.
+func GetCustomMinDepositPercent() float64 {
+	return float64(min(max(getEnvironmentIntWithDefault("CUSTOM_MIN_DEPOSIT_PERCENT", 50), 1), 100))
+}
+
 // GoogleOAuth is the Google sign-in client. Sign-in with Google is off when
 // any of it is missing.
 type GoogleOAuth struct {

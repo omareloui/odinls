@@ -62,7 +62,7 @@ func TestAddItem(t *testing.T) {
 		prods.EXPECT().ResolveLines(customer, []product.LineRequest{{VariantID: variantA, Quantity: 2}}).RunAndReturn(resolveOK)
 		repo.EXPECT().SaveCart(mock.Anything).RunAndReturn(saved)
 
-		c, err := svc.AddItem(customer, variantA, 2)
+		c, err := svc.AddItem(customer, variantA, 2, nil)
 		require.NoError(t, err)
 		require.Len(t, c.Items, 1)
 		assert.Equal(t, 2, c.Count())
@@ -74,7 +74,7 @@ func TestAddItem(t *testing.T) {
 		prods.EXPECT().ResolveLines(customer, []product.LineRequest{{VariantID: variantA, Quantity: cart.MaxQty}}).RunAndReturn(resolveOK)
 		repo.EXPECT().SaveCart(mock.Anything).RunAndReturn(saved)
 
-		c, err := svc.AddItem(customer, variantA, 5)
+		c, err := svc.AddItem(customer, variantA, 5, nil)
 		require.NoError(t, err)
 		assert.Equal(t, cart.MaxQty, c.Items[0].Quantity)
 	})
@@ -82,7 +82,7 @@ func TestAddItem(t *testing.T) {
 	t.Run("invalid quantity", func(t *testing.T) {
 		_, _, svc := newService(t)
 		for _, q := range []int{0, -1, cart.MaxQty + 1} {
-			_, err := svc.AddItem(customer, variantA, q)
+			_, err := svc.AddItem(customer, variantA, q, nil)
 			assert.ErrorIs(t, err, cart.ErrInvalidQty)
 		}
 	})
@@ -92,7 +92,7 @@ func TestAddItem(t *testing.T) {
 		repo.EXPECT().GetCartByUserID("u1").Return(nil, errs.ErrDocumentNotFound)
 		prods.EXPECT().ResolveLines(customer, mock.Anything).Return([]product.CheckoutLine{{Issue: product.LineGone}}, nil)
 
-		_, err := svc.AddItem(customer, variantA, 1)
+		_, err := svc.AddItem(customer, variantA, 1, nil)
 		assert.ErrorIs(t, err, cart.ErrUnavailable)
 	})
 
@@ -101,7 +101,7 @@ func TestAddItem(t *testing.T) {
 		repo.EXPECT().GetCartByUserID("u1").Return(nil, errs.ErrDocumentNotFound)
 		prods.EXPECT().ResolveLines(customer, mock.Anything).Return([]product.CheckoutLine{{Issue: product.LineSoldOut}}, nil)
 
-		_, err := svc.AddItem(customer, variantA, 1)
+		_, err := svc.AddItem(customer, variantA, 1, nil)
 		assert.ErrorIs(t, err, cart.ErrSoldOut)
 	})
 
@@ -110,7 +110,7 @@ func TestAddItem(t *testing.T) {
 		repo.EXPECT().GetCartByUserID("u1").Return(nil, errs.ErrDocumentNotFound)
 		prods.EXPECT().ResolveLines(customer, mock.Anything).Return([]product.CheckoutLine{{Issue: product.LineLowStock, MaxQty: 1}}, nil)
 
-		_, err := svc.AddItem(customer, variantA, 2)
+		_, err := svc.AddItem(customer, variantA, 2, nil)
 		assert.ErrorIs(t, err, cart.ErrNotEnoughQty)
 	})
 }
@@ -157,4 +157,77 @@ func TestViewSkipsLinesWithIssuesInSubtotal(t *testing.T) {
 	assert.Equal(t, 200.0, v.Subtotal)
 	assert.Equal(t, 3, v.Count)
 	assert.True(t, v.HasIssues())
+}
+
+func TestPersonalizedLines(t *testing.T) {
+	t.Run("different personalizations make separate lines", func(t *testing.T) {
+		repo, prods, svc := newService(t)
+		existing := &cart.Cart{UserID: "u1", Items: []cart.Item{
+			{VariantID: variantA, Quantity: 1, Personalization: map[string]string{"initials": "OE"}},
+		}}
+		repo.EXPECT().GetCartByUserID("u1").Return(existing, nil)
+		prods.EXPECT().ResolveLines(customer, []product.LineRequest{{
+			VariantID: variantA, Quantity: 1, Personalization: map[string]string{"initials": "AB"},
+		}}).RunAndReturn(resolveOK)
+		repo.EXPECT().SaveCart(mock.Anything).RunAndReturn(saved)
+
+		c, err := svc.AddItem(customer, variantA, 1, map[string]string{"initials": " AB ", "empty": " "})
+		require.NoError(t, err)
+		require.Len(t, c.Items, 2)
+		assert.NotEqual(t, c.Items[0].Key(), c.Items[1].Key())
+		assert.Equal(t, map[string]string{"initials": "AB"}, c.Items[1].Personalization)
+	})
+
+	t.Run("same personalization adds to the line", func(t *testing.T) {
+		repo, prods, svc := newService(t)
+		vals := map[string]string{"initials": "OE"}
+		repo.EXPECT().GetCartByUserID("u1").Return(&cart.Cart{UserID: "u1", Items: []cart.Item{
+			{VariantID: variantA, Quantity: 1, Personalization: vals},
+		}}, nil)
+		prods.EXPECT().ResolveLines(customer, mock.Anything).RunAndReturn(resolveOK)
+		repo.EXPECT().SaveCart(mock.Anything).RunAndReturn(saved)
+
+		c, err := svc.AddItem(customer, variantA, 2, map[string]string{"initials": "OE"})
+		require.NoError(t, err)
+		require.Len(t, c.Items, 1)
+		assert.Equal(t, 3, c.Items[0].Quantity)
+	})
+
+	t.Run("invalid personalization", func(t *testing.T) {
+		repo, prods, svc := newService(t)
+		repo.EXPECT().GetCartByUserID("u1").Return(nil, errs.ErrDocumentNotFound)
+		prods.EXPECT().ResolveLines(customer, mock.Anything).Return([]product.CheckoutLine{{
+			Issue: product.LinePersonalization, IssueDetail: "Initials: required",
+		}}, nil)
+
+		_, err := svc.AddItem(customer, variantA, 1, nil)
+		assert.ErrorIs(t, err, product.ErrInvalidPersonalization)
+		assert.EqualError(t, err, "Initials: required")
+	})
+
+	t.Run("updates and removes by line key", func(t *testing.T) {
+		repo, _, svc := newService(t)
+		plain := cart.Item{VariantID: variantA, Quantity: 2}
+		personal := cart.Item{VariantID: variantA, Quantity: 2, Personalization: map[string]string{"initials": "OE"}}
+		repo.EXPECT().GetCartByUserID("u1").Return(&cart.Cart{UserID: "u1", Items: []cart.Item{plain, personal}}, nil)
+		repo.EXPECT().SaveCart(mock.Anything).RunAndReturn(saved)
+
+		c, err := svc.RemoveItem(customer, personal.Key())
+		require.NoError(t, err)
+		require.Len(t, c.Items, 1)
+		assert.Nil(t, c.Items[0].Personalization)
+	})
+}
+
+func TestLineKey(t *testing.T) {
+	assert.Equal(t, variantA, cart.LineKey(variantA, nil))
+	assert.Equal(t, variantA, cart.LineKey(variantA, map[string]string{"x": ""}))
+	a := cart.LineKey(variantA, map[string]string{"a": "1", "b": "2"})
+	b := cart.LineKey(variantA, map[string]string{"b": "2", "a": "1"})
+	assert.Equal(t, a, b)
+	assert.NotEqual(t, a, cart.LineKey(variantA, map[string]string{"a": "12"}))
+	// Field boundaries count: "a=1,b=2" isn't "a=1;b=2".
+	assert.NotEqual(t,
+		cart.LineKey(variantA, map[string]string{"a": "1;b=2"}),
+		cart.LineKey(variantA, map[string]string{"a": "1", "b": "2"}))
 }

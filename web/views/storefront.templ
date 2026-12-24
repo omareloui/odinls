@@ -346,6 +346,7 @@ templ productMain(accessClaims *jwtadapter.AccessClaims, p *product.PublicProduc
 					A { formatPercent(p.DepositPercent) } deposit is required to start crafting your piece.
 				</p>
 			}
+
 		</div>
 	</div>
 }
@@ -357,7 +358,7 @@ templ buyBox(accessClaims *jwtadapter.AccessClaims, p *product.PublicProduct, v 
 	} else if accessClaims == nil {
 		<a href={ loginURL(variantURL(p.Slug, v.ID)) } class="btn btn-primary w-full">Sign in to order</a>
 	} else {
-		@addToCartForm(v)
+		@addToCartForm(p, v)
 	}
 	if v.Available && store.WhatsApp != "" {
 		<a

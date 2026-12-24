@@ -156,12 +156,25 @@ func summary(ord *order.Order) *emails.OrderSummary {
 	for _, it := range ord.Items {
 		s.Lines = append(s.Lines, emails.Line{
 			Name:   it.Snapshot.ProductName,
-			Detail: it.Snapshot.VariantName,
+			Detail: itemDetail(it.Snapshot),
 			Qty:    int(it.Quantity),
 			Total:  it.TotalPrice(),
 		})
 	}
 	return s
+}
+
+// itemDetail is an email line's detail: the variant and what was
+// personalized.
+func itemDetail(s order.ItemSnapshot) string {
+	parts := []string{}
+	if s.VariantName != "" {
+		parts = append(parts, s.VariantName)
+	}
+	for _, v := range s.Personalization {
+		parts = append(parts, v.Label+": “"+v.Value+"”")
+	}
+	return strings.Join(parts, " · ")
 }
 
 func orderAction(en env, ord *order.Order, label string) *emails.Action {

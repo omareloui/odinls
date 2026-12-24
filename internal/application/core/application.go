@@ -33,6 +33,13 @@ type Application struct {
 	Events *events.Bus
 }
 
+// Options are application settings that come from the environment.
+type Options struct {
+	// CustomMinDepositPercent is the least deposit percent personalized
+	// pieces and custom requests ask for (product's default when 0).
+	CustomMinDepositPercent float64
+}
+
 func NewApplication(
 	repo repository.Repository,
 	validator interfaces.Validator,
@@ -40,12 +47,14 @@ func NewApplication(
 	storage interfaces.Storage,
 	imageProcessor interfaces.ImageProcessor,
 	privateFiles interfaces.FileStore,
+	opts Options,
 ) *Application {
 	bus := events.NewBus()
 	counterService := counter.NewCounterService(repo)
 
 	clientService := client.NewClientService(repo, validator, sanitizer)
-	productService := product.NewProductService(repo, validator, sanitizer, counterService, storage, imageProcessor, clientService)
+	productService := product.NewProductService(repo, validator, sanitizer, counterService, storage, imageProcessor, clientService,
+		product.WithCustomMinDeposit(opts.CustomMinDepositPercent))
 	settingsService := settings.NewSettingsService(repo, validator, sanitizer)
 	shippingService := shipping.NewShippingService(repo, settingsService, validator, sanitizer)
 	cartService := cart.NewCartService(repo, productService)

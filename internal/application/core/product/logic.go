@@ -3,6 +3,7 @@ package product
 import (
 	"slices"
 
+	"github.com/omareloui/formmap"
 	jwtadapter "github.com/omareloui/odinls/internal/adapters/jwt"
 	"github.com/omareloui/odinls/internal/application/core/counter"
 	"github.com/omareloui/odinls/internal/errs"
@@ -17,6 +18,23 @@ type productService struct {
 	storage        interfaces.Storage
 	imageProcessor interfaces.ImageProcessor
 	clients        ClientLookup
+
+	// customMinDeposit is the least deposit percent of a personalized
+	// piece.
+	customMinDeposit float64
+}
+
+// ServiceOption configures the product service.
+type ServiceOption func(*productService)
+
+// WithCustomMinDeposit sets the least deposit percent personalized pieces
+// ask for (DefaultCustomMinDepositPercent by default).
+func WithCustomMinDeposit(percent float64) ServiceOption {
+	return func(s *productService) {
+		if percent > 0 && percent <= 100 {
+			s.customMinDeposit = percent
+		}
+	}
 }
 
 func NewProductService(
@@ -27,8 +45,9 @@ func NewProductService(
 	storage interfaces.Storage,
 	imageProcessor interfaces.ImageProcessor,
 	clients ClientLookup,
+	opts ...ServiceOption,
 ) *productService {
-	return &productService{
+	s := &productService{
 		repo:           repo,
 		validator:      validator,
 		sanitizer:      sanitizer,
@@ -36,7 +55,13 @@ func NewProductService(
 		storage:        storage,
 		imageProcessor: imageProcessor,
 		clients:        clients,
+
+		customMinDeposit: DefaultCustomMinDepositPercent,
 	}
+	for _, opt := range opts {
+		opt(s)
+	}
+	return s
 }
 
 // canRead reports whether the claims can view staff product data (costs,
@@ -84,7 +109,7 @@ func (s *productService) CreateProduct(claims *jwtadapter.AccessClaims, prod *Pr
 
 	prod.Slug = normalizeSlug(prod.Slug, prod.Name)
 
-	if err := s.validator.Validate(prod); err != nil {
+	if err := s.validate(prod); err != nil {
 		return nil, err
 	}
 
@@ -129,7 +154,7 @@ func (s *productService) UpdateProductByID(claims *jwtadapter.AccessClaims, id s
 	}
 	uprod.Slug = normalizeSlug(uprod.Slug, uprod.Name)
 
-	if err := s.validator.Validate(uprod); err != nil {
+	if err := s.validate(uprod); err != nil {
 		return nil, err
 	}
 
@@ -175,6 +200,24 @@ func (s *productService) UpdateProductByID(claims *jwtadapter.AccessClaims, id s
 	}
 
 	return s.repo.UpdateProductByID(id, uprod, options...)
+}
+
+// validate normalizes the product's personalization fields and validates
+// the product.
+func (s *productService) validate(prod *Product) error {
+	verr := &formmap.ValidationError{Errors: formmap.Errors{}}
+	prod.Personalization = normalizePersonalization(prod.Personalization, verr)
+	if err := s.validator.Validate(prod); err != nil {
+		for k, v := range err.Errors {
+			if _, ok := verr.Errors[k]; !ok {
+				verr.Errors[k] = v
+			}
+		}
+	}
+	if !verr.IsEmpty() {
+		return verr
+	}
+	return nil
 }
 
 // normalizeSlug slugifies slug, falling back to the name, then to "product"

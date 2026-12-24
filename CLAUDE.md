@@ -86,6 +86,14 @@ Service conventions (see `core/supplier/logic.go`):
   not found). Payment proofs go to the private `FileStore`
   (`PRIVATE_UPLOAD_DIR`), never `/uploads`; they're streamed by
   `GetAccountOrderProof`/`GetOrderProof` (`rt.file` routes).
+- Personalization (`core/product/personalization.go`): `Product.Personalization`
+  fields (TEXT/SELECT, max len, required, surcharge), edited on the product
+  form (`pz_<field>-<idx>`), filled on the product page (`p_<key>`). Cart
+  lines are keyed by `cart.LineKey` (variant + digest of the values), so
+  `/cart/items/{key}`. `ResolveLines` checks values (`LinePersonalization`
+  issue), adds the surcharge to `UnitPrice` and raises the line's deposit to
+  `CUSTOM_MIN_DEPOSIT_PERCENT` (`product.WithCustomMinDeposit`, via
+  `application.Options`); order snapshots keep `Personalization` + `Surcharge`.
 - Order tracking (`core/order/tracking.go`): every status change goes
   through `Order.setStatus` (appends `StatusHistory`, stamps timeline dates,
   `IN_PROGRESS` sets `MaterialsCommittedAt`). Cancels (customer
@@ -190,7 +198,8 @@ environment): `PORT`, `DATA_SOURCE`, `MONGO_DB_NAME`, `MONGO_DB_USER`,
 `PUBLIC_BASE_URL` and `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET` (Google sign-in is
 off unless all three are set; callback `/auth/google/callback`), `SMTP_HOST`,
 `SMTP_PORT` (default 587; 465 = implicit TLS), `SMTP_USER`, `SMTP_PASSWORD`,
-`MAIL_FROM`, `ADMIN_NOTIFY_EMAILS` (comma list). Email links use the store
+`MAIL_FROM`, `ADMIN_NOTIFY_EMAILS` (comma list), `CUSTOM_MIN_DEPOSIT_PERCENT`
+(default 50; least deposit of personalized/custom pieces). Email links use the store
 settings' site URL, else `PUBLIC_BASE_URL`. The dev compose profile runs Mailpit
 (UI `http://localhost:8025`) and points SMTP at it by default.
 Parsed in `config/config.go`. Tailwind config is `config/.tailwind.config.js`;

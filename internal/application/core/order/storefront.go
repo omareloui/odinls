@@ -52,7 +52,8 @@ func (in *CheckoutInput) UsesNewAddress() bool {
 }
 
 // DepositForLines is the deposit for ordering lines: each line asks for its
-// product's DepositPercent of the line's total. The amount is rounded up to
+// DepositPercent of the line's total (the product's, raised to the store's
+// custom-work minimum for personalized lines). The amount is rounded up to
 // a whole pound; Percent is the resulting share of the subtotal.
 func DepositForLines(lines []product.CheckoutLine) Deposit {
 	var subtotal, amount float64
@@ -214,6 +215,9 @@ func (s *orderService) buildStorefrontOrder(claims *jwtadapter.AccessClaims, cli
 				Price:         l.UnitPrice,
 				TimeToCraft:   l.TimeToCraft,
 				StockReserved: l.StockMode == product.InStock,
+
+				Personalization: l.Personalization,
+				Surcharge:       l.Surcharge,
 			},
 		})
 	}

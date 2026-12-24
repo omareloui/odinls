@@ -2,6 +2,7 @@ package handler
 
 import (
 	"net/http"
+	"net/url"
 	"regexp"
 	"slices"
 	"strconv"
@@ -168,6 +169,12 @@ func populateProductForm(r *http.Request, prod *product.Product) error {
 	}
 	prod.DepositPercent = deposit
 
+	pz, err := parsePersonalizationForm(f)
+	if err != nil {
+		return err
+	}
+	prod.Personalization = pz
+
 	variants := map[int]*product.Variant{}
 	usages := map[int]map[int]*product.MaterialUsage{}
 
@@ -256,6 +263,55 @@ func populateProductForm(r *http.Request, prod *product.Product) error {
 	}
 
 	return nil
+}
+
+// personalizationKeyRegexp matches indexed personalization field keys, e.g.
+// "pz_label-0".
+var personalizationKeyRegexp = regexp.MustCompile(`^pz_([a-z_]+)-(\d+)$`)
+
+// parsePersonalizationForm reads the product form's personalization fields
+// (pz_<field>-<idx>), in index order. Select options are one per line.
+func parsePersonalizationForm(f url.Values) ([]product.PersonalizationField, error) {
+	fields := map[int]*product.PersonalizationField{}
+	for key, vals := range f {
+		m := personalizationKeyRegexp.FindStringSubmatch(key)
+		if m == nil || len(vals) == 0 {
+			continue
+		}
+		idx, err := strconv.Atoi(m[2])
+		if err != nil || idx > 100 {
+			continue
+		}
+		pf, ok := fields[idx]
+		if !ok {
+			pf = &product.PersonalizationField{}
+			fields[idx] = pf
+		}
+		val := strings.TrimSpace(vals[0])
+		switch m[1] {
+		case "key":
+			pf.Key = val
+		case "label":
+			pf.Label = val
+		case "kind":
+			pf.Kind = product.PersonalizationKindEnum(val)
+		case "options":
+			pf.Options = strings.Split(strings.ReplaceAll(val, "\r", ""), "\n")
+		case "max_len":
+			pf.MaxLen, err = parseOptionalInt(val)
+		case "required":
+			pf.Required = isChecked(val)
+		case "surcharge":
+			pf.Surcharge, err = parseOptionalFloat(val)
+		}
+		if err != nil {
+			return nil, err
+		}
+	}
+	if len(fields) == 0 {
+		return nil, nil
+	}
+	return sortedByIndex(fields), nil
 }
 
 // parseOptionalInt parses a whole number, treating an empty value as 0.

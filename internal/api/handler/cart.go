@@ -3,12 +3,14 @@ package handler
 import (
 	"errors"
 	"net/http"
+	"net/url"
 	"strconv"
 	"strings"
 
 	"github.com/a-h/templ"
 	"github.com/omareloui/odinls/internal/api/responder"
 	"github.com/omareloui/odinls/internal/application/core/cart"
+	"github.com/omareloui/odinls/internal/application/core/product"
 	"github.com/omareloui/odinls/internal/errs"
 	"github.com/omareloui/odinls/internal/logger"
 	"github.com/omareloui/odinls/web/views"
@@ -53,7 +55,7 @@ func (h *handler) AddCartItem(w http.ResponseWriter, r *http.Request) (templ.Com
 		return responder.UnprocessableEntity(responder.WithComponent(views.AddToCartStatus(false, "Pick a valid quantity.")))
 	}
 
-	c, err := h.app.CartService.AddItem(claims, variantID, qty)
+	c, err := h.app.CartService.AddItem(claims, variantID, qty, personalizationFromForm(r.PostForm))
 	if err != nil {
 		if msg := cartErrMessage(err); msg != "" {
 			return responder.UnprocessableEntity(responder.WithComponent(views.AddToCartStatus(false, msg)))
@@ -76,7 +78,7 @@ func (h *handler) UpdateCartItem(w http.ResponseWriter, r *http.Request) (templ.
 		return h.cartBody(w, r, "Pick a quantity between 0 and "+strconv.Itoa(cart.MaxQty)+".")
 	}
 
-	if _, err := h.app.CartService.UpdateQty(claims, r.PathValue("variantID"), qty); err != nil {
+	if _, err := h.app.CartService.UpdateQty(claims, r.PathValue("key"), qty); err != nil {
 		if msg := cartErrMessage(err); msg != "" {
 			return h.cartBody(w, r, msg)
 		}
@@ -87,7 +89,7 @@ func (h *handler) UpdateCartItem(w http.ResponseWriter, r *http.Request) (templ.
 
 func (h *handler) RemoveCartItem(w http.ResponseWriter, r *http.Request) (templ.Component, error) {
 	claims := getClaims(r.Context())
-	if _, err := h.app.CartService.RemoveItem(claims, r.PathValue("variantID")); err != nil {
+	if _, err := h.app.CartService.RemoveItem(claims, r.PathValue("key")); err != nil {
 		return responder.Error(err)
 	}
 	return h.cartBody(w, r, "")
@@ -122,10 +124,32 @@ func parseQtyLimit(val string, limit int) (int, error) {
 	return n, nil
 }
 
+// personalizationFromForm collects the personalization fields of an
+// add-to-cart form (views.PersonalizationInputPrefix + field key).
+func personalizationFromForm(f url.Values) map[string]string {
+	var out map[string]string
+	for k, vals := range f {
+		key, ok := strings.CutPrefix(k, views.PersonalizationInputPrefix)
+		if !ok || key == "" || len(vals) == 0 {
+			continue
+		}
+		if out == nil {
+			out = map[string]string{}
+		}
+		out[key] = vals[0]
+	}
+	return out
+}
+
 // cartErrMessage is the customer-facing message for cart errors, or "" for
 // unexpected ones.
 func cartErrMessage(err error) string {
+	var perr *product.PersonalizationError
 	switch {
+	case errors.As(err, &perr):
+		return "Check your personalization: " + perr.Error() + "."
+	case errors.Is(err, cart.ErrTooLong):
+		return "That personalization is too long."
 	case errors.Is(err, cart.ErrInvalidQty):
 		return "Pick a quantity between 1 and " + strconv.Itoa(cart.MaxQty) + "."
 	case errors.Is(err, cart.ErrCartFull):

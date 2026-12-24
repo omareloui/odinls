@@ -34,7 +34,7 @@ templ orderStatusTimeline(o *order.Order) {
 			<ul class="mt-4 grid gap-1 border-t border-vellum pt-3 text-sm">
 				for _, it := range pieces {
 					<li class="flex justify-between gap-4">
-						<span>{ it.Snapshot.ProductName } <span class="text-walnut">· { it.Snapshot.VariantName }</span></span>
+						<span>{ it.Snapshot.Title() }</span>
 						<span class="badge badge-neutral">{ it.Progress.View() }</span>
 					</li>
 				}
@@ -270,6 +270,7 @@ templ orderItemsSummary(ord *order.Order) {
 							<span class="text-walnut">· { item.Snapshot.VariantName }</span>
 						}
 						<span class="ml-1 text-walnut/70 tabular-nums">× { strconv.Itoa(int(item.Quantity)) }</span>
+						@personalizationList(item.Snapshot.Personalization)
 					</div>
 					if item.Progress != "" {
 						<span class="badge badge-neutral">{ item.Progress.View() }</span>
@@ -303,6 +304,7 @@ templ OrderItemsEditor(access *jwtadapter.AccessClaims, ord *order.Order, crafts
 							<span class="text-walnut">· { item.Snapshot.VariantName }</span>
 						}
 						<span class="ml-1 text-walnut/70 tabular-nums">× { strconv.Itoa(int(item.Quantity)) }</span>
+						@personalizationList(item.Snapshot.Personalization)
 						if !access.Role.IsAdmin() {
 							if item.CraftsmanID == access.ID {
 								<p class="meta">Assigned to you</p>
@@ -437,6 +439,8 @@ templ WorkOrderCard(access *jwtadapter.AccessClaims, ord *order.Order, errMsg st
 								<span class="text-walnut">· { item.Snapshot.VariantName }</span>
 							}
 							<span class="ml-1 text-walnut/70 tabular-nums">× { strconv.Itoa(int(item.Quantity)) }</span>
+							@personalizationList(item.Snapshot.Personalization)
+						@personalizationList(item.Snapshot.Personalization)
 							if len(item.Snapshot.Options) > 0 {
 								<p class="meta">
 									for _, k := range sortedKeys(item.Snapshot.Options) {

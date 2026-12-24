@@ -89,7 +89,8 @@ templ AccountOrderPage(access *jwtadapter.AccessClaims, o *order.Order, justPlac
 					for _, it := range o.Items {
 						<li class="flex items-center justify-between gap-4 py-3 text-sm">
 							<div class="min-w-0">
-								<p class="text-espresso">{ it.Snapshot.ProductName } <span class="text-walnut">· { it.Snapshot.VariantName }</span></p>
+								<p class="text-espresso">{ it.Snapshot.Title() }</p>
+								@personalizationList(it.Snapshot.Personalization)
 								<p class="meta tabular-nums">{ strconv.Itoa(int(it.Quantity)) } × { formatEGP(itemUnitPrice(it)) }</p>
 							</div>
 							<p class="font-medium tabular-nums">{ formatEGP(it.TotalPrice()) }</p>

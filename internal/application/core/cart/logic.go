@@ -3,6 +3,7 @@ package cart
 import (
 	"errors"
 	"time"
+	"unicode/utf8"
 
 	jwtadapter "github.com/omareloui/odinls/internal/adapters/jwt"
 	"github.com/omareloui/odinls/internal/application/core/product"
@@ -15,7 +16,14 @@ var (
 	ErrUnavailable  = errors.New("this piece can't be ordered right now")
 	ErrSoldOut      = errors.New("sold out")
 	ErrNotEnoughQty = errors.New("not enough left in stock")
+	// ErrTooLong is a personalization value over the length any field
+	// accepts.
+	ErrTooLong = errors.New("personalization too long")
 )
+
+// maxValueLen caps a personalization value before it reaches the catalog
+// check, so carts never store huge strings.
+const maxValueLen = product.MaxPersonalizationMaxLen
 
 // LineResolver prices variants for the viewer. product.ProductService
 // implements it.
@@ -56,16 +64,26 @@ func (s *cartService) GetMyCartView(claims *jwtadapter.AccessClaims) (*View, err
 	return NewView(lines), nil
 }
 
-func (s *cartService) AddItem(claims *jwtadapter.AccessClaims, variantID string, qty int) (*Cart, error) {
+func (s *cartService) AddItem(claims *jwtadapter.AccessClaims, variantID string, qty int, personalization map[string]string) (*Cart, error) {
 	if qty < 1 || qty > MaxQty {
 		return nil, ErrInvalidQty
+	}
+	personalization = product.CleanPersonalization(personalization)
+	if len(personalization) > product.MaxPersonalizationFields {
+		return nil, &product.PersonalizationError{Reason: "too many personalization fields"}
+	}
+	for _, v := range personalization {
+		if utf8.RuneCountInString(v) > maxValueLen {
+			return nil, ErrTooLong
+		}
 	}
 	c, err := s.GetMyCart(claims)
 	if err != nil {
 		return nil, err
 	}
 
-	idx := c.indexOf(variantID)
+	key := LineKey(variantID, personalization)
+	idx := c.indexOf(key)
 	if idx == -1 && len(c.Items) >= MaxLines {
 		return nil, ErrCartFull
 	}
@@ -75,21 +93,21 @@ func (s *cartService) AddItem(claims *jwtadapter.AccessClaims, variantID string,
 	}
 	total = min(total, MaxQty)
 
-	if err := s.checkOrderable(claims, variantID, total); err != nil {
+	if err := s.checkOrderable(claims, variantID, total, personalization); err != nil {
 		return nil, err
 	}
 
 	if idx == -1 {
-		c.Items = append(c.Items, Item{VariantID: variantID, Quantity: total, AddedAt: s.now()})
+		c.Items = append(c.Items, Item{VariantID: variantID, Personalization: personalization, Quantity: total, AddedAt: s.now()})
 	} else {
 		c.Items[idx].Quantity = total
 	}
 	return s.save(c)
 }
 
-func (s *cartService) UpdateQty(claims *jwtadapter.AccessClaims, variantID string, qty int) (*Cart, error) {
+func (s *cartService) UpdateQty(claims *jwtadapter.AccessClaims, key string, qty int) (*Cart, error) {
 	if qty == 0 {
-		return s.RemoveItem(claims, variantID)
+		return s.RemoveItem(claims, key)
 	}
 	if qty < 0 || qty > MaxQty {
 		return nil, ErrInvalidQty
@@ -98,14 +116,15 @@ func (s *cartService) UpdateQty(claims *jwtadapter.AccessClaims, variantID strin
 	if err != nil {
 		return nil, err
 	}
-	idx := c.indexOf(variantID)
+	idx := c.indexOf(key)
 	if idx == -1 {
 		return nil, errs.ErrDocumentNotFound
 	}
 	// Lowering a quantity is always fine (it may fix a stock issue); raising
 	// it must fit what's left.
 	if qty > c.Items[idx].Quantity {
-		if err := s.checkOrderable(claims, variantID, qty); err != nil {
+		it := c.Items[idx]
+		if err := s.checkOrderable(claims, it.VariantID, qty, it.Personalization); err != nil {
 			return nil, err
 		}
 	}
@@ -113,12 +132,12 @@ func (s *cartService) UpdateQty(claims *jwtadapter.AccessClaims, variantID strin
 	return s.save(c)
 }
 
-func (s *cartService) RemoveItem(claims *jwtadapter.AccessClaims, variantID string) (*Cart, error) {
+func (s *cartService) RemoveItem(claims *jwtadapter.AccessClaims, key string) (*Cart, error) {
 	c, err := s.GetMyCart(claims)
 	if err != nil {
 		return nil, err
 	}
-	idx := c.indexOf(variantID)
+	idx := c.indexOf(key)
 	if idx == -1 {
 		return c, nil
 	}
@@ -133,9 +152,11 @@ func (s *cartService) Clear(claims *jwtadapter.AccessClaims) error {
 	return s.repo.DeleteCartByUserID(claims.ID)
 }
 
-// checkOrderable makes sure qty units of the variant can be ordered.
-func (s *cartService) checkOrderable(claims *jwtadapter.AccessClaims, variantID string, qty int) error {
-	lines, err := s.products.ResolveLines(claims, []product.LineRequest{{VariantID: variantID, Quantity: qty}})
+// checkOrderable makes sure qty units of the variant, personalized as
+// given, can be ordered. A personalization that doesn't fit comes back as
+// a *product.PersonalizationError.
+func (s *cartService) checkOrderable(claims *jwtadapter.AccessClaims, variantID string, qty int, personalization map[string]string) error {
+	lines, err := s.products.ResolveLines(claims, []product.LineRequest{{VariantID: variantID, Quantity: qty, Personalization: personalization}})
 	if err != nil {
 		return err
 	}
@@ -149,6 +170,8 @@ func (s *cartService) checkOrderable(claims *jwtadapter.AccessClaims, variantID 
 		return ErrNotEnoughQty
 	case product.LineSoldOut:
 		return ErrSoldOut
+	case product.LinePersonalization:
+		return &product.PersonalizationError{Reason: lines[0].IssueDetail}
 	default:
 		return ErrUnavailable
 	}

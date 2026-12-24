@@ -67,8 +67,8 @@ func New(h handler.Handler, uploadDir string) Router {
 	mux.Handle("GET /cart", rt.protected(h.GetCart))
 	mux.Handle("GET /cart/count", rt.pub(h.GetCartCount))
 	mux.Handle("POST /cart/items", rt.protected(h.AddCartItem))
-	mux.Handle("PUT /cart/items/{variantID}", rt.protected(h.UpdateCartItem))
-	mux.Handle("DELETE /cart/items/{variantID}", rt.protected(h.RemoveCartItem))
+	mux.Handle("PUT /cart/items/{key}", rt.protected(h.UpdateCartItem))
+	mux.Handle("DELETE /cart/items/{key}", rt.protected(h.RemoveCartItem))
 	mux.Handle("GET /checkout", rt.protected(h.GetCheckout))
 	mux.Handle("POST /checkout", rt.protected(h.PlaceOrder))
 

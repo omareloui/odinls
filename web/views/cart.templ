@@ -51,9 +51,10 @@ templ AddToCartStatus(ok bool, msg string) {
 	}
 }
 
-templ addToCartForm(v *product.PublicVariant) {
+templ addToCartForm(p *product.PublicProduct, v *product.PublicVariant) {
 	<form hx-post="/cart/items" hx-target="next .add-to-cart-status" hx-swap="innerHTML" class="grid gap-3">
 		<input type="hidden" name="variant_id" value={ v.ID }/>
+		@personalizationInputs(p)
 		<div class="flex gap-3">
 			<label class="sr-only" for={ "qty-" + v.ID }>Quantity</label>
 			<input
@@ -154,11 +155,15 @@ templ cartLine(l product.CheckoutLine) {
 				if l.VariantName != "" {
 					<p class="meta text-sm">{ l.VariantName }</p>
 				}
+				@personalizationList(l.Personalization)
 				if l.Issue != "" {
 					<p class="mt-1 text-sm font-medium text-oxblood">
 						{ l.Issue.View() }
 						if l.Issue == product.LineLowStock {
 							{ " · only " + strconv.Itoa(l.MaxQty) + " left" }
+						}
+						if l.IssueDetail != "" {
+							{ " · " + l.IssueDetail }
 						}
 					</p>
 				} else if l.UnitPrice > 0 {
@@ -166,16 +171,16 @@ templ cartLine(l product.CheckoutLine) {
 				}
 			</div>
 			<div class="flex items-center gap-3">
-				if l.Issue != product.LineGone && l.Issue != product.LineSoldOut {
+				if l.Issue != product.LineGone && l.Issue != product.LineSoldOut && l.Issue != product.LinePersonalization {
 					<form
-						hx-put={ cartItemPath(l.VariantID) }
+						hx-put={ cartItemPath(l.Key) }
 						hx-target="#cart"
 						hx-swap="outerHTML"
 						hx-trigger="change"
 					>
-						<label class="sr-only" for={ "cart-qty-" + l.VariantID }>Quantity</label>
+						<label class="sr-only" for={ "cart-qty-" + l.Key }>Quantity</label>
 						<input
-							id={ "cart-qty-" + l.VariantID }
+							id={ "cart-qty-" + l.Key }
 							type="number"
 							name="quantity"
 							value={ strconv.Itoa(l.Quantity) }
@@ -195,7 +200,7 @@ templ cartLine(l product.CheckoutLine) {
 				<button
 					type="button"
 					class="btn btn-ghost px-2 text-xs"
-					hx-delete={ cartItemPath(l.VariantID) }
+					hx-delete={ cartItemPath(l.Key) }
 					hx-target="#cart"
 					hx-swap="outerHTML"
 					aria-label={ "Remove " + l.ProductName }
@@ -337,6 +342,7 @@ templ checkoutForm(d *CheckoutData) {
 							<li class="flex items-center justify-between gap-4 py-3 text-sm">
 								<div class="min-w-0">
 									<p class="text-espresso">{ l.ProductName } <span class="text-walnut">· { l.VariantName }</span></p>
+									@personalizationList(l.Personalization)
 									<p class="meta tabular-nums">{ strconv.Itoa(l.Quantity) } × { formatEGP(l.UnitPrice) }</p>
 								</div>
 								<p class="font-medium tabular-nums">{ formatEGP(l.Total()) }</p>
@@ -459,8 +465,9 @@ func addressLine(a client.Address) string {
 	return s
 }
 
-func cartItemPath(variantID string) string {
-	return "/cart/items/" + url.PathEscape(variantID)
+// cartItemPath is a cart line's URL, by its line key (see cart.LineKey).
+func cartItemPath(key string) string {
+	return "/cart/items/" + url.PathEscape(key)
 }
 
 func lineMaxQty(l product.CheckoutLine) int {

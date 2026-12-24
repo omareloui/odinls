@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/http"
 	"reflect"
+	"strings"
 	"time"
 
 	"github.com/a-h/templ"
@@ -175,6 +176,11 @@ func New(app *application.Application, cfg Config) Handler {
 			return ""
 		}
 		return t.Format(time.DateOnly)
+	})
+	// Lists edited in a textarea (e.g. personalization options) are one
+	// item per line.
+	mapper.RegisterConverter(reflect.TypeOf([]string{}), func(v reflect.Value) string {
+		return strings.Join(v.Interface().([]string), "\n")
 	})
 	return &handler{app: app, fm: mapper, cfg: cfg}
 }

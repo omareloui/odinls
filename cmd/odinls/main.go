@@ -70,7 +70,9 @@ func main() {
 	validator := formmap.NewValidator()
 	sanitizer := conformadaptor.NewSanitizer()
 
-	app := application.NewApplication(repo, validator, sanitizer, storage, imageproc.New(), privateFiles)
+	app := application.NewApplication(repo, validator, sanitizer, storage, imageproc.New(), privateFiles, application.Options{
+		CustomMinDepositPercent: config.GetCustomMinDepositPercent(),
+	})
 
 	_ = validator.RegisterValidation("not_blank", validators.NotBlank)
 	_ = validator.RegisterValidation("alphanum_with_underscore", IsAlphaNumWithUnderScore)

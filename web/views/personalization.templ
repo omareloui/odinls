@@ -1,0 +1,74 @@
+package views
+
+import (
+	"github.com/omareloui/odinls/internal/application/core/product"
+	"strconv"
+)
+
+// PersonalizationInputPrefix prefixes the add-to-cart form's personalization
+// fields, e.g. "p_initials".
+const PersonalizationInputPrefix = "p_"
+
+// personalizationInputs are the product's personalization fields on the
+// add-to-cart form.
+templ personalizationInputs(p *product.PublicProduct) {
+	if len(p.Personalization) > 0 {
+		<fieldset class="grid gap-4 rounded-sm border border-dashed border-brass/50 p-4">
+			<legend class="eyebrow px-1">Personalize it</legend>
+			for _, f := range p.Personalization {
+				{{ id := "pz-" + p.ID + "-" + f.Key }}
+				<div>
+					<label class="input-label" for={ id }>
+						{ f.Label }
+						if !f.Required {
+							<span class="normal-case tracking-normal text-walnut/70">(optional)</span>
+						}
+						if f.Surcharge > 0 {
+							<span class="normal-case tracking-normal text-walnut/70">+{ formatEGP(f.Surcharge) }</span>
+						}
+					</label>
+					if f.Kind == product.PersonalizationSelect {
+						<select id={ id } name={ PersonalizationInputPrefix + f.Key } class="input-field" required?={ f.Required }>
+							<option value="">
+								if f.Required {
+									Choose…
+								} else {
+									None
+								}
+							</option>
+							for _, o := range f.Options {
+								<option value={ o }>{ o }</option>
+							}
+						</select>
+					} else {
+						<input
+							id={ id }
+							type="text"
+							name={ PersonalizationInputPrefix + f.Key }
+							maxlength={ strconv.Itoa(f.Limit()) }
+							class="input-field"
+							autocomplete="off"
+							required?={ f.Required }
+						/>
+						<p class="meta mt-1 text-xs">Up to { strconv.Itoa(f.Limit()) } characters.</p>
+					}
+				</div>
+			}
+			<p class="text-xs text-walnut">
+				Personalized pieces are made just for you: they ask for a { formatPercent(p.PersonalizedDepositPercent) } deposit and can't be returned.
+			</p>
+		</fieldset>
+	}
+}
+
+// personalizationList shows what a customer had personalized.
+templ personalizationList(values []product.PersonalizationValue) {
+	if len(values) > 0 {
+		<dl class="mt-1 grid grid-cols-[auto_1fr] gap-x-3 text-sm">
+			for _, v := range values {
+				<dt class="text-walnut">{ v.Label }</dt>
+				<dd class="break-words text-espresso">“{ v.Value }”</dd>
+			}
+		</dl>
+	}
+}

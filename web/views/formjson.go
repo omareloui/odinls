@@ -52,3 +52,27 @@ func (m MaterialUsageFormData) MarshalJSON() ([]byte, error) {
 		"quantity":    toAlpineInput(m.Quantity),
 	})
 }
+
+func (f PersonalizationFormData) MarshalJSON() ([]byte, error) {
+	kind := toAlpineInput(f.Kind)
+	if kind.Value == "" {
+		kind.Value = string(product.PersonalizationText)
+	}
+	return json.Marshal(struct {
+		Key       alpineInputData `json:"key"`
+		Label     alpineInputData `json:"label"`
+		Kind      alpineInputData `json:"kind"`
+		Options   alpineInputData `json:"options"`
+		MaxLen    alpineInputData `json:"max_len"`
+		Required  alpineBoolData  `json:"required"`
+		Surcharge alpineInputData `json:"surcharge"`
+	}{
+		Key:       toAlpineInput(f.Key),
+		Label:     toAlpineInput(f.Label),
+		Kind:      kind,
+		Options:   toAlpineInput(f.Options),
+		MaxLen:    toAlpineInput(f.MaxLen),
+		Required:  toAlpineBool(f.Required),
+		Surcharge: toAlpineInput(f.Surcharge),
+	})
+}

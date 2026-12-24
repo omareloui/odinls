@@ -140,16 +140,27 @@ type Item struct {
 }
 
 type ItemSnapshot struct {
+	// Custom marks a one-off piece from a custom request: it has no
+	// product or variant, only a name and a quoted price.
+	Custom bool `json:"custom,omitzero" bson:"custom,omitempty"`
+
 	ProductID string `json:"product_id" bson:"product,omitempty"`
 
 	ProductName string               `json:"name" bson:"name,omitempty" conform:"trim,title" validate:"required,min=3,max=255"`
 	Category    product.CategoryEnum `json:"category" bson:"category,omitempty" conform:"trim,upper" validate:"required"`
 
-	VariantID   string            `json:"variant_id" bson:"variant_id,omitempty" validate:"required,mongodb"`
-	VariantName string            `json:"variant_name" bson:"variant_name,omitempty" conform:"trim,title" validate:"required,min=3,max=255"`
+	VariantID   string            `json:"variant_id" bson:"variant_id,omitempty" validate:"required_unless=Custom true,omitempty,mongodb"`
+	VariantName string            `json:"variant_name" bson:"variant_name,omitempty" conform:"trim,title" validate:"required_unless=Custom true,omitempty,min=3,max=255"`
 	SKU         string            `json:"sku" bson:"sku,omitempty"`
 	Options     map[string]string `json:"options" bson:"options,omitempty"`
 
+	// Personalization is what the customer had personalized, with each
+	// field's surcharge per unit.
+	Personalization []product.PersonalizationValue `json:"personalization,omitzero" bson:"personalization,omitempty"`
+	// Surcharge is the personalization's part of Price.
+	Surcharge float64 `json:"surcharge,omitzero" bson:"surcharge,omitempty"`
+
+	// Price is the unit price, personalization surcharge included.
 	Price float64 `json:"price" bson:"price" validate:"required,gte=0"`
 
 	TimeToCraft time.Duration `json:"time_to_craft" bson:"time_to_craft,omitempty"`
@@ -157,6 +168,19 @@ type ItemSnapshot struct {
 	// StockReserved means the item took in-stock units at checkout, which
 	// go back to stock if the order is canceled.
 	StockReserved bool `json:"-" bson:"stock_reserved,omitempty"`
+}
+
+// Personalized reports whether the item was personalized.
+func (s ItemSnapshot) Personalized() bool {
+	return len(s.Personalization) > 0
+}
+
+// Title is the item's name with its variant, e.g. "Wallet · Black".
+func (s ItemSnapshot) Title() string {
+	if s.VariantName == "" {
+		return s.ProductName
+	}
+	return s.ProductName + " · " + s.VariantName
 }
 
 func (o *Order) RefView() string {

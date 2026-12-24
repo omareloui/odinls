@@ -25,9 +25,26 @@ type Cart struct {
 }
 
 type Item struct {
-	VariantID string    `json:"variant_id" bson:"variant_id"`
-	Quantity  int       `json:"quantity" bson:"quantity"`
-	AddedAt   time.Time `json:"added_at" bson:"added_at"`
+	VariantID string `json:"variant_id" bson:"variant_id"`
+	// Personalization maps the product's personalization field keys to
+	// what the customer filled in. The same variant personalized
+	// differently makes separate lines.
+	Personalization map[string]string `json:"personalization,omitzero" bson:"personalization,omitempty"`
+	Quantity        int               `json:"quantity" bson:"quantity"`
+	AddedAt         time.Time         `json:"added_at" bson:"added_at"`
+}
+
+// LineKey identifies a cart line: a variant and its personalization.
+func LineKey(variantID string, personalization map[string]string) string {
+	if k := product.PersonalizationKey(personalization); k != "" {
+		return variantID + "-" + k
+	}
+	return variantID
+}
+
+// Key is the item's line key (see LineKey).
+func (it Item) Key() string {
+	return LineKey(it.VariantID, it.Personalization)
 }
 
 // Count is the number of units in the cart.
@@ -43,14 +60,19 @@ func (c *Cart) Count() int {
 func (c *Cart) LineRequests() []product.LineRequest {
 	out := make([]product.LineRequest, 0, len(c.Items))
 	for _, it := range c.Items {
-		out = append(out, product.LineRequest{VariantID: it.VariantID, Quantity: it.Quantity})
+		out = append(out, product.LineRequest{
+			Key:             it.Key(),
+			VariantID:       it.VariantID,
+			Quantity:        it.Quantity,
+			Personalization: it.Personalization,
+		})
 	}
 	return out
 }
 
-func (c *Cart) indexOf(variantID string) int {
+func (c *Cart) indexOf(key string) int {
 	for i, it := range c.Items {
-		if it.VariantID == variantID {
+		if it.Key() == key {
 			return i
 		}
 	}

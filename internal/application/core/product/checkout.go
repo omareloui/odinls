@@ -19,6 +19,11 @@ var ErrOutOfStock = errors.New("not enough stock")
 type LineRequest struct {
 	VariantID string
 	Quantity  int
+	// Personalization maps field keys to what the customer filled in.
+	Personalization map[string]string
+	// Key identifies the line to the caller (e.g. a cart line); it's
+	// copied to the CheckoutLine.
+	Key string
 }
 
 // LineIssue is why a line can't be ordered as is.
@@ -31,13 +36,17 @@ const (
 	LineSoldOut LineIssue = "SOLD_OUT"
 	// LineLowStock: fewer units left than requested (see MaxQty).
 	LineLowStock LineIssue = "LOW_STOCK"
+	// LinePersonalization: the personalization no longer fits the
+	// product's fields (see IssueDetail).
+	LinePersonalization LineIssue = "PERSONALIZATION"
 )
 
 func (i LineIssue) View() string {
 	return map[LineIssue]string{
 		LineGone:     "No longer available",
 		LineSoldOut:  "Sold out",
-		LineLowStock: "Not enough left in stock",
+		LineLowStock:        "Not enough left in stock",
+		LinePersonalization: "Personalization needs updating",
 	}[i]
 }
 
@@ -46,6 +55,8 @@ func (i LineIssue) View() string {
 // for the cart, checkout and order placement only: show customers no more
 // than a PublicProduct would.
 type CheckoutLine struct {
+	// Key is the request's Key.
+	Key       string
 	VariantID string
 	Quantity  int
 
@@ -58,10 +69,17 @@ type CheckoutLine struct {
 	Options     map[string]string
 
 	// UnitPrice is what the viewer pays: retail, or wholesale for
-	// wholesale clients.
-	UnitPrice      float64
-	Wholesale      bool
+	// wholesale clients, plus the personalization surcharge.
+	UnitPrice float64
+	Wholesale bool
+	// DepositPercent is the product's deposit, at least the store's
+	// minimum for custom work when the line is personalized.
 	DepositPercent float64
+
+	// Personalization is what the customer filled in, in field order.
+	Personalization []PersonalizationValue
+	// Surcharge is the personalization's part of UnitPrice.
+	Surcharge float64
 
 	StockMode StockModeEnum
 	// MaxQty is how many units can be ordered; 0 means no limit (made to
@@ -75,6 +93,13 @@ type CheckoutLine struct {
 
 	// Issue is set when the line can't be ordered as requested.
 	Issue LineIssue
+	// IssueDetail explains a LinePersonalization issue.
+	IssueDetail string
+}
+
+// Personalized reports whether the line carries a personalization.
+func (l CheckoutLine) Personalized() bool {
+	return len(l.Personalization) > 0
 }
 
 // Total is the line's price.
@@ -111,13 +136,13 @@ func (s *productService) ResolveLines(claims *jwtadapter.AccessClaims, reqs []Li
 	wholesale := s.isWholesale(claims)
 	out := make([]CheckoutLine, 0, len(reqs))
 	for _, r := range reqs {
-		out = append(out, resolveLine(byVariant[r.VariantID], r, wholesale))
+		out = append(out, resolveLine(byVariant[r.VariantID], r, wholesale, s.customMinDeposit))
 	}
 	return out, nil
 }
 
-func resolveLine(p *Product, r LineRequest, wholesale bool) CheckoutLine {
-	line := CheckoutLine{VariantID: r.VariantID, Quantity: r.Quantity}
+func resolveLine(p *Product, r LineRequest, wholesale bool, customMinDeposit float64) CheckoutLine {
+	line := CheckoutLine{Key: r.Key, VariantID: r.VariantID, Quantity: r.Quantity}
 	if p == nil {
 		line.Issue = LineGone
 		return line
@@ -151,9 +176,20 @@ func resolveLine(p *Product, r LineRequest, wholesale bool) CheckoutLine {
 		line.Image = imgs[0]
 	}
 
+	values, perr := p.ResolvePersonalization(r.Personalization)
+	if perr == nil && len(values) > 0 {
+		line.Personalization = values
+		line.Surcharge = PersonalizationSurcharge(values)
+		line.UnitPrice += line.Surcharge
+		line.DepositPercent = max(line.DepositPercent, customMinDeposit)
+	}
+
 	switch {
 	case !p.Published || v.Hidden:
 		line.Issue = LineGone
+	case perr != nil:
+		line.Issue = LinePersonalization
+		line.IssueDetail = perr.Error()
 	case v.StockMode == InStock:
 		line.MaxQty = max(v.StockQty, 0)
 		if v.StockQty <= 0 {
