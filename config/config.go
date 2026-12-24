@@ -3,6 +3,7 @@ package config
 import (
 	"strconv"
 	"strings"
+	"time"
 
 	"go.mongodb.org/mongo-driver/mongo/options"
 )
@@ -11,8 +12,21 @@ func GetApplicationPort() int {
 	return getEnvironmentInt("PORT")
 }
 
+// GetDBDriver is the database engine (DB_DRIVER). Only "sqlite" for now.
+func GetDBDriver() string {
+	return strings.ToLower(getEnvironmentValueWithDefault("DB_DRIVER", "sqlite"))
+}
+
+// GetDataSource is where the database lives (DATA_SOURCE). For sqlite it's
+// the database file path; the connection pragmas are added by the driver.
 func GetDataSource() string {
-	return getEnvironmentValue("DATA_SOURCE")
+	return getEnvironmentValueWithDefault("DATA_SOURCE", "./data/odinls.db")
+}
+
+// GetDBQueryTimeout bounds each statement and each transaction
+// (DB_QUERY_TIMEOUT, seconds; 0 = no limit).
+func GetDBQueryTimeout() time.Duration {
+	return time.Duration(getEnvironmentIntWithDefault("DB_QUERY_TIMEOUT", 15)) * time.Second
 }
 
 func GetJwtSecret() []byte {
@@ -21,10 +35,6 @@ func GetJwtSecret() []byte {
 
 func GetMongoDatabaseName() string {
 	return getEnvironmentValue("MONGO_DB_NAME")
-}
-
-func GetMongoQueryTimeout() int {
-	return getEnvironmentInt("MONGO_DB_QUERY_TIMEOUT")
 }
 
 func GetMongoCred() options.Credential {

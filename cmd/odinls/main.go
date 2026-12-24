@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"path/filepath"
 	"regexp"
 	"strings"
 	"syscall"
@@ -34,7 +35,10 @@ import (
 	"github.com/omareloui/odinls/internal/interfaces"
 	"github.com/omareloui/odinls/internal/logger"
 	"github.com/omareloui/odinls/internal/notifications"
-	"github.com/omareloui/odinls/internal/repositories/mongo"
+	repository "github.com/omareloui/odinls/internal/repositories"
+	sqlrepo "github.com/omareloui/odinls/internal/repositories/sql"
+	"github.com/omareloui/odinls/internal/repositories/sql/sqldb"
+	"github.com/omareloui/odinls/internal/repositories/sql/sqlite"
 	"github.com/omareloui/odinls/internal/sanitizer/conformadaptor"
 	"go.uber.org/zap"
 )
@@ -49,15 +53,19 @@ func init() {
 }
 
 func main() {
-	repo, err := mongo.NewRepository(
-		config.GetDataSource(),
-		config.GetMongoDatabaseName(),
-		config.GetMongoQueryTimeout(),
-	)
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+
+	db, err := openDB(ctx)
 	if err != nil {
-		l := logger.Get()
-		l.Fatal("Error creating repository", zap.Error(err))
+		logger.Get().Fatal("Error opening the database", zap.Error(err))
 	}
+	defer func() {
+		if err := db.Close(); err != nil {
+			log.Println("Closing the database:", err)
+		}
+	}()
+	repo := sqlrepo.NewRepository(db)
 
 	uploadDir := config.GetUploadDir()
 	storage, err := local.New(uploadDir, router.UploadsPrefix)
@@ -75,8 +83,7 @@ func main() {
 	validator := formmap.NewValidator()
 	sanitizer := conformadaptor.NewSanitizer()
 
-	// Mongo has no transactions (NoTx); phase 06 passes the sqldb.DB.
-	app := application.NewApplication(repo, nil, validator, sanitizer, storage, imageproc.New(), privateFiles, application.Options{
+	app := application.NewApplication(repo, db, validator, sanitizer, storage, imageproc.New(), privateFiles, application.Options{
 		CustomMinDepositPercent: config.GetCustomMinDepositPercent(),
 		Payments:                paymentOptions(),
 	})
@@ -109,8 +116,7 @@ func main() {
 		Handler: router.New(h, uploadDir),
 	}
 
-	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
-	defer stop()
+	sweeperDone := sweepExpiredTokens(ctx, repo, time.Hour)
 
 	go func() {
 		log.Printf("Starting to listen on http://localhost:%d\n", port)
@@ -130,6 +136,69 @@ func main() {
 	if err := mailer.Close(shutdownCtx); err != nil {
 		log.Println("Some emails weren't sent:", err)
 	}
+	<-sweeperDone
+}
+
+// openDB opens the DB_DRIVER database at DATA_SOURCE and applies the
+// pending migrations.
+func openDB(ctx context.Context) (*sqldb.DB, error) {
+	switch driver := config.GetDBDriver(); driver {
+	case "sqlite":
+		path := strings.TrimPrefix(config.GetDataSource(), "file:")
+		if strings.Contains(path, "://") || strings.ContainsAny(path, "?#") {
+			return nil, fmt.Errorf("DATA_SOURCE must be a sqlite file path, e.g. ./data/odinls.db, not a URL")
+		}
+		if path != ":memory:" {
+			if err := os.MkdirAll(filepath.Dir(path), 0o750); err != nil {
+				return nil, fmt.Errorf("create the database directory: %w", err)
+			}
+		}
+		return sqlite.Open(ctx, path, config.GetDBQueryTimeout())
+	default:
+		return nil, fmt.Errorf("unsupported DB_DRIVER %q (supported: sqlite)", driver)
+	}
+}
+
+// tokenSweeper is the repository method that drops expired user tokens.
+type tokenSweeper interface {
+	DeleteExpiredUserTokens(ctx context.Context) (int64, error)
+}
+
+// sweepExpiredTokens deletes the expired email verification and password
+// reset tokens every interval until ctx is done; the returned channel closes
+// then. Reads already ignore expired tokens, so this only keeps the table
+// small.
+func sweepExpiredTokens(ctx context.Context, repo repository.Repository, interval time.Duration) <-chan struct{} {
+	done := make(chan struct{})
+	s, ok := repo.(tokenSweeper)
+	if !ok {
+		close(done)
+		return done
+	}
+	sweep := func() {
+		n, err := s.DeleteExpiredUserTokens(ctx)
+		switch {
+		case err != nil && ctx.Err() == nil:
+			logger.Get().Error("Sweeping expired user tokens", zap.Error(err))
+		case n > 0:
+			logger.Get().Info("Swept expired user tokens", zap.Int64("count", n))
+		}
+	}
+	go func() {
+		defer close(done)
+		sweep()
+		t := time.NewTicker(interval)
+		defer t.Stop()
+		for {
+			select {
+			case <-ctx.Done():
+				return
+			case <-t.C:
+				sweep()
+			}
+		}
+	}()
+	return done
 }
 
 // paymentOptions builds the online payment gateways PAYMENTS_ENABLED lists
