@@ -19,9 +19,9 @@ import (
 )
 
 const (
-	userID   = "665dbe5ac352603c7e73fa03"
-	otherID  = "665dbe5ac352603c7e73fa04"
-	clientID = "665dbe5ac352603c7e73fb01"
+	userID   = "01J00000000000000000000010"
+	otherID  = "01J00000000000000000000011"
+	clientID = "01J00000000000000000000016"
 )
 
 var (

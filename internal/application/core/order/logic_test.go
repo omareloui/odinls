@@ -28,13 +28,13 @@ import (
 )
 
 const (
-	orderID   = "665dbe5ac352603c7e73da4f"
-	clientID  = "665dbe5ac352603c7e73fa5e"
-	prodID    = "665dbe5ac352603c7e68fa5e"
-	variantA  = "665dbe5ac352610c7e73fa5e"
-	variantB  = "665dbe5ac352610c7e73fa5f"
-	itemID    = "665dbe5ac352610c7e73fb01"
-	unknownID = "665dbe5ac352603c7e68fa1e"
+	orderID   = "01J00000000000000000000006"
+	clientID  = "01J00000000000000000000014"
+	prodID    = "01J00000000000000000000002"
+	variantA  = "01J00000000000000000000018"
+	variantB  = "01J00000000000000000000019"
+	itemID    = "01J00000000000000000000020"
+	unknownID = "01J00000000000000000000001"
 )
 
 var (
@@ -255,7 +255,7 @@ func storedOrder() *order.Order {
 		Items: []order.Item{{
 			ID:          itemID,
 			Progress:    order.ItemProgressCrafting,
-			CraftsmanID: "665dbe5ac352610c7e73fc01",
+			CraftsmanID: "01J00000000000000000000025",
 			Quantity:    1,
 			Snapshot: order.ItemSnapshot{
 				ProductID: prodID, ProductName: "Minimal Wallet", Category: product.Bags,

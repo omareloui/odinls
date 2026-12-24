@@ -26,7 +26,7 @@ import (
 const (
 	addrID     = "addr1"
 	token      = "tok-123"
-	otherCliID = "665dbe5ac352603c7e73fa99"
+	otherCliID = "01J00000000000000000000015"
 )
 
 // memFiles is an in-memory interfaces.FileStore.

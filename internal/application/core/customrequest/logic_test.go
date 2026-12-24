@@ -30,8 +30,8 @@ import (
 )
 
 const (
-	reqID    = "665dbe5ac352603c7e73fa10"
-	clientID = "665dbe5ac352603c7e73fa5e"
+	reqID    = "01J00000000000000000000012"
+	clientID = "01J00000000000000000000014"
 	ref      = "AB12CD34"
 )
 
@@ -415,7 +415,7 @@ func TestMessages(t *testing.T) {
 func TestGetRequestsStatusFilter(t *testing.T) {
 	d := newDeps(t)
 	live, stale := quoted(time.Hour), quoted(-time.Minute)
-	stale.ID = "665dbe5ac352603c7e73fa11"
+	stale.ID = "01J00000000000000000000013"
 	d.repo.EXPECT().GetRequests(mock.Anything, customrequest.StatusQuoted).Return([]customrequest.CustomRequest{*live, *stale}, nil)
 	d.repo.EXPECT().UpdateRequest(mock.Anything, mock.Anything, mock.Anything).RunAndReturn(returnUpdated)
 

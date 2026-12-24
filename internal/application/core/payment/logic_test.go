@@ -30,8 +30,8 @@ import (
 )
 
 const (
-	orderID  = "665dbe5ac352603c7e73da4f"
-	clientID = "665dbe5ac352603c7e73fa5e"
+	orderID  = "01J00000000000000000000006"
+	clientID = "01J00000000000000000000014"
 	ref      = "ABCD1234"
 	baseURL  = "https://odin.test"
 )
@@ -206,7 +206,7 @@ func newEnv(t *testing.T) *env {
 		orders: &memOrders{MockOrderRepository: order_mock.NewMockOrderRepository(t), ord: order.Order{
 			ID: orderID, Ref: ref, ClientID: clientID, CustomerName: "Mona Adel", CustomerEmail: "mona@example.com",
 			Status: order.StatusPendingConfirmation, Source: order.SourceStorefront,
-			Items: []order.Item{{ID: "665dbe5ac352610c7e73fb01", Quantity: 2, Snapshot: order.ItemSnapshot{
+			Items: []order.Item{{ID: "01J00000000000000000000020", Quantity: 2, Snapshot: order.ItemSnapshot{
 				ProductName: "Minimal Wallet", Category: product.Bags, VariantName: "Black", Price: 300,
 			}}},
 			Timeline: order.Timeline{IssuanceDate: time.Now().Add(-time.Hour)},

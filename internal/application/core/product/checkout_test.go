@@ -12,30 +12,30 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-const unknownVariant = "665dbe5ac352610c7e73ffff"
+const unknownVariant = "01J00000000000000000000026"
 
 func TestResolveLines(t *testing.T) {
 	d := newDeps(t)
 	p := catalogProduct() // variant A visible (300, 30% deposit), B hidden
 	stocked := catalogProduct()
-	stocked.ID = "665dbe5ac352603c7e68fb00"
+	stocked.ID = "01J00000000000000000000003"
 	stocked.Variants = []product.Variant{
-		{ID: "665dbe5ac352610c7e73fb10", Name: "Tan", Suffix: "tan", Price: 150, StockMode: product.InStock, StockQty: 2},
-		{ID: "665dbe5ac352610c7e73fb11", Name: "Red", Suffix: "red", Price: 150, StockMode: product.InStock, StockQty: 0},
+		{ID: "01J00000000000000000000022", Name: "Tan", Suffix: "tan", Price: 150, StockMode: product.InStock, StockQty: 2},
+		{ID: "01J00000000000000000000023", Name: "Red", Suffix: "red", Price: 150, StockMode: product.InStock, StockQty: 0},
 	}
 	unpublished := catalogProduct()
-	unpublished.ID = "665dbe5ac352603c7e68fb01"
+	unpublished.ID = "01J00000000000000000000004"
 	unpublished.Published = false
-	unpublished.Variants = []product.Variant{{ID: "665dbe5ac352610c7e73fb20", Name: "Grey", Suffix: "gry", Price: 99}}
+	unpublished.Variants = []product.Variant{{ID: "01J00000000000000000000024", Name: "Grey", Suffix: "gry", Price: 99}}
 
 	d.repo.EXPECT().GetProductsByVariantIDs(mock.Anything, mock.Anything).Return([]product.Product{*p, *stocked, *unpublished}, nil)
 
 	lines, err := d.svc.ResolveLines(t.Context(), nil, []product.LineRequest{
 		{VariantID: variantA, Quantity: 2},
 		{VariantID: variantB, Quantity: 1},
-		{VariantID: "665dbe5ac352610c7e73fb10", Quantity: 3},
-		{VariantID: "665dbe5ac352610c7e73fb11", Quantity: 1},
-		{VariantID: "665dbe5ac352610c7e73fb20", Quantity: 1},
+		{VariantID: "01J00000000000000000000022", Quantity: 3},
+		{VariantID: "01J00000000000000000000023", Quantity: 1},
+		{VariantID: "01J00000000000000000000024", Quantity: 1},
 		{VariantID: unknownVariant, Quantity: 1},
 	})
 	require.NoError(t, err)

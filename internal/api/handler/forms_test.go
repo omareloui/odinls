@@ -22,12 +22,12 @@ func formRequest(method string, form url.Values) *http.Request {
 
 func TestParseOrderForm(t *testing.T) {
 	form := url.Values{
-		"client_id":             {"665dbe5ac352603c7e73fa5e"},
+		"client_id":             {"01J00000000000000000000014"},
 		"status":                {"CONFIRMED"},
 		"note":                  {"gift wrap"},
 		"issuance_date":         {"2026-12-01"},
 		"due_date":              {"2026-12-20T00:00:00Z"},
-		"item_id-1":             {"665dbe5ac352610c7e73fb01"},
+		"item_id-1":             {"01J00000000000000000000020"},
 		"item_product-1":        {"p2"},
 		"item_variant-1":        {"v2"},
 		"item_quantity-1":       {"3"},
@@ -43,7 +43,7 @@ func TestParseOrderForm(t *testing.T) {
 	ord, err := parseOrderForm(formRequest(http.MethodPut, form))
 	require.NoError(t, err)
 
-	assert.Equal(t, "665dbe5ac352603c7e73fa5e", ord.ClientID)
+	assert.Equal(t, "01J00000000000000000000014", ord.ClientID)
 	assert.Equal(t, order.StatusConfirmed, ord.Status)
 	assert.Equal(t, "gift wrap", ord.Note)
 	assert.Equal(t, time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC), ord.Timeline.IssuanceDate)
@@ -55,7 +55,7 @@ func TestParseOrderForm(t *testing.T) {
 	assert.Equal(t, uint16(1), ord.Items[0].Quantity)
 	assert.Empty(t, ord.Items[0].ID)
 
-	assert.Equal(t, "665dbe5ac352610c7e73fb01", ord.Items[1].ID)
+	assert.Equal(t, "01J00000000000000000000020", ord.Items[1].ID)
 	assert.Equal(t, "v2", ord.Items[1].Snapshot.VariantID)
 	assert.Equal(t, uint16(3), ord.Items[1].Quantity)
 	assert.Equal(t, 1250.5, ord.Items[1].CustomUnitPrice)
@@ -73,7 +73,7 @@ func TestPopulateProductForm(t *testing.T) {
 	form := url.Values{
 		"name":                          {"Wallet"},
 		"category":                      {"BAGS"},
-		"variant_id-0":                  {"665dbe5ac352610c7e73fa5e"},
+		"variant_id-0":                  {"01J00000000000000000000018"},
 		"variant_name-0":                {"Black"},
 		"variant_suffix-0":              {"blk"},
 		"variant_time_to_craft-0":       {"90"},
@@ -102,7 +102,7 @@ func TestPopulateProductForm(t *testing.T) {
 	require.Len(t, prod.Variants, 2)
 
 	v := prod.Variants[0]
-	assert.Equal(t, "665dbe5ac352610c7e73fa5e", v.ID)
+	assert.Equal(t, "01J00000000000000000000018", v.ID)
 	assert.Equal(t, "Black", v.Name)
 	assert.Equal(t, 90*time.Minute, v.TimeToCraft)
 	assert.Equal(t, float64(300), v.Price)

@@ -10,7 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-const paymentID = "665dbe5ac352603c7e73ff01"
+const paymentID = "01J00000000000000000000017"
 
 func TestOnlineAmount(t *testing.T) {
 	t.Run("awaiting deposit can pay the deposit or the whole order", func(t *testing.T) {

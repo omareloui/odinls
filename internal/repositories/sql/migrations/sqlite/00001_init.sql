@@ -173,7 +173,8 @@ CREATE INDEX products_category_idx ON products (category, number);
 -- Old slugs keep resolving (redirect) and can't be taken by other products.
 CREATE TABLE product_slug_history (
     slug       TEXT PRIMARY KEY,
-    product_id TEXT NOT NULL REFERENCES products (id) ON DELETE CASCADE
+    product_id TEXT NOT NULL REFERENCES products (id) ON DELETE CASCADE,
+    position   INTEGER NOT NULL DEFAULT 0
 );
 CREATE INDEX product_slug_history_product_idx ON product_slug_history (product_id);
 

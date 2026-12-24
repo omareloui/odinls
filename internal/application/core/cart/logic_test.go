@@ -17,8 +17,8 @@ import (
 )
 
 const (
-	variantA = "665dbe5ac352610c7e73fa5e"
-	variantB = "665dbe5ac352610c7e73fa5f"
+	variantA = "01J00000000000000000000018"
+	variantB = "01J00000000000000000000019"
 )
 
 var customer = &jwtadapter.AccessClaims{ID: "u1", Role: user.NoAuthority}

@@ -24,9 +24,9 @@ func (a actor) ActorID() string          { return a.id }
 func (a actor) ActorRole() user.RoleEnum { return a.role }
 
 const (
-	superID  = "665dbe5ac352603c7e73fa01"
-	adminID  = "665dbe5ac352603c7e73fa02"
-	normalID = "665dbe5ac352603c7e73fa03"
+	superID  = "01J00000000000000000000008"
+	adminID  = "01J00000000000000000000009"
+	normalID = "01J00000000000000000000010"
 )
 
 var (

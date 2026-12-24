@@ -23,9 +23,9 @@ import (
 )
 
 const (
-	prodID   = "665dbe5ac352603c7e68fa5e"
-	variantA = "665dbe5ac352610c7e73fa5e"
-	variantB = "665dbe5ac352610c7e73fa5f"
+	prodID   = "01J00000000000000000000002"
+	variantA = "01J00000000000000000000018"
+	variantB = "01J00000000000000000000019"
 )
 
 var (
@@ -319,7 +319,7 @@ func TestUpdateProductImage(t *testing.T) {
 func TestUpdateProductImageUnknownVariant(t *testing.T) {
 	d := newDeps(t)
 	d.repo.EXPECT().GetProductByID(mock.Anything, prodID).Return(storedProduct(), nil)
-	_, err := d.svc.UpdateProductImage(t.Context(), adminClaims, prodID, "b", "", []string{"665dbe5ac352610c7e73ffff"})
+	_, err := d.svc.UpdateProductImage(t.Context(), adminClaims, prodID, "b", "", []string{"01J00000000000000000000026"})
 	assert.ErrorIs(t, err, errs.ErrInvalidID)
 }
 

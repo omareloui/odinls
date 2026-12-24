@@ -16,8 +16,8 @@ import (
 )
 
 const (
-	craftsmanID = "665dbe5ac352603c7e73cc01"
-	item2ID     = "665dbe5ac352610c7e73fb02"
+	craftsmanID = "01J00000000000000000000005"
+	item2ID     = "01J00000000000000000000021"
 )
 
 // trackedOrder is a storefront order with a made-to-order item and an
