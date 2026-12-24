@@ -13,34 +13,34 @@ const StoreDocID = "store"
 // URL), editable by admins from the dashboard. Every field is optional; the
 // storefront hides what's empty.
 type StoreSettings struct {
-	ID string `json:"-" formfield:"-" bson:"_id,omitempty"`
+	ID string `json:"-" formfield:"-"`
 
 	// WhatsApp is the WhatsApp number in international format, digits only
 	// (e.g. 201001234567).
-	WhatsApp  string `json:"whatsapp" formfield:"whatsapp" bson:"whatsapp,omitempty" conform:"num" validate:"omitempty,numeric,min=8,max=15"`
-	Email     string `json:"email" formfield:"email" bson:"email,omitempty" conform:"trim,lower" validate:"omitempty,email,max=255"`
-	Instagram string `json:"instagram" formfield:"instagram" bson:"instagram,omitempty" conform:"trim" validate:"omitempty,http_url,max=255"`
-	Facebook  string `json:"facebook" formfield:"facebook" bson:"facebook,omitempty" conform:"trim" validate:"omitempty,http_url,max=255"`
-	Address   string `json:"address" formfield:"address" bson:"address,omitempty" conform:"trim" validate:"max=500"`
-	MapsURL   string `json:"maps_url" formfield:"maps_url" bson:"maps_url,omitempty" conform:"trim" validate:"omitempty,http_url,max=1000"`
+	WhatsApp  string `json:"whatsapp" formfield:"whatsapp" conform:"num" validate:"omitempty,numeric,min=8,max=15"`
+	Email     string `json:"email" formfield:"email" conform:"trim,lower" validate:"omitempty,email,max=255"`
+	Instagram string `json:"instagram" formfield:"instagram" conform:"trim" validate:"omitempty,http_url,max=255"`
+	Facebook  string `json:"facebook" formfield:"facebook" conform:"trim" validate:"omitempty,http_url,max=255"`
+	Address   string `json:"address" formfield:"address" conform:"trim" validate:"max=500"`
+	MapsURL   string `json:"maps_url" formfield:"maps_url" conform:"trim" validate:"omitempty,http_url,max=1000"`
 
 	// SiteURL is the storefront's public base URL (e.g.
 	// https://odinleather.com), used for canonical links, OpenGraph and the
 	// sitemap. When empty, the request's host is used.
-	SiteURL string `json:"site_url" formfield:"site_url" bson:"site_url,omitempty" conform:"trim" validate:"omitempty,http_url,max=255"`
+	SiteURL string `json:"site_url" formfield:"site_url" conform:"trim" validate:"omitempty,http_url,max=255"`
 
 	// PickupEnabled offers free pickup from the atelier at checkout. It
 	// needs Address to be set.
-	PickupEnabled bool `json:"pickup_enabled" formfield:"pickup_enabled" bson:"pickup_enabled"`
+	PickupEnabled bool `json:"pickup_enabled" formfield:"pickup_enabled"`
 
 	// Manual transfer details shown to customers who owe a deposit.
 
 	// InstaPay is the InstaPay address (e.g. odin@instapay) or number.
-	InstaPay string `json:"instapay" formfield:"instapay" bson:"instapay,omitempty" conform:"trim" validate:"max=100"`
+	InstaPay string `json:"instapay" formfield:"instapay" conform:"trim" validate:"max=100"`
 	// VodafoneCash is the Vodafone Cash wallet number, digits only.
-	VodafoneCash string `json:"vodafone_cash" formfield:"vodafone_cash" bson:"vodafone_cash,omitempty" conform:"num" validate:"omitempty,numeric,min=8,max=15"`
+	VodafoneCash string `json:"vodafone_cash" formfield:"vodafone_cash" conform:"num" validate:"omitempty,numeric,min=8,max=15"`
 
-	UpdatedAt time.Time `json:"updated_at" formfield:"-" bson:"updated_at"`
+	UpdatedAt time.Time `json:"updated_at" formfield:"-"`
 }
 
 // WhatsAppURL is the wa.me chat link, or "" when no number is set.

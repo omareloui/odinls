@@ -4,8 +4,6 @@ import (
 	"strconv"
 	"strings"
 	"time"
-
-	"go.mongodb.org/mongo-driver/mongo/options"
 )
 
 func GetApplicationPort() int {
@@ -31,17 +29,6 @@ func GetDBQueryTimeout() time.Duration {
 
 func GetJwtSecret() []byte {
 	return []byte(getEnvironmentValue("TOKEN_SECRET"))
-}
-
-func GetMongoDatabaseName() string {
-	return getEnvironmentValue("MONGO_DB_NAME")
-}
-
-func GetMongoCred() options.Credential {
-	return options.Credential{
-		Username: getEnvironmentValue("MONGO_DB_USER"),
-		Password: getEnvironmentValue("MONGO_DB_PASSWORD"),
-	}
 }
 
 func GetLogLevel() int {

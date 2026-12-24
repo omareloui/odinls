@@ -12,7 +12,7 @@ the roadmap and known bugs (e.g. order updating is broken).
 ## Commands
 
 ```bash
-docker compose --profile dev up --watch --build   # dev: MongoDB + odinls-dev (Air live reload)
+docker compose --profile dev up --watch --build   # dev: odinls-dev (Air live reload) + Mailpit
 pnpm install && pnpm css:dev                      # Tailwind watch (run alongside)
 
 make build        # templ generate + css + go build -o ./tmp/main ./cmd/odinls
@@ -38,19 +38,21 @@ go test -v -run TestName ./internal/application/core/order/   # single test
 ## Architecture
 
 Request flow: `router` → middleware → `handler` → `Application.<X>Service` →
-`<X>Repository` (MongoDB) → back to handler, which returns a Templ component.
+`<X>Repository` (SQL, SQLite today) → back to handler, which returns a Templ component.
 
 ### Domains (`internal/application/core/<domain>/`)
 
 Each domain (cart, client, counter, customrequest, material, order, payment,
 product, settings, shipping, supplier, user) holds:
-`model.go` (structs with `bson`, `validate`, and sanitizer tags), `service.go`
+`model.go` (structs with `json`, `formfield`, `validate`, and sanitizer tags;
+no storage tags), `service.go`
 (the `<X>Service` interface), `repository.go` (the `<X>Repository` interface),
 `logic.go` (service implementation), optionally `enums.go` / `opts.go`.
 
 Service conventions (see `core/supplier/logic.go`):
 
-- Every method takes `*jwtadapter.AccessClaims` first. **Authorization lives in
+- Every method takes `ctx context.Context` first (handlers pass
+  `r.Context()`; it carries the transaction), then `*jwtadapter.AccessClaims`. **Authorization lives in
   the service layer**, e.g. `claims.Role.IsAdmin()`, `IsModerator()`,
   `claims.IsCraftsman()`, `claims.IsStaff()` (moderator+ or craftsman); return
   `errs.ErrForbidden` on failure. Staff reads use `IsStaff()`; order/product/
@@ -106,7 +108,7 @@ Service conventions (see `core/supplier/logic.go`):
   reference images in the private `FileStore` under `requests/<ref>/`, streamed
   by `GetAccountRequestImage`/`GetRequestImage`), staff quote it at
   `/dashboard/requests/{id}` (price, deposit ≥ `CUSTOM_MIN_DEPOSIT_PERCENT`, lead
-  time, valid until) and both sides talk in a message thread (atomic `$push`).
+  time, valid until) and both sides talk in a message thread (append-only `custom_request_messages` rows).
   Quotes past `ValidUntil` become `EXPIRED` lazily on read; staff can re-quote.
   Accepting at `/account/requests/{ref}` calls `OrderService.PlaceCustomOrder`
   (system flow, idempotent on the `custom-request:<id>` checkout token): a
@@ -140,7 +142,7 @@ Service conventions (see `core/supplier/logic.go`):
   emails go to `Order.CustomerEmail` (so staff orders usually send none);
   staff ones to `ADMIN_NOTIFY_EMAILS`. Test emission with `events.Recorder`.
 - Email verification / password reset (`core/user/tokens.go`): one-time
-  tokens in `user_tokens` (sha256 hash only, TTL index, bound to the email
+  tokens in `user_tokens` (sha256 hash only, expired rows swept hourly by `main`, bound to the email
   they went to, 1 min cooldown, newest only). `VerifyEmail`,
   `RequestPasswordReset` (silent for unknown emails), `CheckPasswordResetToken`
   and `ResetPassword` (also verifies the email) are system-level: the token is
@@ -176,17 +178,37 @@ Service conventions (see `core/supplier/logic.go`):
   into every page's context by `Handler.StoreContext`; views read it with
   `settings.FromContext(ctx)`.
 
-Wiring is in `core/application.go`; `cmd/odinls/main.go` builds the Mongo repo,
+Wiring is in `core/application.go`; `cmd/odinls/main.go` opens the database
+(`sqlite.Open`, which runs the migrations), passes the `*sqldb.DB` as both
+the SQL repository's DB and the app's `Transactor`, runs an hourly sweeper of
+expired `user_tokens`, and builds
 the formmap validator (registers custom `not_blank` and
 `alphanum_with_underscore` validators), and the conform sanitizer.
 
 ### Repositories
 
 `internal/repositories/repository.go` defines a composite `Repository` that
-embeds every domain's repository interface; `internal/repositories/mongo/`
-implements it on one struct. Use the generic helpers in `mongo/utils.go`
-(`Get`, `GetByID`, `InsertStruct`, `UpdateStructByID`, `PopulateAggregation`
-for `$lookup`-based population, etc.) rather than raw driver calls.
+embeds every domain's repository interface; `internal/repositories/sql/`
+implements it on one struct over `sqldb.DB`.
+
+- `sql/sqldb`: the engine-agnostic layer (`database/sql` + sqlx). `DB.Q(ctx)`
+  is the tx in ctx or the pool; `WithinTx` (nested calls join, retries
+  `Dialect.Retryable` errors), `AfterCommit`. Generic helpers `Get[T]`,
+  `Select[T]`, `Exec`, `ExecOne` (0 rows → not found), `Insert`,
+  `UpdateByID`, `ReplaceChildren` + `Attach` (child tables), `In`, `Where`,
+  `JSON[T]` columns, `Norm`/`Now`/`T` (UTC, microseconds), `NullTime`,
+  `NullString`, `CheckID`. Write SQL with `?`; it's rebound per dialect.
+  Errors map through `Dialect.MapError` (unique → `ErrDocumentAlreadyExists`,
+  FK → `ErrInvalidID`, no rows → `ErrDocumentNotFound`).
+- `sql/sqlite`: the SQLite `Dialect` (modernc.org/sqlite, cgo-free; WAL,
+  `BEGIN IMMEDIATE`, FTS5 product search) and `Open`/`Migrate`.
+- `sql/migrations/<dialect>/`: goose SQL migrations, embedded and run on
+  start. Add a new numbered file; never edit an applied one. Postgres later is
+  a new dialect plus `migrations/postgres/`.
+- Repos scan into private `<x>Row` structs (`db` tags) and convert with
+  `toDomain()`; nested data that's queried or appended lives in child
+  tables, whole-blob data in `JSON[T]` columns. Ids are ULIDs (`internal/ids`).
+- Integration tests run on a fresh migrated file DB (`newTestRepo`).
 
 ### Adapters
 
@@ -233,15 +255,18 @@ resizes to `product.ImageSizes`, encodes WebP via cgo-free `gen2brain/webp`).
 ### Adding a new domain
 
 Touch: `core/<domain>/` files, `repositories/repository.go` (embed interface),
-`repositories/mongo/<domain>.go`, `core/application.go`, `handler/handler.go`
+a migration in `repositories/sql/migrations/sqlite/`,
+`repositories/sql/<domain>.go` (+ `_test.go`), `core/application.go`, `handler/handler.go`
 interface + `handler/<domain>.go`, `router/router.go`, `web/views/<domain>.templ`,
 and `.mockery.yaml`.
 
 ## Configuration
 
 Env vars (see `.env.example`; `.env` is optional when vars come from the
-environment): `PORT`, `DATA_SOURCE`, `MONGO_DB_NAME`, `MONGO_DB_USER`,
-`MONGO_DB_PASSWORD`, `MONGO_DB_QUERY_TIMEOUT` (seconds), `TOKEN_SECRET`; optional
+environment): `PORT`, `TOKEN_SECRET`; optional `DB_DRIVER` (default `sqlite`,
+the only one), `DATA_SOURCE` (the SQLite file, default `./data/odinls.db`, a
+Docker volume; its directory is created on start), `DB_QUERY_TIMEOUT` (seconds
+per statement/transaction, default 15, 0 = none),
 `UPLOAD_DIR` (default `./uploads`, a Docker volume), `PRIVATE_UPLOAD_DIR` (default
 `./private-uploads`, a Docker volume, never served), `UPLOAD_MAX_MB` (default 10),
 `PUBLIC_BASE_URL` and `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET` (Google sign-in is

@@ -65,16 +65,16 @@ type PersonalizationField struct {
 	// Key identifies the field in carts and orders. It's generated from the
 	// label when empty and kept across edits, so renaming a label doesn't
 	// break carts.
-	Key   string                  `json:"key" bson:"key" conform:"trim,lower"`
-	Label string                  `json:"label" bson:"label" conform:"trim" validate:"required,max=80"`
-	Kind  PersonalizationKindEnum `json:"kind" bson:"kind" conform:"trim,upper" validate:"required,oneof=TEXT SELECT"`
+	Key   string                  `json:"key" conform:"trim,lower"`
+	Label string                  `json:"label" conform:"trim" validate:"required,max=80"`
+	Kind  PersonalizationKindEnum `json:"kind" conform:"trim,upper" validate:"required,oneof=TEXT SELECT"`
 	// Options are a select field's choices.
-	Options []string `json:"options,omitzero" bson:"options,omitempty"`
+	Options []string `json:"options,omitzero"`
 	// MaxLen caps a text field's length in characters (0 = the default).
-	MaxLen   int  `json:"max_len,omitzero" bson:"max_len,omitempty" validate:"gte=0,lte=500"`
-	Required bool `json:"required" bson:"required"`
+	MaxLen   int  `json:"max_len,omitzero" validate:"gte=0,lte=500"`
+	Required bool `json:"required"`
 	// Surcharge is added to the unit price when the field is filled in.
-	Surcharge float64 `json:"surcharge,omitzero" bson:"surcharge,omitempty" validate:"gte=0"`
+	Surcharge float64 `json:"surcharge,omitzero" validate:"gte=0"`
 }
 
 // Limit is the most characters a text field takes.
@@ -88,11 +88,11 @@ func (f *PersonalizationField) Limit() int {
 // PersonalizationValue is what a customer filled in for one field, as an
 // order keeps it.
 type PersonalizationValue struct {
-	Key   string `json:"key" bson:"key"`
-	Label string `json:"label" bson:"label"`
-	Value string `json:"value" bson:"value"`
+	Key   string `json:"key"`
+	Label string `json:"label"`
+	Value string `json:"value"`
 	// Surcharge is the field's surcharge per unit when it was ordered.
-	Surcharge float64 `json:"surcharge,omitzero" bson:"surcharge,omitempty"`
+	Surcharge float64 `json:"surcharge,omitzero"`
 }
 
 // PersonalizationError says which field of a personalization is wrong.

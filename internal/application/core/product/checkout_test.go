@@ -59,7 +59,7 @@ func TestResolveLines(t *testing.T) {
 }
 
 // stockRepo is an atomic in-memory stock store, standing in for the
-// filtered $inc of the Mongo repository.
+// conditional decrement of the SQL repository.
 type stockRepo struct {
 	mu    sync.Mutex
 	stock map[string]int

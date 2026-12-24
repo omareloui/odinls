@@ -4,13 +4,13 @@ package supplier
 import "time"
 
 type Supplier struct {
-	ID string `json:"id" formfield:"-" bson:"_id"`
+	ID string `json:"id" formfield:"-"`
 
-	Name     string `json:"name" formfield:"name" bson:"name"`
-	Location string `json:"location" formfield:"location" bson:"location,omitempty"`
+	Name     string `json:"name" formfield:"name"`
+	Location string `json:"location" formfield:"location"`
 
-	Tags []string `json:"tags" formfield:"tags" bson:"tags"`
+	Tags []string `json:"tags" formfield:"tags"`
 
-	CreatedAt time.Time `json:"created_at" bson:"created_at"`
-	UpdatedAt time.Time `json:"updated_at" bson:"updated_at"`
+	CreatedAt time.Time `json:"created_at"`
+	UpdatedAt time.Time `json:"updated_at"`
 }

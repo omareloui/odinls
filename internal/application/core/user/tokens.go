@@ -45,15 +45,15 @@ var (
 // Token is a one-time token sent by email (verification, password reset).
 // Only its hash is stored, so a database leak doesn't hand out live links.
 type Token struct {
-	ID     string    `bson:"_id,omitempty"`
-	UserID string    `bson:"user_id"`
-	Kind   TokenKind `bson:"kind"`
-	Hash   string    `bson:"hash"`
+	ID     string
+	UserID string
+	Kind   TokenKind
+	Hash   string
 	// Email is the address the token was sent to. The token is only good
 	// while the user still has it.
-	Email     string    `bson:"email"`
-	ExpiresAt time.Time `bson:"expires_at"`
-	CreatedAt time.Time `bson:"created_at"`
+	Email     string
+	ExpiresAt time.Time
+	CreatedAt time.Time
 }
 
 // PasswordReset is a new password set through a reset link.

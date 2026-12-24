@@ -54,16 +54,16 @@ Implement this to make the material cost dynamically calculable.
 
 ```go
 type Materials struct {
-  ID: primitive.ObjectID;
+  ID: string; // ULID
   Kind: string; // enum: "leather" | "hardware" | "fabric" | "dye"
-  Supplier: primitive.ObjectID;
+  Supplier: string; // ULID
   PricePerUnit: float64;
   Unit: string; // enum: "ft²" | "unit" | "piece" | ...
   InventoryCount: float64;
 }
 
 type Supplier struct {
-  ID: primitive.ObjectID;
+  ID: string; // ULID
   Name: string;
   Location: string;
   Notes: string;
@@ -72,7 +72,7 @@ type Supplier struct {
 type Variant struct {
   // ...
   RequiredMaterilas struct {
-    material: primitive.ObjectID;
+    material: string; // ULID
     Units: float64;
   }
 }

@@ -23,36 +23,36 @@ const (
 )
 
 type Product struct {
-	ID     string `json:"id" formfield:"-" bson:"_id,omitempty"`
-	Number uint8  `json:"number" formfield:"-" bson:"number,omitempty"`
+	ID     string `json:"id" formfield:"-"`
+	Number uint8  `json:"number" formfield:"-"`
 
-	Name        string       `json:"name" formfield:"name" bson:"name,omitempty" conform:"trim,title" validate:"required,min=3,max=255"`
-	Description string       `json:"description" formfield:"description" bson:"description,omitempty" conform:"trim"`
-	Category    CategoryEnum `json:"category" formfield:"category" bson:"category,omitempty" conform:"trim,upper" validate:"required,oneof=UNKNOWN BACK_PACKS BAGS BOOKMARKS BRACELETS CUFFS DESK_PADS FOLDERS HAIR_SLIDERS HAND_BAGS MASKS PHONE_CASES TOOLS WALLETS"`
+	Name        string       `json:"name" formfield:"name" conform:"trim,title" validate:"required,min=3,max=255"`
+	Description string       `json:"description" formfield:"description" conform:"trim"`
+	Category    CategoryEnum `json:"category" formfield:"category" conform:"trim,upper" validate:"required,oneof=UNKNOWN BACK_PACKS BAGS BOOKMARKS BRACELETS CUFFS DESK_PADS FOLDERS HAIR_SLIDERS HAND_BAGS MASKS PHONE_CASES TOOLS WALLETS"`
 
 	// Slug is the product's public URL segment. It's generated from the name
 	// when left empty, and is unique across products (including their
 	// SlugHistory).
-	Slug string `json:"slug" formfield:"slug" bson:"slug,omitempty" conform:"trim,lower" validate:"required,max=120"`
+	Slug string `json:"slug" formfield:"slug" conform:"trim,lower" validate:"required,max=120"`
 	// SlugHistory holds previous slugs, so old links redirect to the current
 	// one.
-	SlugHistory []string `json:"slug_history" formfield:"-" bson:"slug_history,omitempty"`
+	SlugHistory []string `json:"slug_history" formfield:"-"`
 
-	Published      bool    `json:"published" formfield:"published" bson:"published"`
-	Featured       bool    `json:"featured" formfield:"featured" bson:"featured"`
-	DepositPercent float64 `json:"deposit_percent" formfield:"deposit_percent" bson:"deposit_percent" validate:"gte=0,lte=100"`
+	Published      bool    `json:"published" formfield:"published"`
+	Featured       bool    `json:"featured" formfield:"featured"`
+	DepositPercent float64 `json:"deposit_percent" formfield:"deposit_percent" validate:"gte=0,lte=100"`
 
 	// Images are managed through the image endpoints, never the product form.
-	Images []Image `json:"images" formfield:"-" bson:"images,omitempty"`
+	Images []Image `json:"images" formfield:"-"`
 
 	// Personalization lists what customers can personalize (initials, a
 	// thread color, ...). A personalized piece always asks for a deposit.
-	Personalization []PersonalizationField `json:"personalization" formfield:"-" bson:"personalization" validate:"dive"`
+	Personalization []PersonalizationField `json:"personalization" formfield:"-" validate:"dive"`
 
-	Variants []Variant `json:"variants" formfield:"variant" bson:"variants" validate:"required,min=1,dive"`
+	Variants []Variant `json:"variants" formfield:"variant" validate:"required,min=1,dive"`
 
-	CreatedAt time.Time `json:"created_at" formfield:"-" bson:"created_at"`
-	UpdatedAt time.Time `json:"updated_at" formfield:"-" bson:"updated_at"`
+	CreatedAt time.Time `json:"created_at" formfield:"-"`
+	UpdatedAt time.Time `json:"updated_at" formfield:"-"`
 }
 
 func (p *Product) SKU() string {
@@ -60,46 +60,46 @@ func (p *Product) SKU() string {
 }
 
 type MaterialUsage struct {
-	MaterialID string  `json:"material_id" formfield:"material_id" bson:"material_id"`
-	Quantity   float64 `json:"quantity" formfield:"quantity" bson:"quantity"`
+	MaterialID string  `json:"material_id" formfield:"material_id"`
+	Quantity   float64 `json:"quantity" formfield:"quantity"`
 
-	Material *material.Material `json:"material" formfield:"-" bson:"populated_material"`
+	Material *material.Material `json:"material" formfield:"-"`
 }
 
 type Variant struct {
-	ID          string `json:"id" formfield:"-" bson:"_id,omitempty"`
-	Suffix      string `json:"suffix" formfield:"variant.suffix" bson:"suffix,omitempty" conform:"trim,lower" validate:"required,min=2,max=255"`
-	Name        string `json:"name" formfield:"name" bson:"name,omitempty" conform:"trim,title" validate:"required,min=3,max=255"`
-	Description string `json:"description" formfield:"description" conform:"trim" bson:"description,omitempty"`
+	ID          string `json:"id" formfield:"-"`
+	Suffix      string `json:"suffix" formfield:"variant.suffix" conform:"trim,lower" validate:"required,min=2,max=255"`
+	Name        string `json:"name" formfield:"name" conform:"trim,title" validate:"required,min=3,max=255"`
+	Description string `json:"description" formfield:"description" conform:"trim"`
 
 	// The options that make this variant
-	Options map[string]string `json:"options" formfield:"options" bson:"options,omitempty"`
+	Options map[string]string `json:"options" formfield:"options"`
 
-	MaterialUsage []MaterialUsage `json:"material_usage" formfield:"material" bson:"material_usage"`
+	MaterialUsage []MaterialUsage `json:"material_usage" formfield:"material"`
 
-	Price          float64 `json:"price" formfield:"price" bson:"price"`
-	WholesalePrice float64 `json:"wholesale_price" formfield:"wholesale_price" bson:"wholesale_price"`
+	Price          float64 `json:"price" formfield:"price"`
+	WholesalePrice float64 `json:"wholesale_price" formfield:"wholesale_price"`
 
-	TimeToCraft time.Duration `json:"time_to_craft" formfield:"time_to_craft" bson:"time_to_craft,omitempty"`
-	ProductSKU  string        `json:"-" formfield:"-" bson:"-"`
+	TimeToCraft time.Duration `json:"time_to_craft" formfield:"time_to_craft"`
+	ProductSKU  string        `json:"-" formfield:"-"`
 
-	Hidden    bool          `json:"hidden" formfield:"hidden" bson:"hidden"`
-	StockMode StockModeEnum `json:"stock_mode" formfield:"stock_mode" bson:"stock_mode,omitempty" validate:"omitempty,oneof=MADE_TO_ORDER IN_STOCK"`
-	StockQty  int           `json:"stock_qty" formfield:"stock_qty" bson:"stock_qty" validate:"gte=0"`
+	Hidden    bool          `json:"hidden" formfield:"hidden"`
+	StockMode StockModeEnum `json:"stock_mode" formfield:"stock_mode" validate:"omitempty,oneof=MADE_TO_ORDER IN_STOCK"`
+	StockQty  int           `json:"stock_qty" formfield:"stock_qty" validate:"gte=0"`
 
 	// Images override the product images for this variant when set. Managed
 	// through the image endpoints, never the product form.
-	Images []Image `json:"images" formfield:"-" bson:"images,omitempty"`
+	Images []Image `json:"images" formfield:"-"`
 }
 
 // Image is an uploaded product photo, stored in several sizes.
 type Image struct {
 	// ID is the content hash the stored files are keyed by.
-	ID  string `json:"id" bson:"id"`
-	Alt string `json:"alt" bson:"alt,omitempty"`
+	ID  string `json:"id"`
+	Alt string `json:"alt"`
 	// Sizes maps a size name (see ImageSizes) to its public URL.
-	Sizes map[string]string `json:"sizes" bson:"sizes"`
-	Order int               `json:"order" bson:"order"`
+	Sizes map[string]string `json:"sizes"`
+	Order int               `json:"order"`
 }
 
 // URL returns the image's public URL for size, falling back to any other

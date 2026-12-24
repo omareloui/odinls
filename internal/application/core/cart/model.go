@@ -17,21 +17,21 @@ const (
 )
 
 type Cart struct {
-	ID     string `json:"id" bson:"_id,omitempty"`
-	UserID string `json:"user_id" bson:"user_id"`
-	Items  []Item `json:"items" bson:"items"`
+	ID     string `json:"id"`
+	UserID string `json:"user_id"`
+	Items  []Item `json:"items"`
 
-	UpdatedAt time.Time `json:"updated_at" bson:"updated_at"`
+	UpdatedAt time.Time `json:"updated_at"`
 }
 
 type Item struct {
-	VariantID string `json:"variant_id" bson:"variant_id"`
+	VariantID string `json:"variant_id"`
 	// Personalization maps the product's personalization field keys to
 	// what the customer filled in. The same variant personalized
 	// differently makes separate lines.
-	Personalization map[string]string `json:"personalization,omitzero" bson:"personalization,omitempty"`
-	Quantity        int               `json:"quantity" bson:"quantity"`
-	AddedAt         time.Time         `json:"added_at" bson:"added_at"`
+	Personalization map[string]string `json:"personalization,omitzero"`
+	Quantity        int               `json:"quantity"`
+	AddedAt         time.Time         `json:"added_at"`
 }
 
 // LineKey identifies a cart line: a variant and its personalization.

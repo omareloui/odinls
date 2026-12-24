@@ -25,54 +25,54 @@ const (
 )
 
 type CustomRequest struct {
-	ID  string `json:"id" bson:"_id,omitempty"`
-	Ref string `json:"ref" bson:"ref"`
+	ID  string `json:"id"`
+	Ref string `json:"ref"`
 
-	UserID        string `json:"user_id" bson:"user"`
-	ClientID      string `json:"client_id" bson:"client"`
-	CustomerName  string `json:"customer_name" bson:"customer_name,omitempty"`
-	CustomerEmail string `json:"customer_email,omitzero" bson:"customer_email,omitempty"`
+	UserID        string `json:"user_id"`
+	ClientID      string `json:"client_id"`
+	CustomerName  string `json:"customer_name"`
+	CustomerEmail string `json:"customer_email,omitzero"`
 
-	Category    product.CategoryEnum `json:"category" bson:"category"`
-	Description string               `json:"description" bson:"description"`
+	Category    product.CategoryEnum `json:"category"`
+	Description string               `json:"description"`
 	// ReferenceImages are private: shown only to the customer and staff.
-	ReferenceImages []Attachment `json:"reference_images,omitzero" bson:"reference_images,omitempty"`
+	ReferenceImages []Attachment `json:"reference_images,omitzero"`
 	// Budget is the customer's free-text budget (optional).
-	Budget string `json:"budget,omitzero" bson:"budget,omitempty"`
+	Budget string `json:"budget,omitzero"`
 	// DesiredDate is when the customer would like the piece (optional).
-	DesiredDate time.Time `json:"desired_date,omitzero" bson:"desired_date,omitempty"`
+	DesiredDate time.Time `json:"desired_date,omitzero"`
 
-	Status StatusEnum `json:"status" bson:"status"`
-	Quote  *Quote     `json:"quote,omitzero" bson:"quote,omitempty"`
+	Status StatusEnum `json:"status"`
+	Quote  *Quote     `json:"quote,omitzero"`
 	// Messages are the customer ↔ staff thread, oldest first.
-	Messages []Message `json:"messages,omitzero" bson:"messages,omitempty"`
+	Messages []Message `json:"messages,omitzero"`
 
 	// ClosedBy and CloseNote say who declined or canceled the request,
 	// and why.
-	ClosedBy  ClosedByEnum `json:"closed_by,omitzero" bson:"closed_by,omitempty"`
-	CloseNote string       `json:"close_note,omitzero" bson:"close_note,omitempty"`
+	ClosedBy  ClosedByEnum `json:"closed_by,omitzero"`
+	CloseNote string       `json:"close_note,omitzero"`
 
 	// OrderID and OrderRef are the order placed on accepting the quote.
-	OrderID    string    `json:"order_id,omitzero" bson:"order,omitempty"`
-	OrderRef   string    `json:"order_ref,omitzero" bson:"order_ref,omitempty"`
-	AcceptedAt time.Time `json:"accepted_at,omitzero" bson:"accepted_at,omitempty"`
+	OrderID    string    `json:"order_id,omitzero"`
+	OrderRef   string    `json:"order_ref,omitzero"`
+	AcceptedAt time.Time `json:"accepted_at,omitzero"`
 
-	CreatedAt time.Time `json:"created_at" bson:"created_at"`
-	UpdatedAt time.Time `json:"updated_at" bson:"updated_at"`
+	CreatedAt time.Time `json:"created_at"`
+	UpdatedAt time.Time `json:"updated_at"`
 }
 
 // Quote is the staff's offer for a request.
 type Quote struct {
-	Price          float64 `json:"price" bson:"price"`
-	DepositPercent float64 `json:"deposit_percent" bson:"deposit_percent"`
+	Price          float64 `json:"price"`
+	DepositPercent float64 `json:"deposit_percent"`
 	// LeadTimeDays is how long crafting takes once the deposit is in.
-	LeadTimeDays int       `json:"lead_time_days" bson:"lead_time_days"`
-	Note         string    `json:"note,omitzero" bson:"note,omitempty"`
-	ValidUntil   time.Time `json:"valid_until" bson:"valid_until"`
+	LeadTimeDays int       `json:"lead_time_days"`
+	Note         string    `json:"note,omitzero"`
+	ValidUntil   time.Time `json:"valid_until"`
 
-	QuotedBy     string    `json:"quoted_by" bson:"quoted_by"`
-	QuotedByName string    `json:"quoted_by_name,omitzero" bson:"quoted_by_name,omitempty"`
-	QuotedAt     time.Time `json:"quoted_at" bson:"quoted_at"`
+	QuotedBy     string    `json:"quoted_by"`
+	QuotedByName string    `json:"quoted_by_name,omitzero"`
+	QuotedAt     time.Time `json:"quoted_at"`
 }
 
 // DepositAmount is the quoted deposit, rounded up to a whole pound (as the
@@ -83,19 +83,19 @@ func (q *Quote) DepositAmount() float64 {
 
 // Attachment is a private file attached to a request.
 type Attachment struct {
-	ID          string `json:"id" bson:"id"`
-	FileKey     string `json:"-" bson:"file_key"`
-	ContentType string `json:"content_type" bson:"content_type"`
+	ID          string `json:"id"`
+	FileKey     string `json:"-"`
+	ContentType string `json:"content_type"`
 }
 
 // Message is one message of a request's thread.
 type Message struct {
-	ID         string    `json:"id" bson:"id"`
-	AuthorID   string    `json:"author_id" bson:"author"`
-	AuthorName string    `json:"author_name" bson:"author_name"`
-	FromStaff  bool      `json:"from_staff" bson:"from_staff"`
-	Body       string    `json:"body" bson:"body"`
-	CreatedAt  time.Time `json:"created_at" bson:"created_at"`
+	ID         string    `json:"id"`
+	AuthorID   string    `json:"author_id"`
+	AuthorName string    `json:"author_name"`
+	FromStaff  bool      `json:"from_staff"`
+	Body       string    `json:"body"`
+	CreatedAt  time.Time `json:"created_at"`
 }
 
 // RequestInput is what a customer fills in to request a custom piece.

@@ -21,13 +21,13 @@ import (
 	"github.com/omareloui/odinls/internal/application/core/product"
 	"github.com/omareloui/odinls/internal/application/core/user"
 	"github.com/omareloui/odinls/internal/errs"
+	"github.com/omareloui/odinls/internal/ids"
 	"github.com/omareloui/odinls/internal/interfaces"
 	"github.com/omareloui/odinls/internal/interfaces/txtest"
 	"github.com/omareloui/odinls/internal/sanitizer/conformadaptor"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
-	"go.mongodb.org/mongo-driver/bson/primitive"
 )
 
 const (
@@ -43,7 +43,7 @@ var (
 )
 
 // memPayments is an in-memory PaymentRepository with the provider ref
-// uniqueness of the Mongo one.
+// uniqueness of the SQL one.
 type memPayments struct {
 	mu sync.Mutex
 	m  map[string]payment.Payment
@@ -56,7 +56,7 @@ func (r *memPayments) CreatePayment(ctx context.Context, p *payment.Payment) (*p
 		return nil, errs.ErrDocumentAlreadyExists
 	}
 	c := *p
-	c.ID = primitive.NewObjectID().Hex()
+	c.ID = ids.New()
 	r.m[c.ID] = c
 	return &c, nil
 }

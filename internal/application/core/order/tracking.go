@@ -38,23 +38,23 @@ type UserFinder interface {
 
 // StatusChange is one entry of an order's status history.
 type StatusChange struct {
-	Status   StatusEnum `json:"status" bson:"status"`
-	At       time.Time  `json:"at" bson:"at"`
-	ByUserID string     `json:"-" bson:"by,omitempty"`
-	Note     string     `json:"note,omitzero" bson:"note,omitempty"`
+	Status   StatusEnum `json:"status"`
+	At       time.Time  `json:"at"`
+	ByUserID string     `json:"-"`
+	Note     string     `json:"note,omitzero"`
 }
 
 // Refund is money staff paid back to the customer.
 type Refund struct {
-	Amount   float64          `json:"amount" bson:"amount" validate:"gt=0"`
-	Date     time.Time        `json:"date" bson:"date"`
-	Method   RefundMethodEnum `json:"method" bson:"method" conform:"trim,upper" validate:"required,oneof=INSTAPAY VODAFONE_CASH BANK_TRANSFER CASH"`
-	Note     string           `json:"note,omitzero" bson:"note,omitempty" conform:"trim" validate:"max=500"`
-	ByUserID string           `json:"-" bson:"by,omitempty"`
+	Amount   float64          `json:"amount" validate:"gt=0"`
+	Date     time.Time        `json:"date"`
+	Method   RefundMethodEnum `json:"method" conform:"trim,upper" validate:"required,oneof=INSTAPAY VODAFONE_CASH BANK_TRANSFER CASH"`
+	Note     string           `json:"note,omitzero" conform:"trim" validate:"max=500"`
+	ByUserID string           `json:"-"`
 	// PaymentID and ProviderRef identify an online refund: the payment it
 	// went back through and the provider's refund reference.
-	PaymentID   string `json:"payment_id,omitzero" bson:"payment_id,omitempty"`
-	ProviderRef string `json:"provider_ref,omitzero" bson:"provider_ref,omitempty"`
+	PaymentID   string `json:"payment_id,omitzero"`
+	ProviderRef string `json:"provider_ref,omitzero"`
 }
 
 // IsClosed reports whether the order is canceled or expired.

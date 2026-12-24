@@ -14,87 +14,87 @@ import (
 const splitRefOnIdx = 4
 
 type Order struct {
-	ID     string `json:"id" bson:"_id,omitempty"`
-	Ref    string `json:"ref" bson:"ref,omitempty"`
-	Number uint   `json:"number" bson:"number,omitempty"`
+	ID     string `json:"id"`
+	Ref    string `json:"ref"`
+	Number uint   `json:"number"`
 
-	ClientID      string `json:"client_id" bson:"client" validate:"required,ulid"`
-	CustomerName  string `json:"customer_name,omitzero" bson:"customer_name,omitempty"`
-	CustomerEmail string `json:"customer_email,omitzero" bson:"customer_email,omitempty"`
-	CustomerPhone string `json:"customer_phone,omitzero" bson:"customer_phone,omitempty"`
+	ClientID      string `json:"client_id" validate:"required,ulid"`
+	CustomerName  string `json:"customer_name,omitzero"`
+	CustomerEmail string `json:"customer_email,omitzero"`
+	CustomerPhone string `json:"customer_phone,omitzero"`
 
-	Status      StatusEnum   `json:"status" bson:"status" validate:"required"`
-	Items       []Item       `json:"items" bson:"items" validate:"required,min=1,dive"`
-	PriceAddons []PriceAddon `json:"price_addons" bson:"price_addons" validate:"dive"`
+	Status      StatusEnum   `json:"status" validate:"required"`
+	Items       []Item       `json:"items" validate:"required,min=1,dive"`
+	PriceAddons []PriceAddon `json:"price_addons" validate:"dive"`
 
-	ReceivedAmounts []ReceivedAmount `json:"received_amounts" bson:"received_amounts,omitempty" validate:"dive"`
+	ReceivedAmounts []ReceivedAmount `json:"received_amounts" validate:"dive"`
 
-	Note string `json:"note" bson:"note,omitempty"`
+	Note string `json:"note"`
 
 	// Source is where the order came from (staff when empty, for orders
 	// made before sources existed).
-	Source SourceEnum `json:"source,omitzero" bson:"source,omitempty"`
+	Source SourceEnum `json:"source,omitzero"`
 	// CustomRequestRef is the custom request a CUSTOM_REQUEST order was
 	// quoted in.
-	CustomRequestRef string            `json:"custom_request_ref,omitzero" bson:"custom_request_ref,omitempty"`
-	PaymentMethod    PaymentMethodEnum `json:"payment_method,omitzero" bson:"payment_method,omitempty"`
+	CustomRequestRef string            `json:"custom_request_ref,omitzero"`
+	PaymentMethod    PaymentMethodEnum `json:"payment_method,omitzero"`
 
-	ShippingMethod shipping.Method `json:"shipping_method,omitzero" bson:"shipping_method,omitempty"`
+	ShippingMethod shipping.Method `json:"shipping_method,omitzero"`
 	// ShippingAddress is a copy of the delivery address at checkout.
-	ShippingAddress *client.Address `json:"shipping_address,omitzero" bson:"shipping_address,omitempty"`
+	ShippingAddress *client.Address `json:"shipping_address,omitzero"`
 	// ShippingDays is the courier estimate at checkout (0 = unknown).
-	ShippingDays int `json:"shipping_days,omitzero" bson:"shipping_days,omitempty"`
+	ShippingDays int `json:"shipping_days,omitzero"`
 
-	Deposit       Deposit `json:"deposit" bson:"deposit,omitempty"`
-	PaymentProofs []Proof `json:"payment_proofs,omitzero" bson:"payment_proofs,omitempty"`
+	Deposit       Deposit `json:"deposit"`
+	PaymentProofs []Proof `json:"payment_proofs,omitzero"`
 
 	// CheckoutToken makes placing a storefront order idempotent: a repeated
 	// submit of the same checkout returns the order it already created.
-	CheckoutToken string `json:"-" bson:"checkout_token,omitempty"`
+	CheckoutToken string `json:"-"`
 
-	Timeline Timeline `json:"timeline" bson:"timeline"`
+	Timeline Timeline `json:"timeline"`
 	// StatusHistory records every status change, oldest first.
-	StatusHistory []StatusChange `json:"status_history,omitzero" bson:"status_history,omitempty"`
+	StatusHistory []StatusChange `json:"status_history,omitzero"`
 
 	// MaterialsCommittedAt is when materials were bought or cut for the
 	// order (zero = not yet). Canceling after that forfeits the deposit.
 	// No omitempty: staff can clear it.
-	MaterialsCommittedAt time.Time `json:"materials_committed_at,omitzero" bson:"materials_committed_at"`
+	MaterialsCommittedAt time.Time `json:"materials_committed_at,omitzero"`
 	// CanceledBy is who canceled the order (empty unless canceled).
-	CanceledBy CanceledByEnum `json:"canceled_by,omitzero" bson:"canceled_by,omitempty"`
+	CanceledBy CanceledByEnum `json:"canceled_by,omitzero"`
 	// Refunds are the deposit refunds staff paid back.
-	Refunds []Refund `json:"refunds,omitzero" bson:"refunds,omitempty"`
+	Refunds []Refund `json:"refunds,omitzero"`
 
-	CreatedAt time.Time `json:"created_at" bson:"created_at,omitempty"`
-	UpdatedAt time.Time `json:"updated_at" bson:"updated_at,omitempty"`
+	CreatedAt time.Time `json:"created_at"`
+	UpdatedAt time.Time `json:"updated_at"`
 
-	Client *client.Client `json:"client" bson:"populated_client,omitempty"`
+	Client *client.Client `json:"client"`
 }
 
 type PriceAddon struct {
-	Kind         PriceAddonKindEnum `json:"kind" bson:"kind" validate:"required"`
-	Amount       float64            `json:"amount" bson:"amount" validate:"required,gte=1"`
-	IsPercentage bool               `json:"is_percentage" bson:"is_percentage"`
+	Kind         PriceAddonKindEnum `json:"kind" validate:"required"`
+	Amount       float64            `json:"amount" validate:"required,gte=1"`
+	IsPercentage bool               `json:"is_percentage"`
 }
 
 type Timeline struct {
-	IssuanceDate  time.Time `json:"issuance_date" bson:"issuance_date" validate:"required"`
-	ScheduledDate time.Time `json:"scheduled_date,omitzero" bson:"scheduled_date,omitempty" validate:"omitempty,gtfield=IssuanceDate"`
-	DoneOn        time.Time `json:"done_on,omitzero" bson:"done_on,omitempty" validate:"omitempty,gtfield=IssuanceDate"`
-	ShippedOn     time.Time `json:"shipped_on,omitzero" bson:"shipped_on,omitempty" validate:"omitempty,gtfield=IssuanceDate"`
-	ResolvedOn    time.Time `json:"resolved_on,omitzero" bson:"resolved_on,omitempty" validate:"omitempty,gtfield=IssuanceDate"`
-	DueDate       time.Time `json:"due_date,omitzero" bson:"due_date,omitempty" validate:"omitempty,gtfield=IssuanceDate"`
+	IssuanceDate  time.Time `json:"issuance_date" validate:"required"`
+	ScheduledDate time.Time `json:"scheduled_date,omitzero" validate:"omitempty,gtfield=IssuanceDate"`
+	DoneOn        time.Time `json:"done_on,omitzero" validate:"omitempty,gtfield=IssuanceDate"`
+	ShippedOn     time.Time `json:"shipped_on,omitzero" validate:"omitempty,gtfield=IssuanceDate"`
+	ResolvedOn    time.Time `json:"resolved_on,omitzero" validate:"omitempty,gtfield=IssuanceDate"`
+	DueDate       time.Time `json:"due_date,omitzero" validate:"omitempty,gtfield=IssuanceDate"`
 }
 
 // Deposit is the part of the order paid upfront, by manual transfer, before
 // crafting starts.
 type Deposit struct {
 	// Percent is the deposit as a share of the items' subtotal.
-	Percent float64           `json:"percent" bson:"percent" validate:"gte=0,lte=100"`
-	Amount  float64           `json:"amount" bson:"amount" validate:"gte=0"`
-	Status  DepositStatusEnum `json:"status" bson:"status,omitempty"`
+	Percent float64           `json:"percent" validate:"gte=0,lte=100"`
+	Amount  float64           `json:"amount" validate:"gte=0"`
+	Status  DepositStatusEnum `json:"status"`
 	// RejectionNote tells the customer why their last proof was rejected.
-	RejectionNote string `json:"rejection_note,omitzero" bson:"rejection_note,omitempty"`
+	RejectionNote string `json:"rejection_note,omitzero"`
 }
 
 // Required reports whether the order asks for a deposit.
@@ -110,11 +110,11 @@ func (d Deposit) AcceptsProofs() bool {
 // Proof is a payment proof (transfer screenshot or receipt) the customer
 // uploaded. Files are private: served only to staff and the order's owner.
 type Proof struct {
-	ID          string    `json:"id" bson:"id"`
-	FileKey     string    `json:"-" bson:"file_key"`
-	ContentType string    `json:"content_type" bson:"content_type"`
-	Note        string    `json:"note,omitzero" bson:"note,omitempty"`
-	UploadedAt  time.Time `json:"uploaded_at" bson:"uploaded_at"`
+	ID          string    `json:"id"`
+	FileKey     string    `json:"-"`
+	ContentType string    `json:"content_type"`
+	Note        string    `json:"note,omitzero"`
+	UploadedAt  time.Time `json:"uploaded_at"`
 }
 
 // IsImage reports whether the proof is an image (as opposed to a PDF).
@@ -123,13 +123,13 @@ func (p Proof) IsImage() bool {
 }
 
 type ReceivedAmount struct {
-	Amount float64   `json:"amount" bson:"amount" validate:"required,gt=0"`
-	Date   time.Time `json:"date" bson:"date" validate:"required"`
+	Amount float64   `json:"amount" validate:"required,gt=0"`
+	Date   time.Time `json:"date" validate:"required"`
 	// PaymentID is the online payment this amount came from (empty for
 	// amounts staff recorded by hand).
-	PaymentID string `json:"payment_id,omitzero" bson:"payment_id,omitempty"`
+	PaymentID string `json:"payment_id,omitzero"`
 	// Provider is the online payment's provider (e.g. PAYMOB).
-	Provider string `json:"provider,omitzero" bson:"provider,omitempty"`
+	Provider string `json:"provider,omitzero"`
 }
 
 // Online reports whether the amount was paid online.
@@ -138,49 +138,49 @@ func (r ReceivedAmount) Online() bool {
 }
 
 type Item struct {
-	ID       string           `json:"id" bson:"_id,omitempty" validate:"omitempty,ulid"`
-	Progress ItemProgressEnum `json:"progress" bson:"progress" validate:"omitempty"`
+	ID       string           `json:"id" validate:"omitempty,ulid"`
+	Progress ItemProgressEnum `json:"progress" validate:"omitempty"`
 
-	CraftsmanID string `json:"craftsman_id,omitzero" bson:"craftsman,omitempty" validate:"omitempty,ulid"`
+	CraftsmanID string `json:"craftsman_id,omitzero" validate:"omitempty,ulid"`
 
-	CustomUnitPrice float64 `json:"custom_price" bson:"custom_price" validate:"gte=0"`
-	Quantity        uint16  `json:"quantity" bson:"quantity" validate:"gte=1"`
+	CustomUnitPrice float64 `json:"custom_price" validate:"gte=0"`
+	Quantity        uint16  `json:"quantity" validate:"gte=1"`
 
-	Snapshot ItemSnapshot `json:"snapshot" bson:"snapshot,omitempty"`
+	Snapshot ItemSnapshot `json:"snapshot"`
 
-	Product   *product.Product `json:"product" bson:"populated_product,omitempty"`
-	Craftsman *user.User       `json:"craftsman" bson:"populated_craftsman,omitempty"`
+	Product   *product.Product `json:"product"`
+	Craftsman *user.User       `json:"craftsman"`
 }
 
 type ItemSnapshot struct {
 	// Custom marks a one-off piece from a custom request: it has no
 	// product or variant, only a name and a quoted price.
-	Custom bool `json:"custom,omitzero" bson:"custom,omitempty"`
+	Custom bool `json:"custom,omitzero"`
 
-	ProductID string `json:"product_id" bson:"product,omitempty"`
+	ProductID string `json:"product_id"`
 
-	ProductName string               `json:"name" bson:"name,omitempty" conform:"trim,title" validate:"required,min=3,max=255"`
-	Category    product.CategoryEnum `json:"category" bson:"category,omitempty" conform:"trim,upper" validate:"required"`
+	ProductName string               `json:"name" conform:"trim,title" validate:"required,min=3,max=255"`
+	Category    product.CategoryEnum `json:"category" conform:"trim,upper" validate:"required"`
 
-	VariantID   string            `json:"variant_id" bson:"variant_id,omitempty" validate:"required_unless=Custom true,omitempty,ulid"`
-	VariantName string            `json:"variant_name" bson:"variant_name,omitempty" conform:"trim,title" validate:"required_unless=Custom true,omitempty,min=3,max=255"`
-	SKU         string            `json:"sku" bson:"sku,omitempty"`
-	Options     map[string]string `json:"options" bson:"options,omitempty"`
+	VariantID   string            `json:"variant_id" validate:"required_unless=Custom true,omitempty,ulid"`
+	VariantName string            `json:"variant_name" conform:"trim,title" validate:"required_unless=Custom true,omitempty,min=3,max=255"`
+	SKU         string            `json:"sku"`
+	Options     map[string]string `json:"options"`
 
 	// Personalization is what the customer had personalized, with each
 	// field's surcharge per unit.
-	Personalization []product.PersonalizationValue `json:"personalization,omitzero" bson:"personalization,omitempty"`
+	Personalization []product.PersonalizationValue `json:"personalization,omitzero"`
 	// Surcharge is the personalization's part of Price.
-	Surcharge float64 `json:"surcharge,omitzero" bson:"surcharge,omitempty"`
+	Surcharge float64 `json:"surcharge,omitzero"`
 
 	// Price is the unit price, personalization surcharge included.
-	Price float64 `json:"price" bson:"price" validate:"required,gte=0"`
+	Price float64 `json:"price" validate:"required,gte=0"`
 
-	TimeToCraft time.Duration `json:"time_to_craft" bson:"time_to_craft,omitempty"`
+	TimeToCraft time.Duration `json:"time_to_craft"`
 
 	// StockReserved means the item took in-stock units at checkout, which
 	// go back to stock if the order is canceled.
-	StockReserved bool `json:"-" bson:"stock_reserved,omitempty"`
+	StockReserved bool `json:"-"`
 }
 
 // Personalized reports whether the item was personalized.

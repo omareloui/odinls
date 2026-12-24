@@ -5,8 +5,8 @@ import (
 )
 
 type Name struct {
-	First string `json:"first" formfield:"first_name" bson:"first" conform:"name" validate:"required,not_blank"`
-	Last  string `json:"last" formfield:"last_name" bson:"last" conform:"name" validate:"required,not_blank"`
+	First string `json:"first" formfield:"first_name" conform:"name" validate:"required,not_blank"`
+	Last  string `json:"last" formfield:"last_name" conform:"name" validate:"required,not_blank"`
 }
 
 func (n Name) FullName() string {
@@ -23,31 +23,31 @@ func (n Name) FullName() string {
 }
 
 type User struct {
-	ID              string   `json:"id" formfield:"-" bson:"_id,omitempty"`
-	Name            Name     `json:"name" formfield:"name" bson:"name" validate:"required"`
-	Username        string   `json:"username" formfield:"username" bson:"username" conform:"trim,lower" validate:"required,min=3,max=64,alphanum_with_underscore,not_blank"`
-	Email           string   `json:"email" formfield:"email" bson:"email" conform:"email,lower" validate:"required,email,not_blank"`
-	Password        string   `json:"password" formfield:"password" bson:"password" validate:"required,min=8,max=64,not_blank"`
-	ConfirmPassword string   `json:"-" bson:"-" formfield:"cpassword" validate:"eqfield=Password"`
-	Phone           string   `json:"phone" formfield:"-" bson:"phone,omitempty" conform:"num"`
-	Role            RoleEnum `json:"role" formfield:"-" bson:"role"`
+	ID              string   `json:"id" formfield:"-"`
+	Name            Name     `json:"name" formfield:"name" validate:"required"`
+	Username        string   `json:"username" formfield:"username" conform:"trim,lower" validate:"required,min=3,max=64,alphanum_with_underscore,not_blank"`
+	Email           string   `json:"email" formfield:"email" conform:"email,lower" validate:"required,email,not_blank"`
+	Password        string   `json:"password" formfield:"password" validate:"required,min=8,max=64,not_blank"`
+	ConfirmPassword string   `json:"-" formfield:"cpassword" validate:"eqfield=Password"`
+	Phone           string   `json:"phone" formfield:"-" conform:"num"`
+	Role            RoleEnum `json:"role" formfield:"-"`
 	// EmailVerified is set once the user proved they own Email (for now,
 	// only by signing in with a provider that verified it).
-	EmailVerified bool `json:"email_verified" formfield:"-" bson:"email_verified"`
+	EmailVerified bool `json:"email_verified" formfield:"-"`
 
-	Picture string `json:"picture_url" formfield:"picture_url" bson:"picture_url,omitempty" validate:"omitempty,url"`
+	Picture string `json:"picture_url" formfield:"picture_url" validate:"omitempty,url"`
 
-	OAuthID       string        `json:"oauth_id,omitzero" bson:"oauth_id,omitempty" validate:"omitempty"`
-	OAuthProvider OAuthProvider `json:"oauth_provider,omitzero" bson:"oauth_provider,omitempty" validate:"omitempty"`
+	OAuthID       string        `json:"oauth_id,omitzero" validate:"omitempty"`
+	OAuthProvider OAuthProvider `json:"oauth_provider,omitzero" validate:"omitempty"`
 
-	CreatedAt time.Time `json:"created_at" bson:"created_at"`
-	UpdatedAt time.Time `json:"updated_at" bson:"updated_at"`
+	CreatedAt time.Time `json:"created_at"`
+	UpdatedAt time.Time `json:"updated_at"`
 
-	Craftsman *Craftsman `json:"craftsman" formfield:"craftsman" bson:"craftsman,omitempty"`
+	Craftsman *Craftsman `json:"craftsman" formfield:"craftsman"`
 }
 
 type Craftsman struct {
-	HourlyRate float64 `json:"hourly_rate" formfield:"hourly_rate" bson:"hourly_rate,omitempty" validate:"required,number"`
+	HourlyRate float64 `json:"hourly_rate" formfield:"hourly_rate" validate:"required,number"`
 }
 
 func (u User) IsCraftsman() bool {

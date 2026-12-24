@@ -14,44 +14,44 @@ const Currency = "EGP"
 // Payment is one attempt to pay (part of) an order, online or recorded by
 // staff.
 type Payment struct {
-	ID       string `json:"id" bson:"_id,omitempty"`
-	OrderID  string `json:"order_id" bson:"order"`
-	OrderRef string `json:"order_ref" bson:"order_ref"`
+	ID       string `json:"id"`
+	OrderID  string `json:"order_id"`
+	OrderRef string `json:"order_ref"`
 
-	Provider ProviderEnum             `json:"provider" bson:"provider"`
-	Purpose  order.PaymentPurposeEnum `json:"purpose" bson:"purpose"`
-	Amount   float64                  `json:"amount" bson:"amount"`
-	Currency string                   `json:"currency" bson:"currency"`
-	Status   StatusEnum               `json:"status" bson:"status"`
+	Provider ProviderEnum             `json:"provider"`
+	Purpose  order.PaymentPurposeEnum `json:"purpose"`
+	Amount   float64                  `json:"amount"`
+	Currency string                   `json:"currency"`
+	Status   StatusEnum               `json:"status"`
 
 	// ProviderRef is the provider's payment (transaction) id, unique per
 	// provider; set once the payment succeeds.
-	ProviderRef string `json:"provider_ref,omitzero" bson:"provider_ref,omitempty"`
+	ProviderRef string `json:"provider_ref,omitzero"`
 	// SessionRef is the provider's checkout id (see
 	// interfaces.CheckoutSession).
-	SessionRef string `json:"session_ref,omitzero" bson:"session_ref,omitempty"`
+	SessionRef string `json:"session_ref,omitzero"`
 	// RedirectURL is the provider's payment page, reused while the payment
 	// is pending.
-	RedirectURL string `json:"-" bson:"redirect_url,omitempty"`
+	RedirectURL string `json:"-"`
 
-	FailureReason string `json:"failure_reason,omitzero" bson:"failure_reason"`
+	FailureReason string `json:"failure_reason,omitzero"`
 
-	RefundedAmount float64  `json:"refunded_amount,omitzero" bson:"refunded_amount,omitempty"`
-	Refunds        []Refund `json:"refunds,omitzero" bson:"refunds,omitempty"`
+	RefundedAmount float64  `json:"refunded_amount,omitzero"`
+	Refunds        []Refund `json:"refunds,omitzero"`
 
 	// Raw is the last webhook body, as the provider sent it.
-	Raw string `json:"-" bson:"raw,omitempty"`
+	Raw string `json:"-"`
 
-	PaidAt    time.Time `json:"paid_at,omitzero" bson:"paid_at,omitempty"`
-	CreatedAt time.Time `json:"created_at" bson:"created_at,omitempty"`
-	UpdatedAt time.Time `json:"updated_at" bson:"updated_at,omitempty"`
+	PaidAt    time.Time `json:"paid_at,omitzero"`
+	CreatedAt time.Time `json:"created_at"`
+	UpdatedAt time.Time `json:"updated_at"`
 }
 
 // Refund is money sent back through the payment's provider.
 type Refund struct {
-	Amount      float64   `json:"amount" bson:"amount"`
-	ProviderRef string    `json:"provider_ref" bson:"provider_ref"`
-	At          time.Time `json:"at" bson:"at"`
+	Amount      float64   `json:"amount"`
+	ProviderRef string    `json:"provider_ref"`
+	At          time.Time `json:"at"`
 }
 
 // Refundable is what can still be sent back.
