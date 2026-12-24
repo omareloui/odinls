@@ -1,9 +1,16 @@
 @import "tailwindcss" source("../../views");
 
 @theme {
-  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
-  --font-display: "Cormorant Garamond", ui-serif, Georgia, serif;
+  --font-sans: "Jost", Futura, ui-sans-serif, sans-serif;
+  --font-display: "Italiana", Didot, serif;
   --font-wordmark: "Italiana", Didot, serif;
+
+  /* type scale (brand guide §6): headline 80px → ~44px on phones */
+  --text-headline: clamp(2.75rem, 1.6rem + 4.8vw, 5rem);
+  --text-headline--line-height: 1.05;
+  --text-section: clamp(2.25rem, 1.9rem + 1.5vw, 2.75rem);
+  --text-section--line-height: 1.15;
+  --text-label: 0.8125rem;
 
   /* Phryx brand colours (brand guide §5) */
   --color-cobalt: #2233e0;
@@ -12,17 +19,21 @@
   --color-ink: #111114;
   --color-mist: #b9bdd8;
 
-  --color-parchment: #f6f1e8;
-  --color-linen: #fbf8f2;
-  --color-vellum: #ede4d3;
-  --color-espresso: #2b1d14;
-  --color-walnut: #5a4031;
-  --color-cognac: #8b4a23;
-  --color-cognac-dark: #6e3818;
-  --color-brass: #b08d57;
-  --color-brass-light: #d9c39b;
-  --color-oxblood: #7a1f1f;
-  --color-olive: #5e6b3a;
+  /* Old leather tokens re-pointed to the Phryx palette (phase 03 step A).
+     Renamed in templates and deleted in step B. */
+  --color-parchment: var(--color-chalk);
+  --color-linen: var(--color-chalk-light);
+  --color-vellum: color-mix(in oklab, var(--color-mist) 40%, var(--color-chalk));
+  --color-espresso: var(--color-ink);
+  --color-walnut: color-mix(in oklab, var(--color-ink) 72%, var(--color-chalk));
+  --color-cognac: var(--color-cobalt);
+  --color-cognac-dark: color-mix(in oklab, var(--color-cobalt) 78%, var(--color-ink));
+  --color-brass: var(--color-cobalt);
+  --color-brass-light: var(--color-mist);
+
+  /* status colours, cooled to sit with cobalt */
+  --color-oxblood: #a3242e;
+  --color-olive: #2f6a4c;
 }
 
 @layer base {
@@ -35,42 +46,47 @@
   }
 
   body {
-    @apply bg-parchment text-espresso font-sans min-h-screen;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .22 0 0 0 0 .12 0 0 0 .05 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    @apply bg-chalk text-ink font-sans font-light min-h-screen text-[17px] leading-relaxed;
   }
 
+  /* Italiana ships one weight; never fake bold or italic */
   h1,
   h2,
   h3 {
-    @apply font-display font-semibold tracking-tight text-espresso lining-nums;
+    @apply font-display font-normal text-ink;
+    font-synthesis: none;
   }
 
-  /* Cormorant defaults to old-style figures; prices/refs read better lining */
   .font-display {
-    @apply lining-nums;
+    font-synthesis: none;
+  }
+
+  /* Italiana has no tabular figures: numbers in tables/prices use Jost */
+  table {
+    @apply tabular-nums;
   }
 
   ::selection {
-    @apply bg-brass-light text-espresso;
+    @apply bg-mist text-ink;
   }
 
   :focus-visible {
-    @apply outline-2 outline-offset-2 outline-brass;
+    @apply outline-2 outline-offset-2 outline-cobalt;
   }
 }
 
 @layer components {
   /* ---------- typography ---------- */
   .eyebrow {
-    @apply text-[0.7rem] font-medium uppercase tracking-[0.25em] text-brass;
+    @apply text-label font-normal uppercase tracking-[0.3em] text-cobalt;
   }
 
   .page-title {
-    @apply font-display text-4xl md:text-5xl font-semibold text-espresso leading-tight;
+    @apply font-display text-section font-normal text-ink;
   }
 
   .rule {
-    @apply h-px w-full bg-gradient-to-r from-brass/70 via-brass/30 to-transparent border-0;
+    @apply h-px w-full bg-mist border-0;
   }
 
   .meta {
@@ -78,7 +94,7 @@
   }
 
   .meta-label {
-    @apply text-[0.7rem] uppercase tracking-[0.18em] text-walnut/70;
+    @apply text-label uppercase tracking-[0.3em] text-walnut;
   }
 
   .mono-id {
@@ -86,13 +102,13 @@
   }
 
   .figure {
-    @apply font-display text-2xl font-semibold lining-nums tabular-nums text-espresso;
+    @apply font-sans text-2xl font-light tabular-nums text-ink;
   }
 
   /* ---------- surfaces ---------- */
   .card,
   .entry-container {
-    @apply relative bg-linen border border-vellum rounded-sm shadow-[0_1px_2px_rgba(43,29,20,0.04),0_8px_24px_-12px_rgba(43,29,20,0.18)];
+    @apply relative bg-linen border border-vellum rounded-sm shadow-[0_1px_2px_rgba(17,17,20,0.04),0_8px_24px_-12px_rgba(17,17,20,0.14)];
   }
 
   /* dashed "stitch" line inset inside a card, like hand-stitched leather */
@@ -107,12 +123,12 @@
 
   .no-entries:empty:before {
     content: "Nothing here yet.";
-    @apply font-display text-xl italic text-walnut/60;
+    @apply font-display text-xl text-walnut/70;
   }
 
   /* ---------- buttons ---------- */
   .btn {
-    @apply inline-flex items-center justify-center gap-2 rounded-sm px-5 py-2.5 text-sm font-medium tracking-wide transition-colors duration-200 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed;
+    @apply inline-flex items-center justify-center gap-2 rounded-sm px-5 py-2.5 text-sm font-normal uppercase tracking-[0.2em] transition-colors duration-200 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed;
   }
 
   .btn-primary {
@@ -195,16 +211,16 @@
 
   /* ---------- navigation ---------- */
   .nav-item {
-    @apply flex items-center gap-3 border-l-2 border-transparent py-2 pl-4 pr-3 text-sm tracking-wide text-parchment/70 transition-colors hover:text-parchment hover:border-brass/50;
+    @apply flex items-center gap-3 border-l-2 border-transparent py-2 pl-4 pr-3 text-sm tracking-wide text-chalk/70 transition-colors hover:text-chalk hover:border-mist/50;
   }
 
   .nav-item.active {
-    @apply border-brass text-parchment bg-white/5;
+    @apply border-mist text-chalk bg-white/5;
   }
 
   /* ---------- storefront ---------- */
   .footer-link {
-    @apply text-parchment/80 underline decoration-transparent underline-offset-4 transition-colors hover:text-brass-light hover:decoration-brass/50;
+    @apply text-parchment/80 underline decoration-transparent underline-offset-4 transition-colors hover:text-mist hover:decoration-mist/50;
   }
 
   .pill {

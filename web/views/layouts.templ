@@ -73,7 +73,7 @@ templ htmlShell(meta PageMeta) {
 			}
 			<link rel="preconnect" href="https://fonts.googleapis.com"/>
 			<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
-			<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Inter:wght@400;500;600&family=Italiana&display=swap"/>
+			<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Italiana&family=Jost:wght@300;400;500&display=swap"/>
 			<link rel="stylesheet" href="/styles/main.css"/>
 			<link rel="icon" type="image/svg+xml" href="/images/brand/favicon.svg"/>
 			<link rel="icon" type="image/png" sizes="32x32" href="/images/brand/favicon-32.png"/>
@@ -170,16 +170,16 @@ templ sidebar(access *jwtadapter.AccessClaims) {
 		</button>
 	</div>
 	<aside
-		class="bg-espresso text-parchment md:sticky md:top-0 md:h-screen md:w-64 md:shrink-0 md:flex md:flex-col border-r border-brass/20"
+		class="bg-espresso text-parchment md:sticky md:top-0 md:h-screen md:w-64 md:shrink-0 md:flex md:flex-col border-r border-mist/20"
 		:class="navOpen ? 'block' : 'hidden md:flex'"
 		x-data="{ path: window.location.pathname }"
 	>
 		<div class="hidden md:block px-6 pt-8 pb-6">
 			@wordmark(DashURL(), true)
 		</div>
-		<div class="hidden md:block mx-6 h-px bg-gradient-to-r from-brass/60 to-transparent"></div>
+		<div class="hidden md:block mx-6 h-px bg-gradient-to-r from-mist/60 to-transparent"></div>
 		<nav hx-boost="true" class="flex-1 py-6 grid content-start gap-0.5">
-			<p class="eyebrow px-5 mb-2 text-brass/80">Workshop</p>
+			<p class="eyebrow px-5 mb-2 text-mist">Workshop</p>
 			for _, e := range dashboardNavFor(access) {
 				<a
 					href={ e.Href }
@@ -188,18 +188,18 @@ templ sidebar(access *jwtadapter.AccessClaims) {
 				>{ e.Label }</a>
 			}
 		</nav>
-		<div class="border-t border-brass/20 px-6 py-5">
-			<p class="eyebrow text-brass/80">Signed in as</p>
+		<div class="border-t border-mist/20 px-6 py-5">
+			<p class="eyebrow text-mist">Signed in as</p>
 			<p class="mt-1 font-display text-lg text-parchment">{ access.Name.FullName() }</p>
 			<a
 				href="/"
-				class="mt-3 block text-xs uppercase tracking-[0.2em] text-parchment/60 hover:text-brass transition-colors"
+				class="mt-3 block text-xs uppercase tracking-[0.2em] text-parchment/60 hover:text-mist transition-colors"
 			>
 				View storefront
 			</a>
 			<button
 				hx-post="/logout"
-				class="mt-2 text-xs uppercase tracking-[0.2em] text-parchment/60 hover:text-brass transition-colors cursor-pointer"
+				class="mt-2 text-xs uppercase tracking-[0.2em] text-parchment/60 hover:text-mist transition-colors cursor-pointer"
 			>
 				Sign out
 			</button>
@@ -262,7 +262,7 @@ templ accountLinks(accessClaims *jwtadapter.AccessClaims) {
 
 templ publicFooter() {
 	{{ store := settings.FromContext(ctx) }}
-	<footer class="border-t border-brass/25 bg-espresso text-parchment">
+	<footer class="border-t border-mist/25 bg-espresso text-parchment">
 		<div class="mx-auto grid max-w-6xl gap-10 px-4 py-14 md:grid-cols-[1.4fr_1fr_1fr] md:px-6">
 			<div>
 				@wordmark("/", true)
@@ -271,7 +271,7 @@ templ publicFooter() {
 				</p>
 			</div>
 			<div>
-				<p class="eyebrow text-brass/80">The shop</p>
+				<p class="eyebrow text-mist">The shop</p>
 				<ul class="mt-4 grid gap-2 text-sm" hx-boost="true">
 					for _, e := range storeNav {
 						<li><a href={ e.Href } class="footer-link">{ e.Label }</a></li>
@@ -280,7 +280,7 @@ templ publicFooter() {
 			</div>
 			if store.HasContact() || store.HasSocials() {
 				<div>
-					<p class="eyebrow text-brass/80">Get in touch</p>
+					<p class="eyebrow text-mist">Get in touch</p>
 					<ul class="mt-4 grid gap-2 text-sm">
 						if store.WhatsApp != "" {
 							<li>
@@ -316,7 +316,7 @@ templ publicFooter() {
 				</div>
 			}
 		</div>
-		<div class="border-t border-brass/20">
+		<div class="border-t border-mist/20">
 			<p class="mx-auto max-w-6xl px-4 py-5 text-xs tracking-wide text-parchment/50 md:px-6">
 				© { currentYear() } { siteName }. Made by hand.
 			</p>
