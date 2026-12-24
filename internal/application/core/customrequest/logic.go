@@ -3,8 +3,6 @@ package customrequest
 import (
 	"bytes"
 	"context"
-	"crypto/rand"
-	"encoding/hex"
 	"errors"
 	"fmt"
 	"io"
@@ -21,6 +19,7 @@ import (
 	"github.com/omareloui/odinls/internal/application/core/order"
 	"github.com/omareloui/odinls/internal/application/core/product"
 	"github.com/omareloui/odinls/internal/errs"
+	"github.com/omareloui/odinls/internal/ids"
 	"github.com/omareloui/odinls/internal/interfaces"
 	"github.com/omareloui/odinls/internal/logger"
 	"go.uber.org/zap"
@@ -225,10 +224,7 @@ func (s *service) saveImage(ctx context.Context, ref string, r io.Reader) (*Atta
 		return nil, ErrInvalidImage
 	}
 
-	id, err := randomID()
-	if err != nil {
-		return nil, err
-	}
+	id := ids.New()
 	key := fmt.Sprintf("requests/%s/%s.%s", ref, id, ext)
 	if _, err := s.files.Save(ctx, io.MultiReader(bytes.NewReader(head), r), key); err != nil {
 		return nil, err
@@ -523,10 +519,7 @@ func (s *service) postMessage(ctx context.Context, claims *jwtadapter.AccessClai
 	if len([]rune(body)) > MaxMessageLen {
 		return nil, ErrMessageLong
 	}
-	id, err := randomID()
-	if err != nil {
-		return nil, err
-	}
+	id := ids.New()
 	msg := Message{
 		ID:         id,
 		AuthorID:   claims.ID,
@@ -560,12 +553,4 @@ func truncate(s string, n int) string {
 		return string(r[:n])
 	}
 	return s
-}
-
-func randomID() (string, error) {
-	b := make([]byte, 12)
-	if _, err := rand.Read(b); err != nil {
-		return "", err
-	}
-	return hex.EncodeToString(b), nil
 }

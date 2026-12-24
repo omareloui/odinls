@@ -12,7 +12,7 @@ require (
 	github.com/golang-jwt/jwt/v5 v5.4.0
 	github.com/joho/godotenv v1.5.1
 	github.com/leebenson/conform v1.2.3
-	github.com/oklog/ulid v1.3.1
+	github.com/oklog/ulid/v2 v2.1.2
 	github.com/omareloui/former v0.0.0-20250809205254-762155571e90
 	github.com/omareloui/formmap v0.0.0-20250809125228-78b2704b8007
 	github.com/stretchr/testify v1.12.1

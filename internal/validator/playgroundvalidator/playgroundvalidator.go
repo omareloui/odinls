@@ -7,6 +7,7 @@ import (
 	"github.com/go-playground/validator/v10"
 	"github.com/go-playground/validator/v10/non-standard/validators"
 	"github.com/omareloui/formmap"
+	"github.com/omareloui/odinls/internal/ids"
 )
 
 type playgroundValidator struct {
@@ -35,6 +36,7 @@ func NewValidator() *playgroundValidator {
 	val := validator.New(validator.WithRequiredStructEnabled())
 	_ = val.RegisterValidation("not_blank", validators.NotBlank)
 	_ = val.RegisterValidation("alphanum_with_underscore", IsAlphaNumWithUnderScore)
+	_ = val.RegisterValidation("ulid", ids.Validate)
 	return &playgroundValidator{validator: val}
 }
 

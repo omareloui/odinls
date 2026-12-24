@@ -2,8 +2,6 @@ package client
 
 import (
 	"context"
-	"crypto/rand"
-	"encoding/hex"
 	"errors"
 	"fmt"
 	"slices"
@@ -13,6 +11,7 @@ import (
 	jwtadapter "github.com/omareloui/odinls/internal/adapters/jwt"
 	"github.com/omareloui/odinls/internal/application/core/user"
 	"github.com/omareloui/odinls/internal/errs"
+	"github.com/omareloui/odinls/internal/ids"
 )
 
 // MaxAddresses caps a client's address book.
@@ -127,7 +126,7 @@ func (s *clientService) AddAddress(ctx context.Context, claims *jwtadapter.Acces
 		return nil, err
 	}
 
-	addr.ID = newAddressID()
+	addr.ID = ids.New()
 	addrs := append(slices.Clone(cli.Addresses), *addr)
 	return s.repo.SetClientAddresses(ctx, cli.ID, withDefault(addrs, addr.ID, addr.IsDefault))
 }
@@ -244,10 +243,4 @@ func withDefault(addrs []Address, id string, makeDefault bool) []Address {
 		addrs[i].IsDefault = addrs[i].ID == target
 	}
 	return addrs
-}
-
-func newAddressID() string {
-	b := make([]byte, 12)
-	_, _ = rand.Read(b)
-	return hex.EncodeToString(b)
 }

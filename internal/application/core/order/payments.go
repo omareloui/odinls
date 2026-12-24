@@ -3,8 +3,6 @@ package order
 import (
 	"bytes"
 	"context"
-	"crypto/rand"
-	"encoding/hex"
 	"errors"
 	"fmt"
 	"io"
@@ -14,6 +12,7 @@ import (
 
 	jwtadapter "github.com/omareloui/odinls/internal/adapters/jwt"
 	"github.com/omareloui/odinls/internal/errs"
+	"github.com/omareloui/odinls/internal/ids"
 	"github.com/omareloui/odinls/internal/logger"
 	"go.uber.org/zap"
 )
@@ -72,10 +71,7 @@ func (s *orderService) AddPaymentProof(ctx context.Context, claims *jwtadapter.A
 		return nil, ErrInvalidProof
 	}
 
-	id, err := randomID()
-	if err != nil {
-		return nil, err
-	}
+	id := ids.New()
 	key := fmt.Sprintf("proofs/%s/%s.%s", ord.ID, id, ext)
 
 	if _, err := s.files.Save(ctx, io.MultiReader(bytes.NewReader(head), r), key); err != nil {
@@ -213,12 +209,4 @@ func (s *orderService) SetDepositPercent(ctx context.Context, claims *jwtadapter
 	}
 	ord.Deposit = dep
 	return s.repo.UpdateOrderByID(ctx, id, ord, WithPopulatedClient)
-}
-
-func randomID() (string, error) {
-	b := make([]byte, 12)
-	if _, err := rand.Read(b); err != nil {
-		return "", err
-	}
-	return hex.EncodeToString(b), nil
 }

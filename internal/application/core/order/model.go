@@ -18,7 +18,7 @@ type Order struct {
 	Ref    string `json:"ref" bson:"ref,omitempty"`
 	Number uint   `json:"number" bson:"number,omitempty"`
 
-	ClientID      string `json:"client_id" bson:"client" validate:"required,mongodb"`
+	ClientID      string `json:"client_id" bson:"client" validate:"required,mongodb"` // TODO(sqlite): mongodb → ulid with the SQL repos (phase 04)
 	CustomerName  string `json:"customer_name,omitzero" bson:"customer_name,omitempty"`
 	CustomerEmail string `json:"customer_email,omitzero" bson:"customer_email,omitempty"`
 	CustomerPhone string `json:"customer_phone,omitzero" bson:"customer_phone,omitempty"`
@@ -138,10 +138,10 @@ func (r ReceivedAmount) Online() bool {
 }
 
 type Item struct {
-	ID       string           `json:"id" bson:"_id,omitempty" validate:"omitempty,mongodb"`
+	ID       string           `json:"id" bson:"_id,omitempty" validate:"omitempty,mongodb"` // TODO(sqlite): mongodb → ulid with the SQL repos (phase 04)
 	Progress ItemProgressEnum `json:"progress" bson:"progress" validate:"omitempty"`
 
-	CraftsmanID string `json:"craftsman_id,omitzero" bson:"craftsman,omitempty" validate:"omitempty,mongodb"`
+	CraftsmanID string `json:"craftsman_id,omitzero" bson:"craftsman,omitempty" validate:"omitempty,mongodb"` // TODO(sqlite): mongodb → ulid with the SQL repos (phase 04)
 
 	CustomUnitPrice float64 `json:"custom_price" bson:"custom_price" validate:"gte=0"`
 	Quantity        uint16  `json:"quantity" bson:"quantity" validate:"gte=1"`
@@ -162,7 +162,7 @@ type ItemSnapshot struct {
 	ProductName string               `json:"name" bson:"name,omitempty" conform:"trim,title" validate:"required,min=3,max=255"`
 	Category    product.CategoryEnum `json:"category" bson:"category,omitempty" conform:"trim,upper" validate:"required"`
 
-	VariantID   string            `json:"variant_id" bson:"variant_id,omitempty" validate:"required_unless=Custom true,omitempty,mongodb"`
+	VariantID   string            `json:"variant_id" bson:"variant_id,omitempty" validate:"required_unless=Custom true,omitempty,mongodb"` // TODO(sqlite): mongodb → ulid with the SQL repos (phase 04)
 	VariantName string            `json:"variant_name" bson:"variant_name,omitempty" conform:"trim,title" validate:"required_unless=Custom true,omitempty,min=3,max=255"`
 	SKU         string            `json:"sku" bson:"sku,omitempty"`
 	Options     map[string]string `json:"options" bson:"options,omitempty"`

@@ -24,7 +24,7 @@ type Material struct {
 
 	Tags []string `json:"tags" bson:"tags,omitempty" formfield:"tags"`
 
-	SupplierID string `json:"supplier_id" bson:"supplier" formfield:"supplier_id" validate:"required,mongodb"`
+	SupplierID string `json:"supplier_id" bson:"supplier" formfield:"supplier_id" validate:"required,mongodb"` // TODO(sqlite): mongodb → ulid with the SQL repos (phase 04)
 
 	LastPriceUpdate time.Time `json:"last_price_update" bson:"last_price_update" formfield:"last_price_update"`
 

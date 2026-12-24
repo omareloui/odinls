@@ -30,6 +30,7 @@ import (
 	"github.com/omareloui/odinls/internal/api/router"
 	application "github.com/omareloui/odinls/internal/application/core"
 	"github.com/omareloui/odinls/internal/application/core/payment"
+	"github.com/omareloui/odinls/internal/ids"
 	"github.com/omareloui/odinls/internal/interfaces"
 	"github.com/omareloui/odinls/internal/logger"
 	"github.com/omareloui/odinls/internal/notifications"
@@ -81,6 +82,7 @@ func main() {
 
 	_ = validator.RegisterValidation("not_blank", validators.NotBlank)
 	_ = validator.RegisterValidation("alphanum_with_underscore", IsAlphaNumWithUnderScore)
+	_ = validator.RegisterValidation("ulid", ids.Validate)
 
 	mailer := notifications.New(newNotifier(), app.SettingsService, notifications.Config{
 		AdminEmails: config.GetAdminNotifyEmails(),
