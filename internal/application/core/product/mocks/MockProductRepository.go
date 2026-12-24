@@ -126,6 +126,63 @@ func (_c *MockProductRepository_CreateProduct_Call) RunAndReturn(run func(prod *
 	return _c
 }
 
+// DecrementVariantStock provides a mock function for the type MockProductRepository
+func (_mock *MockProductRepository) DecrementVariantStock(variantID string, qty int) error {
+	ret := _mock.Called(variantID, qty)
+
+	if len(ret) == 0 {
+		panic("no return value specified for DecrementVariantStock")
+	}
+
+	var r0 error
+	if returnFunc, ok := ret.Get(0).(func(string, int) error); ok {
+		r0 = returnFunc(variantID, qty)
+	} else {
+		r0 = ret.Error(0)
+	}
+	return r0
+}
+
+// MockProductRepository_DecrementVariantStock_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'DecrementVariantStock'
+type MockProductRepository_DecrementVariantStock_Call struct {
+	*mock.Call
+}
+
+// DecrementVariantStock is a helper method to define mock.On call
+//   - variantID string
+//   - qty int
+func (_e *MockProductRepository_Expecter) DecrementVariantStock(variantID any, qty any) *MockProductRepository_DecrementVariantStock_Call {
+	return &MockProductRepository_DecrementVariantStock_Call{Call: _e.mock.On("DecrementVariantStock", variantID, qty)}
+}
+
+func (_c *MockProductRepository_DecrementVariantStock_Call) Run(run func(variantID string, qty int)) *MockProductRepository_DecrementVariantStock_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 string
+		if args[0] != nil {
+			arg0 = args[0].(string)
+		}
+		var arg1 int
+		if args[1] != nil {
+			arg1 = args[1].(int)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockProductRepository_DecrementVariantStock_Call) Return(err error) *MockProductRepository_DecrementVariantStock_Call {
+	_c.Call.Return(err)
+	return _c
+}
+
+func (_c *MockProductRepository_DecrementVariantStock_Call) RunAndReturn(run func(variantID string, qty int) error) *MockProductRepository_DecrementVariantStock_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // FindPublishedProducts provides a mock function for the type MockProductRepository
 func (_mock *MockProductRepository) FindPublishedProducts(filter product.CatalogFilter, page product.Page) ([]product.Product, int, error) {
 	ret := _mock.Called(filter, page)
@@ -517,6 +574,68 @@ func (_c *MockProductRepository_GetProducts_Call) RunAndReturn(run func(opts ...
 	return _c
 }
 
+// GetProductsByVariantIDs provides a mock function for the type MockProductRepository
+func (_mock *MockProductRepository) GetProductsByVariantIDs(variantIDs []string) ([]product.Product, error) {
+	ret := _mock.Called(variantIDs)
+
+	if len(ret) == 0 {
+		panic("no return value specified for GetProductsByVariantIDs")
+	}
+
+	var r0 []product.Product
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func([]string) ([]product.Product, error)); ok {
+		return returnFunc(variantIDs)
+	}
+	if returnFunc, ok := ret.Get(0).(func([]string) []product.Product); ok {
+		r0 = returnFunc(variantIDs)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).([]product.Product)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func([]string) error); ok {
+		r1 = returnFunc(variantIDs)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockProductRepository_GetProductsByVariantIDs_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GetProductsByVariantIDs'
+type MockProductRepository_GetProductsByVariantIDs_Call struct {
+	*mock.Call
+}
+
+// GetProductsByVariantIDs is a helper method to define mock.On call
+//   - variantIDs []string
+func (_e *MockProductRepository_Expecter) GetProductsByVariantIDs(variantIDs any) *MockProductRepository_GetProductsByVariantIDs_Call {
+	return &MockProductRepository_GetProductsByVariantIDs_Call{Call: _e.mock.On("GetProductsByVariantIDs", variantIDs)}
+}
+
+func (_c *MockProductRepository_GetProductsByVariantIDs_Call) Run(run func(variantIDs []string)) *MockProductRepository_GetProductsByVariantIDs_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 []string
+		if args[0] != nil {
+			arg0 = args[0].([]string)
+		}
+		run(
+			arg0,
+		)
+	})
+	return _c
+}
+
+func (_c *MockProductRepository_GetProductsByVariantIDs_Call) Return(products []product.Product, err error) *MockProductRepository_GetProductsByVariantIDs_Call {
+	_c.Call.Return(products, err)
+	return _c
+}
+
+func (_c *MockProductRepository_GetProductsByVariantIDs_Call) RunAndReturn(run func(variantIDs []string) ([]product.Product, error)) *MockProductRepository_GetProductsByVariantIDs_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // GetPublishedCategories provides a mock function for the type MockProductRepository
 func (_mock *MockProductRepository) GetPublishedCategories() ([]product.CategorySummary, error) {
 	ret := _mock.Called()
@@ -630,6 +749,63 @@ func (_c *MockProductRepository_GetPublishedProductBySlug_Call) Return(product1 
 }
 
 func (_c *MockProductRepository_GetPublishedProductBySlug_Call) RunAndReturn(run func(slug string) (*product.Product, error)) *MockProductRepository_GetPublishedProductBySlug_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// IncrementVariantStock provides a mock function for the type MockProductRepository
+func (_mock *MockProductRepository) IncrementVariantStock(variantID string, qty int) error {
+	ret := _mock.Called(variantID, qty)
+
+	if len(ret) == 0 {
+		panic("no return value specified for IncrementVariantStock")
+	}
+
+	var r0 error
+	if returnFunc, ok := ret.Get(0).(func(string, int) error); ok {
+		r0 = returnFunc(variantID, qty)
+	} else {
+		r0 = ret.Error(0)
+	}
+	return r0
+}
+
+// MockProductRepository_IncrementVariantStock_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'IncrementVariantStock'
+type MockProductRepository_IncrementVariantStock_Call struct {
+	*mock.Call
+}
+
+// IncrementVariantStock is a helper method to define mock.On call
+//   - variantID string
+//   - qty int
+func (_e *MockProductRepository_Expecter) IncrementVariantStock(variantID any, qty any) *MockProductRepository_IncrementVariantStock_Call {
+	return &MockProductRepository_IncrementVariantStock_Call{Call: _e.mock.On("IncrementVariantStock", variantID, qty)}
+}
+
+func (_c *MockProductRepository_IncrementVariantStock_Call) Run(run func(variantID string, qty int)) *MockProductRepository_IncrementVariantStock_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 string
+		if args[0] != nil {
+			arg0 = args[0].(string)
+		}
+		var arg1 int
+		if args[1] != nil {
+			arg1 = args[1].(int)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockProductRepository_IncrementVariantStock_Call) Return(err error) *MockProductRepository_IncrementVariantStock_Call {
+	_c.Call.Return(err)
+	return _c
+}
+
+func (_c *MockProductRepository_IncrementVariantStock_Call) RunAndReturn(run func(variantID string, qty int) error) *MockProductRepository_IncrementVariantStock_Call {
 	_c.Call.Return(run)
 	return _c
 }

@@ -26,6 +26,8 @@ const (
 	materialsCollectionName = "materials"
 	suppliersCollectionName = "suppliers"
 	settingsCollectionName  = "settings"
+	cartsCollectionName     = "carts"
+	shippingCollectionName  = "shipping_zones"
 )
 
 type repository struct {
@@ -41,6 +43,8 @@ type repository struct {
 	materialsColl *mongo.Collection
 	suppliersColl *mongo.Collection
 	settingsColl  *mongo.Collection
+	cartsColl     *mongo.Collection
+	shippingColl  *mongo.Collection
 }
 
 func (r *repository) newCtx() (context.Context, context.CancelFunc) {
@@ -110,6 +114,16 @@ func NewRepository(mongoURL, dbName string, mongoTimeout int) (r.Repository, err
 	createIndex(repo.ordersColl, mongo.IndexModel{Keys: bson.D{{Key: "ref", Value: 1}}, Options: options.Index().SetUnique(true)})
 	createIndex(repo.ordersColl, mongo.IndexModel{Keys: bson.D{{Key: "client", Value: 1}}})
 	createIndex(repo.ordersColl, mongo.IndexModel{Keys: bson.D{{Key: "items._id", Value: 1}}, Options: options.Index().SetUnique(true)})
+	createIndex(repo.ordersColl, mongo.IndexModel{
+		Keys:    bson.D{{Key: "client", Value: 1}, {Key: "checkout_token", Value: 1}},
+		Options: options.Index().SetUnique(true).SetPartialFilterExpression(bson.M{"checkout_token": bson.M{"$type": "string"}}),
+	})
+	createIndex(repo.ordersColl, mongo.IndexModel{Keys: bson.D{{Key: "source", Value: 1}, {Key: "deposit.status", Value: 1}}})
+
+	repo.cartsColl = repo.db.Collection(cartsCollectionName)
+	createIndex(repo.cartsColl, mongo.IndexModel{Keys: bson.D{{Key: "user_id", Value: 1}}, Options: options.Index().SetUnique(true)})
+
+	repo.shippingColl = repo.db.Collection(shippingCollectionName)
 
 	return repo, nil
 }

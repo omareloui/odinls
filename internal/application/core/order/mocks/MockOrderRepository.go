@@ -126,6 +126,74 @@ func (_c *MockOrderRepository_CreateOrder_Call) RunAndReturn(run func(ord *order
 	return _c
 }
 
+// GetOrderByCheckoutToken provides a mock function for the type MockOrderRepository
+func (_mock *MockOrderRepository) GetOrderByCheckoutToken(clientID string, token string) (*order.Order, error) {
+	ret := _mock.Called(clientID, token)
+
+	if len(ret) == 0 {
+		panic("no return value specified for GetOrderByCheckoutToken")
+	}
+
+	var r0 *order.Order
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(string, string) (*order.Order, error)); ok {
+		return returnFunc(clientID, token)
+	}
+	if returnFunc, ok := ret.Get(0).(func(string, string) *order.Order); ok {
+		r0 = returnFunc(clientID, token)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*order.Order)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(string, string) error); ok {
+		r1 = returnFunc(clientID, token)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockOrderRepository_GetOrderByCheckoutToken_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GetOrderByCheckoutToken'
+type MockOrderRepository_GetOrderByCheckoutToken_Call struct {
+	*mock.Call
+}
+
+// GetOrderByCheckoutToken is a helper method to define mock.On call
+//   - clientID string
+//   - token string
+func (_e *MockOrderRepository_Expecter) GetOrderByCheckoutToken(clientID any, token any) *MockOrderRepository_GetOrderByCheckoutToken_Call {
+	return &MockOrderRepository_GetOrderByCheckoutToken_Call{Call: _e.mock.On("GetOrderByCheckoutToken", clientID, token)}
+}
+
+func (_c *MockOrderRepository_GetOrderByCheckoutToken_Call) Run(run func(clientID string, token string)) *MockOrderRepository_GetOrderByCheckoutToken_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 string
+		if args[0] != nil {
+			arg0 = args[0].(string)
+		}
+		var arg1 string
+		if args[1] != nil {
+			arg1 = args[1].(string)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockOrderRepository_GetOrderByCheckoutToken_Call) Return(order1 *order.Order, err error) *MockOrderRepository_GetOrderByCheckoutToken_Call {
+	_c.Call.Return(order1, err)
+	return _c
+}
+
+func (_c *MockOrderRepository_GetOrderByCheckoutToken_Call) RunAndReturn(run func(clientID string, token string) (*order.Order, error)) *MockOrderRepository_GetOrderByCheckoutToken_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // GetOrderByID provides a mock function for the type MockOrderRepository
 func (_mock *MockOrderRepository) GetOrderByID(id string, opts ...order.RetrieveOptsFunc) (*order.Order, error) {
 	// order.RetrieveOptsFunc
@@ -207,6 +275,87 @@ func (_c *MockOrderRepository_GetOrderByID_Call) RunAndReturn(run func(id string
 	return _c
 }
 
+// GetOrderByRef provides a mock function for the type MockOrderRepository
+func (_mock *MockOrderRepository) GetOrderByRef(ref string, opts ...order.RetrieveOptsFunc) (*order.Order, error) {
+	// order.RetrieveOptsFunc
+	_va := make([]any, len(opts))
+	for _i := range opts {
+		_va[_i] = opts[_i]
+	}
+	var _ca []any
+	_ca = append(_ca, ref)
+	_ca = append(_ca, _va...)
+	ret := _mock.Called(_ca...)
+
+	if len(ret) == 0 {
+		panic("no return value specified for GetOrderByRef")
+	}
+
+	var r0 *order.Order
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(string, ...order.RetrieveOptsFunc) (*order.Order, error)); ok {
+		return returnFunc(ref, opts...)
+	}
+	if returnFunc, ok := ret.Get(0).(func(string, ...order.RetrieveOptsFunc) *order.Order); ok {
+		r0 = returnFunc(ref, opts...)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*order.Order)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(string, ...order.RetrieveOptsFunc) error); ok {
+		r1 = returnFunc(ref, opts...)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockOrderRepository_GetOrderByRef_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GetOrderByRef'
+type MockOrderRepository_GetOrderByRef_Call struct {
+	*mock.Call
+}
+
+// GetOrderByRef is a helper method to define mock.On call
+//   - ref string
+//   - opts ...order.RetrieveOptsFunc
+func (_e *MockOrderRepository_Expecter) GetOrderByRef(ref any, opts ...any) *MockOrderRepository_GetOrderByRef_Call {
+	return &MockOrderRepository_GetOrderByRef_Call{Call: _e.mock.On("GetOrderByRef",
+		append([]any{ref}, opts...)...)}
+}
+
+func (_c *MockOrderRepository_GetOrderByRef_Call) Run(run func(ref string, opts ...order.RetrieveOptsFunc)) *MockOrderRepository_GetOrderByRef_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 string
+		if args[0] != nil {
+			arg0 = args[0].(string)
+		}
+		var arg1 []order.RetrieveOptsFunc
+		variadicArgs := make([]order.RetrieveOptsFunc, len(args)-1)
+		for i, a := range args[1:] {
+			if a != nil {
+				variadicArgs[i] = a.(order.RetrieveOptsFunc)
+			}
+		}
+		arg1 = variadicArgs
+		run(
+			arg0,
+			arg1...,
+		)
+	})
+	return _c
+}
+
+func (_c *MockOrderRepository_GetOrderByRef_Call) Return(order1 *order.Order, err error) *MockOrderRepository_GetOrderByRef_Call {
+	_c.Call.Return(order1, err)
+	return _c
+}
+
+func (_c *MockOrderRepository_GetOrderByRef_Call) RunAndReturn(run func(ref string, opts ...order.RetrieveOptsFunc) (*order.Order, error)) *MockOrderRepository_GetOrderByRef_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // GetOrders provides a mock function for the type MockOrderRepository
 func (_mock *MockOrderRepository) GetOrders(opts ...order.RetrieveOptsFunc) ([]order.Order, error) {
 	// order.RetrieveOptsFunc
@@ -277,6 +426,68 @@ func (_c *MockOrderRepository_GetOrders_Call) Return(orders []order.Order, err e
 }
 
 func (_c *MockOrderRepository_GetOrders_Call) RunAndReturn(run func(opts ...order.RetrieveOptsFunc) ([]order.Order, error)) *MockOrderRepository_GetOrders_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// GetOrdersByClientID provides a mock function for the type MockOrderRepository
+func (_mock *MockOrderRepository) GetOrdersByClientID(clientID string) ([]order.Order, error) {
+	ret := _mock.Called(clientID)
+
+	if len(ret) == 0 {
+		panic("no return value specified for GetOrdersByClientID")
+	}
+
+	var r0 []order.Order
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(string) ([]order.Order, error)); ok {
+		return returnFunc(clientID)
+	}
+	if returnFunc, ok := ret.Get(0).(func(string) []order.Order); ok {
+		r0 = returnFunc(clientID)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).([]order.Order)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(string) error); ok {
+		r1 = returnFunc(clientID)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockOrderRepository_GetOrdersByClientID_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GetOrdersByClientID'
+type MockOrderRepository_GetOrdersByClientID_Call struct {
+	*mock.Call
+}
+
+// GetOrdersByClientID is a helper method to define mock.On call
+//   - clientID string
+func (_e *MockOrderRepository_Expecter) GetOrdersByClientID(clientID any) *MockOrderRepository_GetOrdersByClientID_Call {
+	return &MockOrderRepository_GetOrdersByClientID_Call{Call: _e.mock.On("GetOrdersByClientID", clientID)}
+}
+
+func (_c *MockOrderRepository_GetOrdersByClientID_Call) Run(run func(clientID string)) *MockOrderRepository_GetOrdersByClientID_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 string
+		if args[0] != nil {
+			arg0 = args[0].(string)
+		}
+		run(
+			arg0,
+		)
+	})
+	return _c
+}
+
+func (_c *MockOrderRepository_GetOrdersByClientID_Call) Return(orders []order.Order, err error) *MockOrderRepository_GetOrdersByClientID_Call {
+	_c.Call.Return(orders, err)
+	return _c
+}
+
+func (_c *MockOrderRepository_GetOrdersByClientID_Call) RunAndReturn(run func(clientID string) ([]order.Order, error)) *MockOrderRepository_GetOrdersByClientID_Call {
 	_c.Call.Return(run)
 	return _c
 }

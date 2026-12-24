@@ -20,6 +20,14 @@ type ProductRepository interface {
 	// GetPublishedCategories summarizes the categories that have published
 	// products.
 	GetPublishedCategories() ([]CategorySummary, error)
+	// GetProductsByVariantIDs returns the products that have any of the
+	// variants (published or not), without material usage.
+	GetProductsByVariantIDs(variantIDs []string) ([]Product, error)
+	// DecrementVariantStock atomically takes qty units off an in-stock
+	// variant, returning ErrOutOfStock when fewer are left.
+	DecrementVariantStock(variantID string, qty int) error
+	// IncrementVariantStock gives qty units back to an in-stock variant.
+	IncrementVariantStock(variantID string, qty int) error
 	CreateProduct(prod *Product, opts ...RetrieveOptsFunc) (*Product, error)
 	UpdateProductByID(id string, prod *Product, opts ...RetrieveOptsFunc) (*Product, error)
 	// UpdateProductImages replaces the product's images and, for every

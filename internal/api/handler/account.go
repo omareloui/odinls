@@ -204,10 +204,6 @@ func (h *handler) SetDefaultAccountAddress(w http.ResponseWriter, r *http.Reques
 	return h.addressBook(w, updated)
 }
 
-func (h *handler) GetAccountOrders(w http.ResponseWriter, r *http.Request) (templ.Component, error) {
-	return responder.OK(responder.WithComponent(views.AccountOrdersPage(getClaims(r.Context()))))
-}
-
 // ownClient returns the signed-in user's client, creating it if needed (e.g.
 // for accounts made before clients were linked on sign-up).
 func (h *handler) ownClient(claims *jwtadapter.AccessClaims) (*client.Client, error) {

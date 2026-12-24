@@ -42,6 +42,12 @@ func GetUploadDir() string {
 	return getEnvironmentValueWithDefault("UPLOAD_DIR", "./uploads")
 }
 
+// GetPrivateUploadDir is the directory private uploads (payment proofs) are
+// stored under. It must not be served publicly.
+func GetPrivateUploadDir() string {
+	return getEnvironmentValueWithDefault("PRIVATE_UPLOAD_DIR", "./private-uploads")
+}
+
 // GetUploadMaxBytes is the max size of one uploaded file.
 func GetUploadMaxBytes() int64 {
 	return int64(getEnvironmentIntWithDefault("UPLOAD_MAX_MB", 10)) << 20

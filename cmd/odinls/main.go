@@ -53,10 +53,16 @@ func main() {
 		l.Fatal("Error creating the upload storage", zap.Error(err))
 	}
 
+	privateFiles, err := local.New(config.GetPrivateUploadDir(), "")
+	if err != nil {
+		l := logger.Get()
+		l.Fatal("Error creating the private upload storage", zap.Error(err))
+	}
+
 	validator := formmap.NewValidator()
 	sanitizer := conformadaptor.NewSanitizer()
 
-	app := application.NewApplication(repo, validator, sanitizer, storage, imageproc.New())
+	app := application.NewApplication(repo, validator, sanitizer, storage, imageproc.New(), privateFiles)
 
 	_ = validator.RegisterValidation("not_blank", validators.NotBlank)
 	_ = validator.RegisterValidation("alphanum_with_underscore", IsAlphaNumWithUnderScore)

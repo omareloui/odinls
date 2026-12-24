@@ -58,6 +58,9 @@ type PublicVariant struct {
 	Available bool
 	// InStock reports whether the variant ships from stock.
 	InStock bool
+	// MaxQty is how many units are left to order; 0 means no limit (made to
+	// order).
+	MaxQty int
 	// LeadTimeDays estimates the days until a made-to-order piece ships.
 	LeadTimeDays int
 	// Images are the variant's own images, or the product's.
@@ -159,11 +162,19 @@ func toPublic(p *Product, wholesale bool) PublicProduct {
 			StockMode:    v.StockMode,
 			Available:    v.IsAvailable(),
 			InStock:      v.StockMode == InStock && v.StockQty > 0,
+			MaxQty:       maxQty(v),
 			LeadTimeDays: leadTimeDays(v),
 			Images:       v.EffectiveImages(p),
 		})
 	}
 	return out
+}
+
+func maxQty(v *Variant) int {
+	if v.StockMode == InStock {
+		return max(v.StockQty, 0)
+	}
+	return 0
 }
 
 func leadTimeDays(v *Variant) int {

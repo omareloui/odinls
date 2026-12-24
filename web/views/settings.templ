@@ -14,6 +14,10 @@ type SettingsFormData struct {
 	Address   formmap.FormInputData
 	MapsURL   formmap.FormInputData
 	SiteURL   formmap.FormInputData
+
+	PickupEnabled formmap.FormInputData
+	InstaPay      formmap.FormInputData
+	VodafoneCash  formmap.FormInputData
 }
 
 // SettingsPage is the admin-only store settings page.
@@ -38,6 +42,13 @@ templ SettingsForm(fd *SettingsFormData, saved bool) {
 				@input("Email", "email", "email", "e.g. hello@example.com", "", fd.Email)
 				@textarea("Atelier address", "address", "Street, city, governorate", "", fd.Address)
 				@input("Google Maps link", "url", "maps_url", "https://maps.app.goo.gl/…", "", fd.MapsURL)
+			</fieldset>
+			<fieldset class="grid gap-4">
+				<legend class="eyebrow mb-3">Checkout</legend>
+				@checkbox("Offer free pickup from the atelier (needs the atelier address)", "pickup_enabled", "", fd.PickupEnabled)
+				@input("InstaPay address or number", "text", "instapay", "e.g. odin@instapay", "", fd.InstaPay)
+				@input("Vodafone Cash number", "tel", "vodafone_cash", "e.g. 01001234567", "", fd.VodafoneCash)
+				<p class="meta -mt-2 text-xs">Shown to customers who owe a deposit. Delivery fees are set in <a href={ DashURL("shipping") } class="link">Shipping</a>.</p>
 			</fieldset>
 			<fieldset class="grid gap-4">
 				<legend class="eyebrow mb-3">Socials</legend>

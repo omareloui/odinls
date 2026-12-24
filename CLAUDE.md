@@ -42,8 +42,8 @@ Request flow: `router` → middleware → `handler` → `Application.<X>Service`
 
 ### Domains (`internal/application/core/<domain>/`)
 
-Each domain (client, counter, material, order, product, settings, supplier,
-user) holds:
+Each domain (cart, client, counter, material, order, product, settings,
+shipping, supplier, user) holds:
 `model.go` (structs with `bson`, `validate`, and sanitizer tags), `service.go`
 (the `<X>Service` interface), `repository.go` (the `<X>Repository` interface),
 `logic.go` (service implementation), optionally `enums.go` / `opts.go`.
@@ -74,7 +74,20 @@ Service conventions (see `core/supplier/logic.go`):
   `NoAuthority`, non-craftsman, unverified user. Staff-created clients are
   linked to accounts by verified email only; Google identities link to
   existing users only when that user's email is verified.
-- `settings` holds the single store-settings doc (contact, socials, site URL),
+- Storefront checkout: `cart` (one per user, variant + qty, never prices)
+  resolves lines through `ProductService.ResolveLines`;
+  `OrderService.PlaceStorefrontOrder` re-checks the cart, prices shipping via
+  `ShippingService.Quote` (per-governorate zones at `/dashboard/shipping`, or
+  atelier pickup), reserves in-stock units with `ProductService.ReserveStock`
+  (atomic filtered `$inc`, compensated on failure; no Mongo transactions),
+  and is idempotent on the checkout token. `ReserveStock`/`ReleaseStock` and
+  `CounterService.NextOrderNumber` are system-level (no claims). Customers
+  read their orders with `GetMyOrders`/`GetMyOrderByRef` (others' orders are
+  not found). Payment proofs go to the private `FileStore`
+  (`PRIVATE_UPLOAD_DIR`), never `/uploads`; they're streamed by
+  `GetAccountOrderProof`/`GetOrderProof` (`rt.file` routes).
+- `settings` holds the single store-settings doc (contact, socials, site URL,
+  pickup toggle, InstaPay/Vodafone Cash details),
   admin-editable at `/dashboard/settings`, cached in the service and injected
   into every page's context by `Handler.StoreContext`; views read it with
   `settings.FromContext(ctx)`.
@@ -121,7 +134,8 @@ resizes to `product.ImageSizes`, encodes WebP via cgo-free `gen2brain/webp`).
 - Routes in `router/router.go` use a `routes` value: `rt.pub()` = public,
   `rt.protected()` adds `middleware.Protected`, `rt.staff()` adds
   `middleware.Staff`, `rt.plain()` for non-HTML `http.HandlerFunc`s (sitemap,
-  robots). All wrap with CorrelationID → RequestLogger → Recoverer →
+  robots), `rt.file(h, guards...)` for non-HTML responses behind auth
+  (private files). All wrap with CorrelationID → RequestLogger → Recoverer →
   StoreContext (→ Auth). Static files served from `web/public`.
 - Public pages use `storefrontLayout(claims, views.PageMeta{...})` (title,
   description, canonical `Path`, OG image); `publicLayout` is the noindex
@@ -141,7 +155,8 @@ and `.mockery.yaml`.
 Env vars (see `.env.example`; `.env` is optional when vars come from the
 environment): `PORT`, `DATA_SOURCE`, `MONGO_DB_NAME`, `MONGO_DB_USER`,
 `MONGO_DB_PASSWORD`, `MONGO_DB_QUERY_TIMEOUT` (seconds), `TOKEN_SECRET`; optional
-`UPLOAD_DIR` (default `./uploads`, a Docker volume), `UPLOAD_MAX_MB` (default 10),
+`UPLOAD_DIR` (default `./uploads`, a Docker volume), `PRIVATE_UPLOAD_DIR` (default
+`./private-uploads`, a Docker volume, never served), `UPLOAD_MAX_MB` (default 10),
 `PUBLIC_BASE_URL` and `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET` (Google sign-in is
 off unless all three are set; callback `/auth/google/callback`).
 Parsed in `config/config.go`. Tailwind config is `config/.tailwind.config.js`;

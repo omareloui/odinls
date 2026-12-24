@@ -41,4 +41,16 @@ type ProductService interface {
 	// GetPublishedCategories summarizes the categories with published
 	// products.
 	GetPublishedCategories(claims *jwtadapter.AccessClaims) ([]CategorySummary, error)
+
+	// ResolveLines prices the requested variants for the viewer (claims may
+	// be nil) and flags lines that can't be ordered (unpublished, hidden,
+	// sold out, not enough stock). Lines come back in request order.
+	ResolveLines(claims *jwtadapter.AccessClaims, reqs []LineRequest) ([]CheckoutLine, error)
+	// ReserveStock takes the lines' quantities off in-stock variants, all
+	// or nothing: on failure (ErrOutOfStock) what was taken is restored.
+	// It's a system-level call for order placement (no authorization).
+	ReserveStock(lines []CheckoutLine) error
+	// ReleaseStock gives reserved quantities back (e.g. when placing the
+	// order fails, or it's canceled). System-level; failures are logged.
+	ReleaseStock(lines []CheckoutLine)
 }

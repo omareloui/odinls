@@ -2,15 +2,20 @@ package order_test
 
 import (
 	"testing"
+
+	"github.com/go-playground/validator/v10/non-standard/validators"
 	"time"
 
 	"github.com/omareloui/formmap"
 	jwtadapter "github.com/omareloui/odinls/internal/adapters/jwt"
+	cart_mock "github.com/omareloui/odinls/internal/application/core/cart/mocks"
+	client_mock "github.com/omareloui/odinls/internal/application/core/client/mocks"
 	counter_mock "github.com/omareloui/odinls/internal/application/core/counter/mocks"
 	"github.com/omareloui/odinls/internal/application/core/order"
 	order_mock "github.com/omareloui/odinls/internal/application/core/order/mocks"
 	"github.com/omareloui/odinls/internal/application/core/product"
 	product_mock "github.com/omareloui/odinls/internal/application/core/product/mocks"
+	shipping_mock "github.com/omareloui/odinls/internal/application/core/shipping/mocks"
 	"github.com/omareloui/odinls/internal/application/core/user"
 	"github.com/omareloui/odinls/internal/errs"
 	"github.com/omareloui/odinls/internal/sanitizer/conformadaptor"
@@ -37,19 +42,31 @@ var (
 )
 
 type deps struct {
-	repo    *order_mock.MockOrderRepository
-	prods   *product_mock.MockProductService
-	counter *counter_mock.MockCounterService
-	svc     order.OrderService
+	repo     *order_mock.MockOrderRepository
+	prods    *product_mock.MockProductService
+	counter  *counter_mock.MockCounterService
+	carts    *cart_mock.MockCartService
+	clients  *client_mock.MockClientService
+	shipping *shipping_mock.MockShippingService
+	files    *memFiles
+	svc      order.OrderService
 }
 
 func newDeps(t *testing.T) *deps {
 	d := &deps{
-		repo:    order_mock.NewMockOrderRepository(t),
-		prods:   product_mock.NewMockProductService(t),
-		counter: counter_mock.NewMockCounterService(t),
+		repo:     order_mock.NewMockOrderRepository(t),
+		prods:    product_mock.NewMockProductService(t),
+		counter:  counter_mock.NewMockCounterService(t),
+		carts:    cart_mock.NewMockCartService(t),
+		clients:  client_mock.NewMockClientService(t),
+		shipping: shipping_mock.NewMockShippingService(t),
+		files:    newMemFiles(),
 	}
-	d.svc = order.NewOrderService(d.repo, d.prods, d.counter, formmap.NewValidator(), conformadaptor.NewSanitizer())
+	v := formmap.NewValidator()
+	_ = v.RegisterValidation("not_blank", validators.NotBlank)
+	d.svc = order.NewOrderService(d.repo, d.prods, d.counter, v, conformadaptor.NewSanitizer(), order.StorefrontDeps{
+		Carts: d.carts, Clients: d.clients, Shipping: d.shipping, Files: d.files,
+	})
 	return d
 }
 

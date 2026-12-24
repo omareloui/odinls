@@ -335,3 +335,69 @@ func (r *repository) productOptsToPopulateOpts(opts *product.RetrieveOpts) []pop
 		as:           "variant.$.material_usage.$.populated_material",
 	}}
 }
+
+func (r *repository) GetProductsByVariantIDs(variantIDs []string) ([]product.Product, error) {
+	if len(variantIDs) == 0 {
+		return []product.Product{}, nil
+	}
+	objIDs := make(bson.A, 0, len(variantIDs))
+	for _, id := range variantIDs {
+		objID, err := primitive.ObjectIDFromHex(id)
+		if err != nil {
+			// An unknown id just resolves to nothing.
+			continue
+		}
+		objIDs = append(objIDs, objID)
+	}
+
+	ctx, cancel := r.newCtx()
+	defer cancel()
+
+	return PopulateAggregation[product.Product](ctx, r.productsColl, bson.A{
+		bson.M{"$match": bson.M{"variants._id": bson.M{"$in": objIDs}}},
+		bson.M{"$project": bson.M{"variants.material_usage": 0}},
+	})
+}
+
+func (r *repository) DecrementVariantStock(variantID string, qty int) error {
+	return r.incVariantStock(variantID, -qty, bson.M{"$gte": qty})
+}
+
+func (r *repository) IncrementVariantStock(variantID string, qty int) error {
+	return r.incVariantStock(variantID, qty, nil)
+}
+
+// incVariantStock adds delta to an in-stock variant's stock. With
+// stockFilter, the variant's stock_qty must also match it (e.g. $gte the
+// amount taken), making the check and the update one atomic operation.
+func (r *repository) incVariantStock(variantID string, delta int, stockFilter bson.M) error {
+	objID, err := primitive.ObjectIDFromHex(variantID)
+	if err != nil {
+		return errs.ErrInvalidID
+	}
+
+	elem := bson.M{"_id": objID, "stock_mode": product.InStock}
+	if stockFilter != nil {
+		elem["stock_qty"] = stockFilter
+	}
+
+	ctx, cancel := r.newCtx()
+	defer cancel()
+
+	res, err := r.productsColl.UpdateOne(ctx,
+		bson.M{"variants": bson.M{"$elemMatch": elem}},
+		bson.M{
+			"$inc": bson.M{"variants.$.stock_qty": delta},
+			"$set": bson.M{"updated_at": time.Now()},
+		})
+	if err != nil {
+		return err
+	}
+	if res.MatchedCount == 0 {
+		if stockFilter != nil {
+			return product.ErrOutOfStock
+		}
+		return errs.ErrDocumentNotFound
+	}
+	return nil
+}

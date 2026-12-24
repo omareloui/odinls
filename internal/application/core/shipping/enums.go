@@ -1,6 +1,6 @@
-// Package shipping holds where orders ship to. For now it only has the
-// governorate list (shared by customer addresses); shipping fees and pickup
-// come with checkout.
+// Package shipping holds where and how orders ship: the governorate list
+// (shared by customer addresses), per-governorate delivery fees and atelier
+// pickup.
 package shipping
 
 // Governorate is one of Egypt's 27 governorates.
@@ -84,4 +84,25 @@ func (g Governorate) View() string { return governorateNames[g] }
 func (g Governorate) IsValid() bool {
 	_, ok := governorateNames[g]
 	return ok
+}
+
+// Method is how an order reaches the customer.
+type Method string
+
+const (
+	// Delivery ships to the customer's address for the governorate's fee.
+	Delivery Method = "DELIVERY"
+	// Pickup is a free pickup from the atelier.
+	Pickup Method = "PICKUP"
+)
+
+func (m Method) View() string {
+	return map[Method]string{
+		Delivery: "Delivery",
+		Pickup:   "Atelier pickup",
+	}[m]
+}
+
+func (m Method) IsValid() bool {
+	return m == Delivery || m == Pickup
 }

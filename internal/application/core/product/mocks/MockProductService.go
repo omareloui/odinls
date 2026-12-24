@@ -828,6 +828,46 @@ func (_c *MockProductService_GetPublishedProducts_Call) RunAndReturn(run func(cl
 	return _c
 }
 
+// ReleaseStock provides a mock function for the type MockProductService
+func (_mock *MockProductService) ReleaseStock(lines []product.CheckoutLine) {
+	_mock.Called(lines)
+	return
+}
+
+// MockProductService_ReleaseStock_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'ReleaseStock'
+type MockProductService_ReleaseStock_Call struct {
+	*mock.Call
+}
+
+// ReleaseStock is a helper method to define mock.On call
+//   - lines []product.CheckoutLine
+func (_e *MockProductService_Expecter) ReleaseStock(lines any) *MockProductService_ReleaseStock_Call {
+	return &MockProductService_ReleaseStock_Call{Call: _e.mock.On("ReleaseStock", lines)}
+}
+
+func (_c *MockProductService_ReleaseStock_Call) Run(run func(lines []product.CheckoutLine)) *MockProductService_ReleaseStock_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 []product.CheckoutLine
+		if args[0] != nil {
+			arg0 = args[0].([]product.CheckoutLine)
+		}
+		run(
+			arg0,
+		)
+	})
+	return _c
+}
+
+func (_c *MockProductService_ReleaseStock_Call) Return() *MockProductService_ReleaseStock_Call {
+	_c.Call.Return()
+	return _c
+}
+
+func (_c *MockProductService_ReleaseStock_Call) RunAndReturn(run func(lines []product.CheckoutLine)) *MockProductService_ReleaseStock_Call {
+	_c.Run(run)
+	return _c
+}
+
 // ReorderProductImages provides a mock function for the type MockProductService
 func (_mock *MockProductService) ReorderProductImages(claims *jwtadapter.AccessClaims, id string, imageIDs []string) (*product.Product, error) {
 	ret := _mock.Called(claims, id, imageIDs)
@@ -898,6 +938,125 @@ func (_c *MockProductService_ReorderProductImages_Call) Return(product1 *product
 }
 
 func (_c *MockProductService_ReorderProductImages_Call) RunAndReturn(run func(claims *jwtadapter.AccessClaims, id string, imageIDs []string) (*product.Product, error)) *MockProductService_ReorderProductImages_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// ReserveStock provides a mock function for the type MockProductService
+func (_mock *MockProductService) ReserveStock(lines []product.CheckoutLine) error {
+	ret := _mock.Called(lines)
+
+	if len(ret) == 0 {
+		panic("no return value specified for ReserveStock")
+	}
+
+	var r0 error
+	if returnFunc, ok := ret.Get(0).(func([]product.CheckoutLine) error); ok {
+		r0 = returnFunc(lines)
+	} else {
+		r0 = ret.Error(0)
+	}
+	return r0
+}
+
+// MockProductService_ReserveStock_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'ReserveStock'
+type MockProductService_ReserveStock_Call struct {
+	*mock.Call
+}
+
+// ReserveStock is a helper method to define mock.On call
+//   - lines []product.CheckoutLine
+func (_e *MockProductService_Expecter) ReserveStock(lines any) *MockProductService_ReserveStock_Call {
+	return &MockProductService_ReserveStock_Call{Call: _e.mock.On("ReserveStock", lines)}
+}
+
+func (_c *MockProductService_ReserveStock_Call) Run(run func(lines []product.CheckoutLine)) *MockProductService_ReserveStock_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 []product.CheckoutLine
+		if args[0] != nil {
+			arg0 = args[0].([]product.CheckoutLine)
+		}
+		run(
+			arg0,
+		)
+	})
+	return _c
+}
+
+func (_c *MockProductService_ReserveStock_Call) Return(err error) *MockProductService_ReserveStock_Call {
+	_c.Call.Return(err)
+	return _c
+}
+
+func (_c *MockProductService_ReserveStock_Call) RunAndReturn(run func(lines []product.CheckoutLine) error) *MockProductService_ReserveStock_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// ResolveLines provides a mock function for the type MockProductService
+func (_mock *MockProductService) ResolveLines(claims *jwtadapter.AccessClaims, reqs []product.LineRequest) ([]product.CheckoutLine, error) {
+	ret := _mock.Called(claims, reqs)
+
+	if len(ret) == 0 {
+		panic("no return value specified for ResolveLines")
+	}
+
+	var r0 []product.CheckoutLine
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(*jwtadapter.AccessClaims, []product.LineRequest) ([]product.CheckoutLine, error)); ok {
+		return returnFunc(claims, reqs)
+	}
+	if returnFunc, ok := ret.Get(0).(func(*jwtadapter.AccessClaims, []product.LineRequest) []product.CheckoutLine); ok {
+		r0 = returnFunc(claims, reqs)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).([]product.CheckoutLine)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(*jwtadapter.AccessClaims, []product.LineRequest) error); ok {
+		r1 = returnFunc(claims, reqs)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockProductService_ResolveLines_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'ResolveLines'
+type MockProductService_ResolveLines_Call struct {
+	*mock.Call
+}
+
+// ResolveLines is a helper method to define mock.On call
+//   - claims *jwtadapter.AccessClaims
+//   - reqs []product.LineRequest
+func (_e *MockProductService_Expecter) ResolveLines(claims any, reqs any) *MockProductService_ResolveLines_Call {
+	return &MockProductService_ResolveLines_Call{Call: _e.mock.On("ResolveLines", claims, reqs)}
+}
+
+func (_c *MockProductService_ResolveLines_Call) Run(run func(claims *jwtadapter.AccessClaims, reqs []product.LineRequest)) *MockProductService_ResolveLines_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 *jwtadapter.AccessClaims
+		if args[0] != nil {
+			arg0 = args[0].(*jwtadapter.AccessClaims)
+		}
+		var arg1 []product.LineRequest
+		if args[1] != nil {
+			arg1 = args[1].([]product.LineRequest)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockProductService_ResolveLines_Call) Return(checkoutLines []product.CheckoutLine, err error) *MockProductService_ResolveLines_Call {
+	_c.Call.Return(checkoutLines, err)
+	return _c
+}
+
+func (_c *MockProductService_ResolveLines_Call) RunAndReturn(run func(claims *jwtadapter.AccessClaims, reqs []product.LineRequest) ([]product.CheckoutLine, error)) *MockProductService_ResolveLines_Call {
 	_c.Call.Return(run)
 	return _c
 }

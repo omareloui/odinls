@@ -17,6 +17,7 @@ var dashboardNav = []navEntry{
 	{DashURL("materials"), "Materials"},
 	{DashURL("suppliers"), "Suppliers"},
 	{DashURL("users"), "Craftsmen & Users"},
+	{DashURL("shipping"), "Shipping"},
 }
 
 // dashboardNavFor is the sidebar navigation for access: settings are for
@@ -210,18 +211,23 @@ templ publicHeader(accessClaims *jwtadapter.AccessClaims) {
 					<a href={ e.Href } class="btn btn-ghost px-3">{ e.Label }</a>
 				}
 			</nav>
-			<div hx-boost="true" class="hidden items-center gap-2 md:flex">
-				@accountLinks(accessClaims)
+			<div class="flex items-center gap-2">
+				if accessClaims != nil {
+					@cartLinkLoader()
+				}
+				<div hx-boost="true" class="hidden items-center gap-2 md:flex">
+					@accountLinks(accessClaims)
+				</div>
+				<button
+					type="button"
+					class="btn btn-ghost px-3 md:hidden"
+					aria-label="Toggle menu"
+					:aria-expanded="open"
+					@click="open = !open"
+				>
+					<span x-text="open ? 'Close' : 'Menu'">Menu</span>
+				</button>
 			</div>
-			<button
-				type="button"
-				class="btn btn-ghost px-3 md:hidden"
-				aria-label="Toggle menu"
-				:aria-expanded="open"
-				@click="open = !open"
-			>
-				<span x-text="open ? 'Close' : 'Menu'">Menu</span>
-			</button>
 		</div>
 		<div x-cloak x-show="open" x-collapse class="border-t border-vellum md:hidden">
 			<nav hx-boost="true" class="grid gap-1 px-4 py-4" aria-label="Main">

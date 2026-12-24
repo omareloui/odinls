@@ -170,3 +170,56 @@ func (_c *MockCounterService_AddOneToProduct_Call) RunAndReturn(run func(claims 
 	_c.Call.Return(run)
 	return _c
 }
+
+// NextOrderNumber provides a mock function for the type MockCounterService
+func (_mock *MockCounterService) NextOrderNumber() (uint, error) {
+	ret := _mock.Called()
+
+	if len(ret) == 0 {
+		panic("no return value specified for NextOrderNumber")
+	}
+
+	var r0 uint
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func() (uint, error)); ok {
+		return returnFunc()
+	}
+	if returnFunc, ok := ret.Get(0).(func() uint); ok {
+		r0 = returnFunc()
+	} else {
+		r0 = ret.Get(0).(uint)
+	}
+	if returnFunc, ok := ret.Get(1).(func() error); ok {
+		r1 = returnFunc()
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockCounterService_NextOrderNumber_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'NextOrderNumber'
+type MockCounterService_NextOrderNumber_Call struct {
+	*mock.Call
+}
+
+// NextOrderNumber is a helper method to define mock.On call
+func (_e *MockCounterService_Expecter) NextOrderNumber() *MockCounterService_NextOrderNumber_Call {
+	return &MockCounterService_NextOrderNumber_Call{Call: _e.mock.On("NextOrderNumber")}
+}
+
+func (_c *MockCounterService_NextOrderNumber_Call) Run(run func()) *MockCounterService_NextOrderNumber_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		run()
+	})
+	return _c
+}
+
+func (_c *MockCounterService_NextOrderNumber_Call) Return(v uint, err error) *MockCounterService_NextOrderNumber_Call {
+	_c.Call.Return(v, err)
+	return _c
+}
+
+func (_c *MockCounterService_NextOrderNumber_Call) RunAndReturn(run func() (uint, error)) *MockCounterService_NextOrderNumber_Call {
+	_c.Call.Return(run)
+	return _c
+}

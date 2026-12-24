@@ -1,10 +1,14 @@
 package mongo
 
 import (
+	"errors"
+
 	"github.com/omareloui/odinls/internal/application/core/order"
+	"github.com/omareloui/odinls/internal/errs"
 	"github.com/omareloui/odinls/internal/repositories/mongo/bsonutils"
 	"go.mongodb.org/mongo-driver/bson"
 	"go.mongodb.org/mongo-driver/bson/primitive"
+	"go.mongodb.org/mongo-driver/mongo"
 )
 
 var orderObjectIDKeys = []bsonutils.OptsFunc{
@@ -35,7 +39,74 @@ func (r *repository) GetOrders(options ...order.RetrieveOptsFunc) ([]order.Order
 	ctx, cancel := r.newCtx()
 	defer cancel()
 
-	return PopulateAggregation[order.Order](ctx, r.ordersColl, bson.A{}, r.orderOptsToPopulateOpts(opts)...)
+	match := bson.M{}
+	if opts.Source == order.SourceStaff {
+		match["source"] = bson.M{"$in": bson.A{order.SourceStaff, nil}}
+	} else if opts.Source != "" {
+		match["source"] = opts.Source
+	}
+	if opts.DepositStatus != "" {
+		match["deposit.status"] = opts.DepositStatus
+	}
+
+	return PopulateAggregation[order.Order](ctx, r.ordersColl, bson.A{
+		bson.M{"$match": match},
+		bson.M{"$sort": bson.D{{Key: "created_at", Value: -1}}},
+	}, r.orderOptsToPopulateOpts(opts)...)
+}
+
+func (r *repository) GetOrderByRef(ref string, options ...order.RetrieveOptsFunc) (*order.Order, error) {
+	opts := order.ParseRetrieveOpts(options...)
+
+	ctx, cancel := r.newCtx()
+	defer cancel()
+
+	docs, err := PopulateAggregation[order.Order](ctx, r.ordersColl, bson.A{
+		bson.M{"$match": bson.M{"ref": ref}},
+		bson.M{"$limit": 1},
+	}, r.orderOptsToPopulateOpts(opts)...)
+	if err != nil {
+		return nil, err
+	}
+	if len(docs) == 0 {
+		return nil, errs.ErrDocumentNotFound
+	}
+	return &docs[0], nil
+}
+
+func (r *repository) GetOrderByCheckoutToken(clientID, token string) (*order.Order, error) {
+	objID, err := primitive.ObjectIDFromHex(clientID)
+	if err != nil {
+		return nil, errs.ErrInvalidID
+	}
+
+	ctx, cancel := r.newCtx()
+	defer cancel()
+
+	ord := new(order.Order)
+	err = r.ordersColl.FindOne(ctx, bson.M{"client": objID, "checkout_token": token}).Decode(ord)
+	if errors.Is(err, mongo.ErrNoDocuments) {
+		return nil, errs.ErrDocumentNotFound
+	}
+	if err != nil {
+		return nil, err
+	}
+	return ord, nil
+}
+
+func (r *repository) GetOrdersByClientID(clientID string) ([]order.Order, error) {
+	objID, err := primitive.ObjectIDFromHex(clientID)
+	if err != nil {
+		return nil, errs.ErrInvalidID
+	}
+
+	ctx, cancel := r.newCtx()
+	defer cancel()
+
+	return PopulateAggregation[order.Order](ctx, r.ordersColl, bson.A{
+		bson.M{"$match": bson.M{"client": objID}},
+		bson.M{"$sort": bson.D{{Key: "created_at", Value: -1}}},
+	})
 }
 
 func (r *repository) GetOrderByID(id string, options ...order.RetrieveOptsFunc) (*order.Order, error) {

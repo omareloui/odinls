@@ -44,6 +44,17 @@ type Handler interface {
 	DeleteAccountAddress(w http.ResponseWriter, r *http.Request) (templ.Component, error)
 	SetDefaultAccountAddress(w http.ResponseWriter, r *http.Request) (templ.Component, error)
 	GetAccountOrders(w http.ResponseWriter, r *http.Request) (templ.Component, error)
+	GetAccountOrder(w http.ResponseWriter, r *http.Request) (templ.Component, error)
+	AddAccountOrderProof(w http.ResponseWriter, r *http.Request) (templ.Component, error)
+
+	GetCart(w http.ResponseWriter, r *http.Request) (templ.Component, error)
+	GetCartCount(w http.ResponseWriter, r *http.Request) (templ.Component, error)
+	AddCartItem(w http.ResponseWriter, r *http.Request) (templ.Component, error)
+	UpdateCartItem(w http.ResponseWriter, r *http.Request) (templ.Component, error)
+	RemoveCartItem(w http.ResponseWriter, r *http.Request) (templ.Component, error)
+
+	GetCheckout(w http.ResponseWriter, r *http.Request) (templ.Component, error)
+	PlaceOrder(w http.ResponseWriter, r *http.Request) (templ.Component, error)
 
 	GetUsers(w http.ResponseWriter, r *http.Request) (templ.Component, error)
 	GetUser(w http.ResponseWriter, r *http.Request) (templ.Component, error)
@@ -80,6 +91,12 @@ type Handler interface {
 	GetOrder(w http.ResponseWriter, r *http.Request) (templ.Component, error)
 	GetEditOrder(w http.ResponseWriter, r *http.Request) (templ.Component, error)
 	EditOrder(w http.ResponseWriter, r *http.Request) (templ.Component, error)
+	ConfirmOrderDeposit(w http.ResponseWriter, r *http.Request) (templ.Component, error)
+	RejectOrderDeposit(w http.ResponseWriter, r *http.Request) (templ.Component, error)
+	EditOrderDeposit(w http.ResponseWriter, r *http.Request) (templ.Component, error)
+
+	GetShippingZones(w http.ResponseWriter, r *http.Request) (templ.Component, error)
+	EditShippingZone(w http.ResponseWriter, r *http.Request) (templ.Component, error)
 
 	GetMaterials(w http.ResponseWriter, r *http.Request) (templ.Component, error)
 	CreateMaterial(w http.ResponseWriter, r *http.Request) (templ.Component, error)
@@ -97,6 +114,10 @@ type Handler interface {
 
 	Sitemap(w http.ResponseWriter, r *http.Request)
 	Robots(w http.ResponseWriter, r *http.Request)
+	// GetAccountOrderProof and GetOrderProof stream a private payment proof
+	// (to its owner and to staff).
+	GetAccountOrderProof(w http.ResponseWriter, r *http.Request)
+	GetOrderProof(w http.ResponseWriter, r *http.Request)
 
 	// StoreContext is a middleware that puts the store settings in the
 	// request context, for the storefront layout and SEO tags.

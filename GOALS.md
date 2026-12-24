@@ -11,6 +11,8 @@
 - know how to navigate the app as a user, not a craftsman (customer accounts:
   storefront phase 05)
 - ~~list the products for the end user~~ (done: storefront phase 04)
+- ~~let customers order online (cart, checkout, COD + deposit by transfer)~~
+  (done: storefront phase 06)
 - ~~move the current routes to `/dashboard` parent directory~~ (done: storefront
   phase 02)
 

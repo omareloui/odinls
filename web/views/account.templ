@@ -310,20 +310,6 @@ templ governorateSelect(idSuffix string, data formmap.FormInputData) {
 	</div>
 }
 
-templ AccountOrdersPage(access *jwtadapter.AccessClaims) {
-	@accountLayout(access, "Orders", AccountOrdersTab) {
-		<div class="card stitch px-6 py-10 text-center md:px-8">
-			<div class="relative z-10">
-				<p class="font-display text-2xl italic text-walnut">No orders to show yet.</p>
-				<p class="meta mt-2">Orders you place online will be listed here, with their progress.</p>
-				<div class="mt-6" hx-boost="true">
-					<a href="/products" class="btn btn-primary px-8">Browse the shop</a>
-				</div>
-			</div>
-		</div>
-	}
-}
-
 func addressPath(id string, rest ...string) string {
 	p := AccountRoot + "/addresses/" + id
 	for _, r := range rest {

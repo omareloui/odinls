@@ -1,0 +1,112 @@
+package views
+
+import (
+	"github.com/omareloui/odinls/internal/adapters/jwt"
+	"github.com/omareloui/odinls/internal/application/core/shipping"
+	"strconv"
+)
+
+// ShippingZoneFormData is a zone row's submitted values, kept on errors.
+type ShippingZoneFormData struct {
+	Fee           string
+	EstimatedDays string
+	Error         string
+}
+
+// ShippingPage lists delivery fees per governorate. Admins edit them.
+templ ShippingPage(access *jwtadapter.AccessClaims, zones []shipping.Zone, canEdit, pickup bool) {
+	@dashboardLayout(access, "Shipping | Odin LS") {
+		@container() {
+			@pageHeader("Storefront", "Shipping")
+			<p class="meta -mt-4 mb-6 max-w-2xl">
+				Delivery fees per governorate. Only enabled governorates are offered at checkout.
+				Atelier pickup is
+				if pickup {
+					<strong>on</strong>
+				} else {
+					<strong>off</strong>
+				}
+				(set it and the atelier address in
+				<a href={ DashURL("settings") } class="link">Settings</a>).
+			</p>
+			<div class="card overflow-x-auto">
+				<table class="w-full min-w-[36rem] text-sm">
+					<thead>
+						<tr class="border-b border-vellum text-left">
+							<th class="eyebrow px-4 py-3">Governorate</th>
+							<th class="eyebrow px-4 py-3">Delivers</th>
+							<th class="eyebrow px-4 py-3">Fee (EGP)</th>
+							<th class="eyebrow px-4 py-3">Courier days</th>
+							<th class="px-4 py-3"><span class="sr-only">Actions</span></th>
+						</tr>
+					</thead>
+					<tbody class="divide-y divide-vellum">
+						for _, z := range zones {
+							@ShippingZoneRow(z, canEdit, nil, false)
+						}
+					</tbody>
+				</table>
+			</div>
+		}
+	}
+}
+
+// ShippingZoneRow is one governorate's row; admins save it in place.
+templ ShippingZoneRow(z shipping.Zone, canEdit bool, fd *ShippingZoneFormData, saved bool) {
+	{{ formID := "zone-" + z.Governorate.String() }}
+	{{ fee, days := zoneValues(z, fd) }}
+	<tr id={ formID + "-row" }>
+		<td class="px-4 py-2 font-medium">
+			{ z.Governorate.View() }
+			if fd != nil && fd.Error != "" {
+				@errorMessage(fd.Error)
+			}
+		</td>
+		if canEdit {
+			<td class="px-4 py-2">
+				<input type="checkbox" name="enabled" form={ formID } checked?={ z.Enabled } aria-label={ "Deliver to " + z.Governorate.View() }/>
+			</td>
+			<td class="px-4 py-2">
+				<input type="text" inputmode="decimal" name="fee" form={ formID } value={ fee } class="input-field w-28 tabular-nums" aria-label="Fee"/>
+			</td>
+			<td class="px-4 py-2">
+				<input type="number" min="0" max="60" name="estimated_days" form={ formID } value={ days } class="input-field w-20 tabular-nums" aria-label="Courier days"/>
+			</td>
+			<td class="px-4 py-2 text-right">
+				<form
+					id={ formID }
+					hx-put={ DashPath("shipping", z.Governorate.String()) }
+					hx-target={ "#" + formID + "-row" }
+					hx-swap="outerHTML"
+				>
+					<button type="submit" class="btn btn-secondary px-3 py-1 text-xs">Save</button>
+				</form>
+				if saved {
+					<span class="text-xs text-olive" role="status">Saved</span>
+				}
+			</td>
+		} else {
+			<td class="px-4 py-2">
+				if z.Enabled {
+					<span class="badge badge-success">Yes</span>
+				} else {
+					<span class="badge badge-neutral">No</span>
+				}
+			</td>
+			<td class="px-4 py-2 tabular-nums">{ fee }</td>
+			<td class="px-4 py-2 tabular-nums">{ days }</td>
+			<td></td>
+		}
+	</tr>
+}
+
+func zoneValues(z shipping.Zone, fd *ShippingZoneFormData) (fee, days string) {
+	if fd != nil {
+		return fd.Fee, fd.EstimatedDays
+	}
+	fee = strconv.FormatFloat(z.Fee, 'f', -1, 64)
+	if z.EstimatedDays > 0 {
+		days = strconv.Itoa(z.EstimatedDays)
+	}
+	return fee, days
+}

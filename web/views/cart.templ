@@ -1,0 +1,492 @@
+package views
+
+import (
+	"encoding/json"
+	"github.com/omareloui/formmap"
+	"github.com/omareloui/odinls/internal/adapters/jwt"
+	"github.com/omareloui/odinls/internal/application/core/cart"
+	"github.com/omareloui/odinls/internal/application/core/client"
+	"github.com/omareloui/odinls/internal/application/core/order"
+	"github.com/omareloui/odinls/internal/application/core/product"
+	"github.com/omareloui/odinls/internal/application/core/settings"
+	"github.com/omareloui/odinls/internal/application/core/shipping"
+	"net/url"
+	"strconv"
+)
+
+// CartLink is the header's cart link with its item count. oob swaps it in
+// place after a cart change.
+templ CartLink(count int, oob bool) {
+	<a
+		id="cart-link"
+		href="/cart"
+		class="btn btn-ghost relative px-3"
+		aria-label={ "Cart, " + pluralize(count, "item") }
+		if oob {
+			hx-swap-oob="true"
+		}
+	>
+		Cart
+		if count > 0 {
+			<span class="ml-1 inline-flex min-w-5 items-center justify-center rounded-full bg-cognac px-1.5 text-xs font-semibold tabular-nums text-parchment">{ strconv.Itoa(count) }</span>
+		}
+	</a>
+}
+
+// cartLinkLoader loads the cart link after the page renders, so pages
+// don't wait on the cart.
+templ cartLinkLoader() {
+	<a id="cart-link" href="/cart" class="btn btn-ghost px-3" hx-get="/cart/count" hx-trigger="load" hx-swap="outerHTML">Cart</a>
+}
+
+// AddToCartStatus is the result of adding to the cart, under the button.
+templ AddToCartStatus(ok bool, msg string) {
+	if ok {
+		<p class="text-center text-sm font-medium text-olive" role="status">
+			{ msg }
+			<a href="/cart" class="link ml-1" hx-boost="true">View cart →</a>
+		</p>
+	} else {
+		<p class="text-center text-sm font-medium text-oxblood" role="alert">{ msg }</p>
+	}
+}
+
+templ addToCartForm(v *product.PublicVariant) {
+	<form hx-post="/cart/items" hx-target="next .add-to-cart-status" hx-swap="innerHTML" class="grid gap-3">
+		<input type="hidden" name="variant_id" value={ v.ID }/>
+		<div class="flex gap-3">
+			<label class="sr-only" for={ "qty-" + v.ID }>Quantity</label>
+			<input
+				id={ "qty-" + v.ID }
+				type="number"
+				name="quantity"
+				value="1"
+				min="1"
+				max={ strconv.Itoa(maxOrderQty(v)) }
+				class="input-field w-20 text-center tabular-nums"
+			/>
+			<button type="submit" class="btn btn-primary grow">Add to cart</button>
+		</div>
+	</form>
+	<div class="add-to-cart-status" aria-live="polite"></div>
+}
+
+// CartPage is the signed-in customer's cart.
+templ CartPage(access *jwtadapter.AccessClaims, v *cart.View, notice string) {
+	@publicLayout(access, pageTitle("Cart")) {
+		<div class="mx-auto w-full max-w-4xl px-4 pt-10 md:px-6 md:pt-14">
+			<header class="mb-8">
+				<p class="eyebrow">Your selection</p>
+				<h1 class="page-title mt-1">Cart</h1>
+			</header>
+			@CartBody(v, notice)
+		</div>
+	}
+}
+
+// CartBody is the cart's lines and totals, swapped in place on changes.
+templ CartBody(v *cart.View, msg string) {
+	<div id="cart">
+		if msg != "" {
+			<p class="mb-6 rounded-sm border border-oxblood/30 bg-oxblood/5 px-4 py-3 text-sm text-oxblood" role="alert">{ msg }</p>
+		}
+		if v.IsEmpty() {
+			<div class="card stitch px-6 py-12 text-center">
+				<div class="relative z-10">
+					<p class="font-display text-2xl italic text-walnut">Your cart is empty.</p>
+					<div class="mt-6" hx-boost="true">
+						<a href="/products" class="btn btn-primary px-8">Browse the shop</a>
+					</div>
+				</div>
+			</div>
+		} else {
+			<ul class="divide-y divide-vellum border-y border-vellum">
+				for _, l := range v.Lines {
+					@cartLine(l)
+				}
+			</ul>
+			<div class="mt-8 grid gap-6 md:grid-cols-[1fr_20rem] md:items-start">
+				<p class="meta text-sm">
+					if v.Wholesale() {
+						<span class="badge badge-progress mr-2">Wholesale prices</span>
+					}
+					Shipping and any deposit are worked out at checkout.
+				</p>
+				<div class="card stitch px-6 py-5">
+					<div class="relative z-10 grid gap-4">
+						<div class="flex items-baseline justify-between">
+							<span class="eyebrow">Subtotal</span>
+							<span class="font-display text-2xl font-semibold tabular-nums">{ formatEGP(v.Subtotal) }</span>
+						</div>
+						if v.HasIssues() {
+							<p class="text-sm text-oxblood">Remove or adjust the flagged pieces to check out.</p>
+							<button type="button" class="btn btn-primary w-full" disabled>Checkout</button>
+						} else {
+							<a href="/checkout" class="btn btn-primary w-full" hx-boost="true">Checkout</a>
+						}
+					</div>
+				</div>
+			</div>
+		}
+	</div>
+}
+
+templ cartLine(l product.CheckoutLine) {
+	<li class="flex gap-4 py-5">
+		<div class="photo-frame size-20 shrink-0 md:size-24">
+			if l.Image.ID != "" {
+				<img src={ l.Image.URL(product.ImageThumb) } alt="" loading="lazy" class="size-full object-cover"/>
+			} else {
+				<div class="photo-placeholder">
+					<img src="/images/icons/logo.svg" alt="" class="size-8 opacity-30"/>
+				</div>
+			}
+		</div>
+		<div class="flex min-w-0 grow flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+			<div class="min-w-0">
+				if l.ProductSlug != "" && l.Issue != product.LineGone {
+					<a href={ templ.SafeURL(variantURL(l.ProductSlug, l.VariantID)) } class="text-lg leading-snug hover:text-cognac" hx-boost="true">{ l.ProductName }</a>
+				} else if l.ProductName != "" {
+					<p class="text-lg leading-snug">{ l.ProductName }</p>
+				} else {
+					<p class="text-lg leading-snug italic text-walnut">Unavailable piece</p>
+				}
+				if l.VariantName != "" {
+					<p class="meta text-sm">{ l.VariantName }</p>
+				}
+				if l.Issue != "" {
+					<p class="mt-1 text-sm font-medium text-oxblood">
+						{ l.Issue.View() }
+						if l.Issue == product.LineLowStock {
+							{ " · only " + strconv.Itoa(l.MaxQty) + " left" }
+						}
+					</p>
+				} else if l.UnitPrice > 0 {
+					<p class="meta mt-1 text-sm tabular-nums">{ formatEGP(l.UnitPrice) } each</p>
+				}
+			</div>
+			<div class="flex items-center gap-3">
+				if l.Issue != product.LineGone && l.Issue != product.LineSoldOut {
+					<form
+						hx-put={ cartItemPath(l.VariantID) }
+						hx-target="#cart"
+						hx-swap="outerHTML"
+						hx-trigger="change"
+					>
+						<label class="sr-only" for={ "cart-qty-" + l.VariantID }>Quantity</label>
+						<input
+							id={ "cart-qty-" + l.VariantID }
+							type="number"
+							name="quantity"
+							value={ strconv.Itoa(l.Quantity) }
+							min="0"
+							max={ strconv.Itoa(lineMaxQty(l)) }
+							class="input-field w-20 text-center tabular-nums"
+						/>
+					</form>
+				}
+				<p class="w-28 text-right font-medium tabular-nums">
+					if l.OK() {
+						{ formatEGP(l.Total()) }
+					} else {
+						—
+					}
+				</p>
+				<button
+					type="button"
+					class="btn btn-ghost px-2 text-xs"
+					hx-delete={ cartItemPath(l.VariantID) }
+					hx-target="#cart"
+					hx-swap="outerHTML"
+					aria-label={ "Remove " + l.ProductName }
+				>Remove</button>
+			</div>
+		</div>
+	</li>
+}
+
+// CheckoutData is what the checkout page shows.
+type CheckoutData struct {
+	Cart            *cart.View
+	Addresses       []client.Address
+	Zones           []shipping.Zone
+	PickupAvailable bool
+	Form            *CheckoutFormData
+	Summary         CheckoutSummary
+	// Error is a form-wide error.
+	Error string
+}
+
+// CheckoutFormData mirrors order.CheckoutInput for formmap.
+type CheckoutFormData struct {
+	Token          formmap.FormInputData
+	ShippingMethod formmap.FormInputData
+	AddressID      formmap.FormInputData
+	NewAddress     AddressFormData
+	Note           formmap.FormInputData
+	// SaveAddress saves a new address to the address book.
+	SaveAddress bool
+}
+
+// CheckoutSummary is the order's totals for the current choices.
+type CheckoutSummary struct {
+	Subtotal float64
+	// Quote is the shipping price, nil until a deliverable option is chosen.
+	Quote        *shipping.Quote
+	ShippingNote string
+	Deposit      order.Deposit
+}
+
+func (s CheckoutSummary) Total() float64 {
+	if s.Quote == nil {
+		return s.Subtotal
+	}
+	return s.Subtotal + s.Quote.Fee
+}
+
+func (s CheckoutSummary) Balance() float64 {
+	return max(s.Total()-s.Deposit.Amount, 0)
+}
+
+// CheckoutPage is the checkout: shipping, review and payment.
+templ CheckoutPage(access *jwtadapter.AccessClaims, d *CheckoutData) {
+	@publicLayout(access, pageTitle("Checkout")) {
+		<div class="mx-auto w-full max-w-5xl px-4 pt-10 md:px-6 md:pt-14">
+			<header class="mb-8">
+				<p class="eyebrow">Almost yours</p>
+				<h1 class="page-title mt-1">Checkout</h1>
+			</header>
+			@checkoutForm(d)
+		</div>
+	}
+}
+
+templ checkoutForm(d *CheckoutData) {
+	{{ store := settings.FromContext(ctx) }}
+	{{ addrPick := addressPick(d.Form.AddressID.Value) }}
+	<form
+		id="checkout"
+		hx-post="/checkout"
+		hx-target="#checkout"
+		hx-select="#checkout"
+		hx-swap="outerHTML"
+		hx-disabled-elt="find button[type=submit]"
+		class="grid gap-8 md:grid-cols-[1fr_22rem] md:items-start"
+		x-data={ "{ method: " + jsString(d.Form.ShippingMethod.Value) + ", address: " + jsString(addrPick) + " }" }
+	>
+		<input type="hidden" name="token" value={ d.Form.Token.Value }/>
+		<div class="grid gap-6">
+			if d.Error != "" {
+				<p class="rounded-sm border border-oxblood/30 bg-oxblood/5 px-4 py-3 text-sm text-oxblood" role="alert">{ d.Error }</p>
+			}
+			<section class="card stitch px-6 py-6 md:px-8">
+				<div class="relative z-10 grid gap-4">
+					<h2 class="text-2xl">1. Delivery</h2>
+					<fieldset class="grid gap-3" { summaryRefresh()... }>
+						<legend class="sr-only">How would you like to get your order?</legend>
+						<label class="subsection flex cursor-pointer items-start gap-3">
+							<input type="radio" name="shipping_method" value={ string(shipping.Delivery) } x-model="method" checked?={ d.Form.ShippingMethod.Value == string(shipping.Delivery) } disabled?={ len(d.Zones) == 0 }/>
+							<span>
+								<span class="font-medium">Deliver to my address</span>
+								<span class="meta block text-sm">
+									if len(d.Zones) == 0 {
+										Delivery isn't available yet.
+									} else {
+										Fees depend on the governorate. Pay the balance in cash on delivery.
+									}
+								</span>
+							</span>
+						</label>
+						if d.PickupAvailable {
+							<label class="subsection flex cursor-pointer items-start gap-3">
+								<input type="radio" name="shipping_method" value={ string(shipping.Pickup) } x-model="method" checked?={ d.Form.ShippingMethod.Value == string(shipping.Pickup) }/>
+								<span>
+									<span class="font-medium">Pick up from the atelier · free</span>
+									<span class="meta block whitespace-pre-line text-sm">{ store.Address }</span>
+								</span>
+							</label>
+						}
+						@errorMessage(d.Form.ShippingMethod.Error)
+					</fieldset>
+					<div x-show={ "method === '" + string(shipping.Delivery) + "'" } x-cloak?={ d.Form.ShippingMethod.Value != string(shipping.Delivery) } class="grid gap-4">
+						if len(d.Addresses) > 0 {
+							<div>
+								<label for="address_id" class="input-label">Deliver to</label>
+								<select id="address_id" name="address_id" class="input-field" x-model="address" { summaryRefresh()... }>
+									for _, a := range d.Addresses {
+										<option value={ a.ID } selected?={ addrPick == a.ID }>{ addressLine(a) }</option>
+									}
+									<option value="new" selected?={ addrPick == "new" }>+ A new address</option>
+								</select>
+								@errorMessage(d.Form.AddressID.Error)
+							</div>
+						} else {
+							<input type="hidden" name="address_id" value="new"/>
+						}
+						<div x-show="address === 'new'" x-cloak?={ addrPick != "new" } class="grid gap-4">
+							@checkoutAddressFields(d)
+						</div>
+					</div>
+				</div>
+			</section>
+			<section class="card stitch px-6 py-6 md:px-8">
+				<div class="relative z-10 grid gap-4">
+					<h2 class="text-2xl">2. Review</h2>
+					<ul class="divide-y divide-vellum border-y border-vellum">
+						for _, l := range d.Cart.Lines {
+							<li class="flex items-center justify-between gap-4 py-3 text-sm">
+								<div class="min-w-0">
+									<p class="text-espresso">{ l.ProductName } <span class="text-walnut">· { l.VariantName }</span></p>
+									<p class="meta tabular-nums">{ strconv.Itoa(l.Quantity) } × { formatEGP(l.UnitPrice) }</p>
+								</div>
+								<p class="font-medium tabular-nums">{ formatEGP(l.Total()) }</p>
+							</li>
+						}
+					</ul>
+					@textarea("Order note (optional)", "note", "Anything we should know?", "", d.Form.Note)
+				</div>
+			</section>
+		</div>
+		<aside class="md:sticky md:top-24">
+			@checkoutSummary(d.Summary)
+		</aside>
+	</form>
+}
+
+templ checkoutAddressFields(d *CheckoutData) {
+	{{ fd := d.Form.NewAddress }}
+	<div class="grid gap-4 sm:grid-cols-2">
+		<div>
+			<label for="governorate" class="input-label">Governorate</label>
+			<select id="governorate" name="governorate" class="input-field" { summaryRefresh()... }>
+				<option value="" disabled selected?={ fd.Governorate.Value == "" }>Choose a governorate</option>
+				for _, z := range d.Zones {
+					<option value={ z.Governorate.String() } selected?={ fd.Governorate.Value == z.Governorate.String() }>{ z.Governorate.View() }</option>
+				}
+			</select>
+			@errorMessage(fd.Governorate.Error)
+		</div>
+		@input("City / area", "text", "city", "e.g. Nasr City", "", fd.City)
+	</div>
+	@input("Street address", "text", "street", "e.g. 12 Abbas El Akkad St.", "", fd.Street)
+	@input("Building, floor, apartment (optional)", "text", "building", "e.g. Bldg 4, floor 3, apt 12", "", fd.Building)
+	@input("Phone", "tel", "phone", "e.g. 01001234567", "", fd.Phone)
+	@textarea("Delivery notes (optional)", "notes", "Landmarks, best time to call…", "", fd.Notes)
+	<div>
+		<input id="save_address" type="checkbox" name="save_address" checked?={ d.Form.SaveAddress }/>
+		<label for="save_address" class="cursor-pointer text-sm text-espresso">Save to my addresses</label>
+	</div>
+}
+
+// summaryRefresh re-renders the summary when a shipping choice changes.
+func summaryRefresh() templ.Attributes {
+	return templ.Attributes{
+		"hx-get":     "/checkout",
+		"hx-include": "#checkout",
+		"hx-target":  "#checkout-summary",
+		"hx-select":  "#checkout-summary",
+		"hx-swap":    "outerHTML",
+		"hx-trigger": "change",
+	}
+}
+
+templ checkoutSummary(s CheckoutSummary) {
+	{{ store := settings.FromContext(ctx) }}
+	<div id="checkout-summary" class="card stitch px-6 py-6">
+		<div class="relative z-10 grid gap-3 text-sm">
+			<h2 class="text-2xl">3. Payment</h2>
+			<dl class="grid gap-2">
+				<div class="flex justify-between gap-4">
+					<dt class="text-walnut">Subtotal</dt>
+					<dd class="tabular-nums">{ formatEGP(s.Subtotal) }</dd>
+				</div>
+				<div class="flex justify-between gap-4">
+					<dt class="text-walnut">Shipping</dt>
+					<dd class="text-right tabular-nums">
+						if s.Quote == nil {
+							<span class="meta">—</span>
+						} else if s.Quote.Fee == 0 {
+							Free
+						} else {
+							{ formatEGP(s.Quote.Fee) }
+						}
+					</dd>
+				</div>
+				<div class="flex items-baseline justify-between gap-4 border-t border-vellum pt-3">
+					<dt class="eyebrow">Total</dt>
+					<dd class="font-display text-2xl font-semibold tabular-nums">{ formatEGP(s.Total()) }</dd>
+				</div>
+			</dl>
+			if s.ShippingNote != "" {
+				<p class="text-oxblood">{ s.ShippingNote }</p>
+			} else if s.Quote == nil {
+				<p class="meta">Choose where to deliver to see the shipping fee.</p>
+			} else if s.Quote.EstimatedDays > 0 {
+				<p class="meta">Courier delivery takes about { pluralize(s.Quote.EstimatedDays, "day") } once your order ships.</p>
+			}
+			if s.Deposit.Required() {
+				<div class="subsection grid gap-2">
+					<div class="flex justify-between gap-4">
+						<span class="font-medium">Deposit now</span>
+						<span class="font-medium tabular-nums">{ formatEGP(s.Deposit.Amount) }</span>
+					</div>
+					<div class="flex justify-between gap-4">
+						<span class="text-walnut">Cash on delivery</span>
+						<span class="tabular-nums">{ formatEGP(s.Balance()) }</span>
+					</div>
+					<p class="meta text-xs">
+						Some pieces are made for you, so we ask for a deposit before we start.
+						if store.HasTransferDetails() {
+							After you place the order, transfer it by InstaPay or Vodafone Cash and upload a screenshot.
+						} else {
+							After you place the order, we'll contact you with how to pay it.
+						}
+					</p>
+				</div>
+			} else {
+				<p class="meta">Pay in cash when your order arrives.</p>
+			}
+			<button type="submit" form="checkout" class="btn btn-primary mt-2 w-full">Place order</button>
+		</div>
+	</div>
+}
+
+func addressLine(a client.Address) string {
+	s := a.Street + ", " + a.City + ", " + a.Governorate.View()
+	if a.Label != "" {
+		s = a.Label + " — " + s
+	}
+	return s
+}
+
+func cartItemPath(variantID string) string {
+	return "/cart/items/" + url.PathEscape(variantID)
+}
+
+func lineMaxQty(l product.CheckoutLine) int {
+	if l.MaxQty > 0 {
+		return min(l.MaxQty, cart.MaxQty)
+	}
+	return cart.MaxQty
+}
+
+func maxOrderQty(v *product.PublicVariant) int {
+	if v.MaxQty > 0 {
+		return min(v.MaxQty, cart.MaxQty)
+	}
+	return cart.MaxQty
+}
+
+// addressPick is the address picker's value: a saved address id, or "new".
+func addressPick(addressID string) string {
+	if addressID == "" {
+		return "new"
+	}
+	return addressID
+}
+
+// jsString quotes s as a JavaScript string literal.
+func jsString(s string) string {
+	b, _ := json.Marshal(s)
+	return string(b)
+}

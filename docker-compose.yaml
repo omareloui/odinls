@@ -43,6 +43,7 @@ services:
       - prod
     volumes:
       - uploads:/app/uploads
+      - private-uploads:/app/private-uploads
 
   odinls-dev:
     container_name: odinls-dev
@@ -65,6 +66,7 @@ services:
     volumes:
       - ./logs:/usr/src/logs
       - uploads:/usr/src/uploads
+      - private-uploads:/usr/src/private-uploads
     develop:
       watch:
         - action: rebuild
@@ -99,3 +101,4 @@ networks:
 volumes:
   db:
   uploads:
+  private-uploads:

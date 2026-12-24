@@ -2,6 +2,7 @@ package handler
 
 import (
 	"cmp"
+	"errors"
 	"net/http"
 	"regexp"
 	"slices"
@@ -24,7 +25,23 @@ var orderPopulateOpts = []order.RetrieveOptsFunc{order.WithPopulatedClient}
 func (h *handler) GetOrders(w http.ResponseWriter, r *http.Request) (templ.Component, error) {
 	claims := getClaims(r.Context())
 
-	ords, err := h.app.OrderService.GetOrders(claims, orderPopulateOpts...)
+	filter := views.OrdersFilter{
+		Source:        order.SourceEnum(r.URL.Query().Get("source")),
+		DepositStatus: order.DepositStatusEnum(r.URL.Query().Get("deposit")),
+	}
+	opts := slices.Clone(orderPopulateOpts)
+	if slices.Contains(order.SourcesEnums(), filter.Source) {
+		opts = append(opts, order.WithSource(filter.Source))
+	} else {
+		filter.Source = ""
+	}
+	if slices.Contains(order.DepositStatusesEnums(), filter.DepositStatus) {
+		opts = append(opts, order.WithDepositStatus(filter.DepositStatus))
+	} else {
+		filter.DepositStatus = ""
+	}
+
+	ords, err := h.app.OrderService.GetOrders(claims, opts...)
 	if err != nil {
 		return responder.Error(err)
 	}
@@ -33,7 +50,55 @@ func (h *handler) GetOrders(w http.ResponseWriter, r *http.Request) (templ.Compo
 	if err != nil {
 		return responder.Error(err)
 	}
-	return responder.OK(responder.WithComponent(views.OrdersPage(claims, prods, clients, ords)))
+	return responder.OK(responder.WithComponent(views.OrdersPage(claims, prods, clients, ords, filter)))
+}
+
+func (h *handler) ConfirmOrderDeposit(w http.ResponseWriter, r *http.Request) (templ.Component, error) {
+	ord, err := h.app.OrderService.ConfirmDeposit(getClaims(r.Context()), r.PathValue("id"))
+	return h.depositResponse(r, ord, err)
+}
+
+func (h *handler) RejectOrderDeposit(w http.ResponseWriter, r *http.Request) (templ.Component, error) {
+	if err := r.ParseForm(); err != nil {
+		return responder.BadRequest()
+	}
+	ord, err := h.app.OrderService.RejectDepositProof(getClaims(r.Context()), r.PathValue("id"), r.PostForm.Get("note"))
+	return h.depositResponse(r, ord, err)
+}
+
+func (h *handler) EditOrderDeposit(w http.ResponseWriter, r *http.Request) (templ.Component, error) {
+	if err := r.ParseForm(); err != nil {
+		return responder.BadRequest()
+	}
+	pct, err := parseOptionalFloat(r.PostForm.Get("percent"))
+	if err != nil {
+		return h.depositResponse(r, nil, err)
+	}
+	ord, err := h.app.OrderService.SetDepositPercent(getClaims(r.Context()), r.PathValue("id"), pct)
+	return h.depositResponse(r, ord, err)
+}
+
+// depositResponse answers a deposit action with the refreshed order card,
+// or the card with the action's error.
+func (h *handler) depositResponse(r *http.Request, ord *order.Order, err error) (templ.Component, error) {
+	if err == nil {
+		return responder.OK(responder.WithComponent(views.Order(ord)))
+	}
+
+	msg := ""
+	switch {
+	case errors.Is(err, order.ErrDepositClosed):
+		msg = "The deposit can't be changed at this stage."
+	case errors.Is(err, errs.ErrInvalidFloat):
+		msg = "Enter a percent between 0 and 100."
+	default:
+		return responder.Error(err)
+	}
+	curr, gerr := h.app.OrderService.GetOrderByID(getClaims(r.Context()), r.PathValue("id"), orderPopulateOpts...)
+	if gerr != nil {
+		return responder.Error(gerr)
+	}
+	return responder.UnprocessableEntity(responder.WithComponent(views.OrderWithError(curr, msg)))
 }
 
 func (h *handler) CreateOrder(w http.ResponseWriter, r *http.Request) (templ.Component, error) {

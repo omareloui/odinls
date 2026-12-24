@@ -89,16 +89,57 @@ func NewDefaultOrderFormData() *OrderFormData {
 	}
 }
 
-templ OrdersPage(claims *jwtadapter.AccessClaims, prods []product.Product, clients []client.Client, ords []order.Order) {
+// OrdersFilter narrows the order book.
+type OrdersFilter struct {
+	Source        order.SourceEnum
+	DepositStatus order.DepositStatusEnum
+}
+
+templ OrdersPage(claims *jwtadapter.AccessClaims, prods []product.Product, clients []client.Client, ords []order.Order, filter OrdersFilter) {
 	@dashboardLayout(claims, "Orders | Odin LS") {
 		@container() {
 			@pageHeader("Commissions", "Orders")
 			@CreateOrderForm(&order.Order{}, prods, clients,
 				NewDefaultOrderFormData(), true)
 			@sectionTitle("Order book")
+			@ordersFilter(filter)
 			@ordersList(ords)
 		}
 	}
+}
+
+templ ordersFilter(f OrdersFilter) {
+	<form
+		action={ templ.SafeURL(DashPath("orders")) }
+		method="get"
+		class="mb-6 flex flex-wrap items-end gap-4"
+		hx-get={ DashPath("orders") }
+		hx-target="#ordersList"
+		hx-select="#ordersList"
+		hx-swap="outerHTML"
+		hx-push-url="true"
+		hx-trigger="change"
+	>
+		<div>
+			<label for="filter-source" class="input-label">Source</label>
+			<select id="filter-source" name="source" class="input-field">
+				<option value="">All sources</option>
+				for _, s := range order.SourcesEnums() {
+					<option value={ string(s) } selected?={ f.Source == s }>{ s.View() }</option>
+				}
+			</select>
+		</div>
+		<div>
+			<label for="filter-deposit" class="input-label">Deposit</label>
+			<select id="filter-deposit" name="deposit" class="input-field">
+				<option value="">Any deposit</option>
+				for _, d := range order.DepositStatusesEnums() {
+					<option value={ string(d) } selected?={ f.DepositStatus == d }>{ d.View() }</option>
+				}
+			</select>
+		</div>
+		<noscript><button type="submit" class="btn btn-secondary">Filter</button></noscript>
+	</form>
 }
 
 templ CreateOrderForm(ord *order.Order, prods []product.Product, clients []client.Client, formdata *OrderFormData, close ...bool) {
@@ -254,7 +295,16 @@ templ ordersList(ords []order.Order) {
 }
 
 templ Order(ord *order.Order) {
-	<article hx-target="this" class="entry-container">
+	@orderCard(ord, "")
+}
+
+// OrderWithError is the order card with an error from a deposit action.
+templ OrderWithError(ord *order.Order, errMsg string) {
+	@orderCard(ord, errMsg)
+}
+
+templ orderCard(ord *order.Order, errMsg string) {
+	<article hx-target="this" hx-swap="outerHTML" class="entry-container">
 		<div class="flex flex-wrap items-start justify-between gap-4">
 			<div>
 				<p class="eyebrow">Order { ord.RefView() }</p>
@@ -269,7 +319,15 @@ templ Order(ord *order.Order) {
 				</h3>
 				<p class="mono-id mt-0.5">{ ord.ID }</p>
 			</div>
-			<div class="flex items-center gap-2">
+			<div class="flex flex-wrap items-center gap-2">
+				if ord.SourceOrStaff() != order.SourceStaff {
+					<span class="badge badge-neutral">{ ord.SourceOrStaff().View() }</span>
+				}
+				if ord.Deposit.Status == order.DepositProofSubmitted {
+					<span class="badge badge-progress">Proof submitted</span>
+				} else if ord.Deposit.Status == order.DepositAwaiting {
+					<span class="badge badge-danger">Awaiting deposit</span>
+				}
 				<span class={ "badge", orderStatusTone(ord.Status) }>{ ord.Status.View() }</span>
 				@editButton(DashPath("orders", ord.ID, "edit"))
 			</div>
@@ -311,12 +369,98 @@ templ Order(ord *order.Order) {
 		if ord.Note != "" {
 			<p class="mt-3 font-display text-lg italic text-walnut">“{ ord.Note }”</p>
 		}
+		if ord.SourceOrStaff() != order.SourceStaff || ord.Deposit.Required() {
+			@orderCheckoutPanel(ord, errMsg)
+		} else if errMsg != "" {
+			@errorMessage(errMsg)
+		}
 		@timestamps(ord.CreatedAt, ord.UpdatedAt)
 	</article>
 }
 
+// orderCheckoutPanel is a storefront order's shipping and deposit, with the
+// staff deposit actions.
+templ orderCheckoutPanel(ord *order.Order, errMsg string) {
+	<div class="subsection mt-4 grid gap-4 text-sm md:grid-cols-2">
+		<div>
+			<p class="eyebrow">{ shippingHeading(ord) }</p>
+			if a := ord.ShippingAddress; a != nil {
+				<p class="mt-1">{ a.Street }{ buildingSuffix(a.Building) }, { a.City }, { a.Governorate.View() }</p>
+				<p class="tabular-nums text-walnut">{ a.Phone }</p>
+				if a.Notes != "" {
+					<p class="meta">{ a.Notes }</p>
+				}
+			}
+			<p class="mt-1 text-walnut">
+				Shipping { formatEGP(ord.ShippingFee()) } · Total { formatEGP(ord.TotalPrice()) }
+			</p>
+			if ord.PaymentMethod != "" {
+				<p class="text-walnut">{ ord.PaymentMethod.View() }: { formatEGP(ord.BalanceDue()) }</p>
+			}
+		</div>
+		<div class="grid content-start gap-2">
+			<p class="eyebrow">Deposit</p>
+			if ord.Deposit.Required() {
+				<p>
+					<span class="font-medium tabular-nums">{ formatEGP(ord.Deposit.Amount) }</span>
+					<span class="meta">({ formatPercent(ord.Deposit.Percent) } of the items)</span>
+					<span class={ "badge ml-1", depositTone(ord.Deposit.Status) }>{ ord.Deposit.Status.View() }</span>
+				</p>
+			} else {
+				<p class="meta">No deposit.</p>
+			}
+			if len(ord.PaymentProofs) > 0 {
+				<ul class="grid gap-1">
+					for i, p := range ord.PaymentProofs {
+						<li>
+							<a href={ templ.SafeURL(DashPath("orders", ord.ID, "proofs", p.ID)) } target="_blank" rel="noopener" class="link">
+								Proof { strconv.Itoa(i + 1) }
+							</a>
+							<span class="meta">· { p.UploadedAt.Format("2 Jan 15:04") }</span>
+							if p.Note != "" {
+								<span class="meta">· “{ p.Note }”</span>
+							}
+						</li>
+					}
+				</ul>
+			}
+			if ord.Deposit.AcceptsProofs() {
+				<div class="flex flex-wrap gap-2">
+					<button
+						type="button"
+						class="btn btn-primary px-3 py-1 text-xs"
+						hx-post={ DashPath("orders", ord.ID, "deposit", "confirm") }
+						hx-confirm={ "Confirm you received " + formatEGP(ord.Deposit.Amount) + "?" }
+					>Confirm deposit received</button>
+				</div>
+			}
+			if ord.Deposit.Status == order.DepositProofSubmitted {
+				<form hx-post={ DashPath("orders", ord.ID, "deposit", "reject") } class="flex flex-wrap items-end gap-2">
+					<div class="grow">
+						<label for={ "reject-note-" + ord.ID } class="input-label">Reason (shown to the customer)</label>
+						<input id={ "reject-note-" + ord.ID } type="text" name="note" maxlength="500" class="input-field" placeholder="e.g. the amount doesn't match"/>
+					</div>
+					<button type="submit" class="btn btn-danger px-3 py-1 text-xs">Reject proof</button>
+				</form>
+			}
+			switch ord.Deposit.Status {
+				case order.DepositConfirmed, order.DepositRefunded, order.DepositForfeited:
+				default:
+					<form hx-put={ DashPath("orders", ord.ID, "deposit") } class="flex flex-wrap items-end gap-2">
+						<div>
+							<label for={ "deposit-pct-" + ord.ID } class="input-label">Override deposit %</label>
+							<input id={ "deposit-pct-" + ord.ID } type="number" name="percent" min="0" max="100" step="0.01" value={ strconv.FormatFloat(ord.Deposit.Percent, 'f', -1, 64) } class="input-field w-28 tabular-nums"/>
+						</div>
+						<button type="submit" class="btn btn-secondary px-3 py-1 text-xs">Set</button>
+					</form>
+			}
+			@errorMessage(errMsg)
+		</div>
+	</div>
+}
+
 templ OrderOOB(ord *order.Order) {
-	<div id="ordersList" hx-swap-oob="beforeend">
+	<div id="ordersList" hx-swap-oob="afterbegin">
 		@Order(ord)
 	</div>
 }
@@ -358,4 +502,11 @@ func orderStatusTone(s order.StatusEnum) string {
 	default:
 		return "badge-progress"
 	}
+}
+
+func buildingSuffix(b string) string {
+	if b == "" {
+		return ""
+	}
+	return " (" + b + ")"
 }

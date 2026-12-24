@@ -9,8 +9,11 @@ import (
 	"github.com/aidarkhanov/nanoid"
 	"github.com/omareloui/formmap"
 	jwtadapter "github.com/omareloui/odinls/internal/adapters/jwt"
+	"github.com/omareloui/odinls/internal/application/core/cart"
+	"github.com/omareloui/odinls/internal/application/core/client"
 	"github.com/omareloui/odinls/internal/application/core/counter"
 	"github.com/omareloui/odinls/internal/application/core/product"
+	"github.com/omareloui/odinls/internal/application/core/shipping"
 	"github.com/omareloui/odinls/internal/errs"
 	"github.com/omareloui/odinls/internal/interfaces"
 )
@@ -26,15 +29,33 @@ type orderService struct {
 	sanitizer      interfaces.Sanitizer
 	productService product.ProductService
 	counterService counter.CounterService
+
+	carts    cart.CartService
+	clients  client.ClientService
+	shipping shipping.ShippingService
+	files    interfaces.FileStore
 }
 
-func NewOrderService(repo OrderRepository, productService product.ProductService, counterService counter.CounterService, validator interfaces.Validator, sanitizer interfaces.Sanitizer) *orderService {
+// StorefrontDeps are what customer orders need on top of staff orders.
+type StorefrontDeps struct {
+	Carts    cart.CartService
+	Clients  client.ClientService
+	Shipping shipping.ShippingService
+	// Files stores payment proofs (private).
+	Files interfaces.FileStore
+}
+
+func NewOrderService(repo OrderRepository, productService product.ProductService, counterService counter.CounterService, validator interfaces.Validator, sanitizer interfaces.Sanitizer, sf StorefrontDeps) *orderService {
 	return &orderService{
 		repo:           repo,
 		validator:      validator,
 		sanitizer:      sanitizer,
 		productService: productService,
 		counterService: counterService,
+		carts:          sf.Carts,
+		clients:        sf.Clients,
+		shipping:       sf.Shipping,
+		files:          sf.Files,
 	}
 }
 
@@ -73,6 +94,9 @@ func (s *orderService) CreateOrder(claims *jwtadapter.AccessClaims, ord *Order, 
 	if ord.Timeline.IssuanceDate.IsZero() {
 		ord.Timeline.IssuanceDate = time.Now()
 	}
+	ord.Source = SourceStaff
+	ord.Deposit = Deposit{Status: DepositNone}
+	ord.CheckoutToken = ""
 
 	verr := &formmap.ValidationError{Errors: formmap.Errors{}}
 	for i := range ord.Items {
@@ -143,6 +167,16 @@ func (s *orderService) UpdateOrderByID(claims *jwtadapter.AccessClaims, id strin
 	if len(uord.ReceivedAmounts) == 0 {
 		uord.ReceivedAmounts = curr.ReceivedAmounts
 	}
+	// Checkout and payment details have their own flows (deposit actions,
+	// proofs); the edit form never changes them.
+	uord.Source = curr.Source
+	uord.PaymentMethod = curr.PaymentMethod
+	uord.ShippingMethod = curr.ShippingMethod
+	uord.ShippingAddress = curr.ShippingAddress
+	uord.ShippingDays = curr.ShippingDays
+	uord.Deposit = curr.Deposit
+	uord.PaymentProofs = curr.PaymentProofs
+	uord.CheckoutToken = curr.CheckoutToken
 
 	verr := &formmap.ValidationError{Errors: formmap.Errors{}}
 	for i := range uord.Items {

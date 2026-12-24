@@ -1,0 +1,213 @@
+package order
+
+import (
+	"bytes"
+	"context"
+	"crypto/rand"
+	"encoding/hex"
+	"errors"
+	"fmt"
+	"io"
+	"net/http"
+	"strings"
+	"time"
+
+	jwtadapter "github.com/omareloui/odinls/internal/adapters/jwt"
+	"github.com/omareloui/odinls/internal/errs"
+	"github.com/omareloui/odinls/internal/logger"
+	"go.uber.org/zap"
+)
+
+const (
+	// MaxProofs caps the payment proofs on one order.
+	MaxProofs        = 5
+	maxProofNoteLen  = 500
+	maxRejectNoteLen = 500
+)
+
+var (
+	ErrInvalidProof  = errors.New("upload a JPEG, PNG or WebP image, or a PDF")
+	ErrTooManyProofs = fmt.Errorf("an order can have at most %d payment proofs", MaxProofs)
+	// ErrDepositClosed is a deposit action that doesn't fit the deposit's
+	// current status (e.g. a proof for a confirmed deposit).
+	ErrDepositClosed = errors.New("the deposit can't be changed at this stage")
+)
+
+// proofTypes maps the accepted proof content types to file extensions.
+var proofTypes = map[string]string{
+	"image/jpeg":      "jpg",
+	"image/png":       "png",
+	"image/webp":      "webp",
+	"application/pdf": "pdf",
+}
+
+func isClosed(ord *Order) bool {
+	return ord.Status == StatusCanceled || ord.Status == StatusExpired
+}
+
+func (s *orderService) AddPaymentProof(claims *jwtadapter.AccessClaims, ref string, r io.Reader, note string) (*Order, error) {
+	ord, err := s.GetMyOrderByRef(claims, ref)
+	if err != nil {
+		return nil, err
+	}
+	if isClosed(ord) || !ord.Deposit.AcceptsProofs() {
+		return nil, ErrDepositClosed
+	}
+	if len(ord.PaymentProofs) >= MaxProofs {
+		return nil, ErrTooManyProofs
+	}
+
+	head := make([]byte, 512)
+	n, err := io.ReadFull(r, head)
+	if err != nil && !errors.Is(err, io.ErrUnexpectedEOF) {
+		if errors.Is(err, io.EOF) {
+			return nil, ErrInvalidProof
+		}
+		return nil, err
+	}
+	head = head[:n]
+	ct := http.DetectContentType(head)
+	ext, ok := proofTypes[ct]
+	if !ok {
+		return nil, ErrInvalidProof
+	}
+
+	id, err := randomID()
+	if err != nil {
+		return nil, err
+	}
+	key := fmt.Sprintf("proofs/%s/%s.%s", ord.ID, id, ext)
+
+	ctx := context.Background()
+	if _, err := s.files.Save(ctx, io.MultiReader(bytes.NewReader(head), r), key); err != nil {
+		return nil, err
+	}
+
+	note = strings.TrimSpace(note)
+	if len([]rune(note)) > maxProofNoteLen {
+		note = string([]rune(note)[:maxProofNoteLen])
+	}
+	ord.PaymentProofs = append(ord.PaymentProofs, Proof{
+		ID: id, FileKey: key, ContentType: ct, Note: note, UploadedAt: time.Now(),
+	})
+	ord.Deposit.Status = DepositProofSubmitted
+	ord.Deposit.RejectionNote = ""
+
+	updated, err := s.repo.UpdateOrderByID(ord.ID, ord)
+	if err != nil {
+		if derr := s.files.Delete(ctx, key); derr != nil {
+			logger.FromCtx(ctx).Error("removing an orphan payment proof", zap.String("key", key), zap.Error(derr))
+		}
+		return nil, err
+	}
+	return updated, nil
+}
+
+func (s *orderService) OpenMyPaymentProof(claims *jwtadapter.AccessClaims, ref, proofID string) (io.ReadCloser, *Proof, error) {
+	ord, err := s.GetMyOrderByRef(claims, ref)
+	if err != nil {
+		return nil, nil, err
+	}
+	return s.openProof(ord, proofID)
+}
+
+func (s *orderService) OpenPaymentProof(claims *jwtadapter.AccessClaims, id, proofID string) (io.ReadCloser, *Proof, error) {
+	if !canRead(claims) {
+		return nil, nil, errs.ErrForbidden
+	}
+	ord, err := s.repo.GetOrderByID(id)
+	if err != nil {
+		return nil, nil, err
+	}
+	return s.openProof(ord, proofID)
+}
+
+func (s *orderService) openProof(ord *Order, proofID string) (io.ReadCloser, *Proof, error) {
+	p, ok := ord.ProofByID(proofID)
+	if !ok {
+		return nil, nil, errs.ErrDocumentNotFound
+	}
+	f, err := s.files.Open(context.Background(), p.FileKey)
+	if err != nil {
+		return nil, nil, fmt.Errorf("opening proof %q: %w", p.FileKey, errs.ErrDocumentNotFound)
+	}
+	return f, p, nil
+}
+
+func (s *orderService) ConfirmDeposit(claims *jwtadapter.AccessClaims, id string) (*Order, error) {
+	if !canWrite(claims) {
+		return nil, errs.ErrForbidden
+	}
+	ord, err := s.repo.GetOrderByID(id)
+	if err != nil {
+		return nil, err
+	}
+	if isClosed(ord) || !ord.Deposit.AcceptsProofs() {
+		return nil, ErrDepositClosed
+	}
+
+	ord.ReceivedAmounts = append(ord.ReceivedAmounts, ReceivedAmount{Amount: ord.Deposit.Amount, Date: time.Now()})
+	ord.Deposit.Status = DepositConfirmed
+	ord.Deposit.RejectionNote = ""
+	if ord.Status == StatusPendingConfirmation {
+		ord.Status = StatusConfirmed
+	}
+	return s.repo.UpdateOrderByID(id, ord, WithPopulatedClient)
+}
+
+func (s *orderService) RejectDepositProof(claims *jwtadapter.AccessClaims, id, note string) (*Order, error) {
+	if !canWrite(claims) {
+		return nil, errs.ErrForbidden
+	}
+	ord, err := s.repo.GetOrderByID(id)
+	if err != nil {
+		return nil, err
+	}
+	if ord.Deposit.Status != DepositProofSubmitted {
+		return nil, ErrDepositClosed
+	}
+
+	note = strings.TrimSpace(note)
+	if len([]rune(note)) > maxRejectNoteLen {
+		note = string([]rune(note)[:maxRejectNoteLen])
+	}
+	ord.Deposit.Status = DepositAwaiting
+	ord.Deposit.RejectionNote = note
+	return s.repo.UpdateOrderByID(id, ord, WithPopulatedClient)
+}
+
+func (s *orderService) SetDepositPercent(claims *jwtadapter.AccessClaims, id string, percent float64) (*Order, error) {
+	if !canWrite(claims) {
+		return nil, errs.ErrForbidden
+	}
+	if percent < 0 || percent > 100 {
+		return nil, errs.ErrInvalidFloat
+	}
+	ord, err := s.repo.GetOrderByID(id)
+	if err != nil {
+		return nil, err
+	}
+	switch ord.Deposit.Status {
+	case DepositConfirmed, DepositRefunded, DepositForfeited:
+		return nil, ErrDepositClosed
+	}
+	if isClosed(ord) {
+		return nil, ErrDepositClosed
+	}
+
+	dep := DepositForPercent(ord.Subtotal(), percent)
+	dep.RejectionNote = ord.Deposit.RejectionNote
+	if dep.Required() && ord.Deposit.Status == DepositProofSubmitted {
+		dep.Status = DepositProofSubmitted
+	}
+	ord.Deposit = dep
+	return s.repo.UpdateOrderByID(id, ord, WithPopulatedClient)
+}
+
+func randomID() (string, error) {
+	b := make([]byte, 12)
+	if _, err := rand.Read(b); err != nil {
+		return "", err
+	}
+	return hex.EncodeToString(b), nil
+}

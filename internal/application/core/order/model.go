@@ -7,6 +7,7 @@ import (
 
 	"github.com/omareloui/odinls/internal/application/core/client"
 	"github.com/omareloui/odinls/internal/application/core/product"
+	"github.com/omareloui/odinls/internal/application/core/shipping"
 	"github.com/omareloui/odinls/internal/application/core/user"
 )
 
@@ -30,6 +31,24 @@ type Order struct {
 
 	Note string `json:"note" bson:"note,omitempty"`
 
+	// Source is where the order came from (staff when empty, for orders
+	// made before sources existed).
+	Source        SourceEnum        `json:"source,omitzero" bson:"source,omitempty"`
+	PaymentMethod PaymentMethodEnum `json:"payment_method,omitzero" bson:"payment_method,omitempty"`
+
+	ShippingMethod shipping.Method `json:"shipping_method,omitzero" bson:"shipping_method,omitempty"`
+	// ShippingAddress is a copy of the delivery address at checkout.
+	ShippingAddress *client.Address `json:"shipping_address,omitzero" bson:"shipping_address,omitempty"`
+	// ShippingDays is the courier estimate at checkout (0 = unknown).
+	ShippingDays int `json:"shipping_days,omitzero" bson:"shipping_days,omitempty"`
+
+	Deposit       Deposit `json:"deposit" bson:"deposit,omitempty"`
+	PaymentProofs []Proof `json:"payment_proofs,omitzero" bson:"payment_proofs,omitempty"`
+
+	// CheckoutToken makes placing a storefront order idempotent: a repeated
+	// submit of the same checkout returns the order it already created.
+	CheckoutToken string `json:"-" bson:"checkout_token,omitempty"`
+
 	Timeline Timeline `json:"timeline" bson:"timeline"`
 
 	CreatedAt time.Time `json:"created_at" bson:"created_at,omitempty"`
@@ -51,6 +70,42 @@ type Timeline struct {
 	ShippedOn     time.Time `json:"shipped_on,omitzero" bson:"shipped_on,omitempty" validate:"omitempty,gtfield=IssuanceDate"`
 	ResolvedOn    time.Time `json:"resolved_on,omitzero" bson:"resolved_on,omitempty" validate:"omitempty,gtfield=IssuanceDate"`
 	DueDate       time.Time `json:"due_date,omitzero" bson:"due_date,omitempty" validate:"omitempty,gtfield=IssuanceDate"`
+}
+
+// Deposit is the part of the order paid upfront, by manual transfer, before
+// crafting starts.
+type Deposit struct {
+	// Percent is the deposit as a share of the items' subtotal.
+	Percent float64           `json:"percent" bson:"percent" validate:"gte=0,lte=100"`
+	Amount  float64           `json:"amount" bson:"amount" validate:"gte=0"`
+	Status  DepositStatusEnum `json:"status" bson:"status,omitempty"`
+	// RejectionNote tells the customer why their last proof was rejected.
+	RejectionNote string `json:"rejection_note,omitzero" bson:"rejection_note,omitempty"`
+}
+
+// Required reports whether the order asks for a deposit.
+func (d Deposit) Required() bool {
+	return d.Amount > 0
+}
+
+// AcceptsProofs reports whether the customer can upload a transfer proof.
+func (d Deposit) AcceptsProofs() bool {
+	return d.Required() && (d.Status == DepositAwaiting || d.Status == DepositProofSubmitted)
+}
+
+// Proof is a payment proof (transfer screenshot or receipt) the customer
+// uploaded. Files are private: served only to staff and the order's owner.
+type Proof struct {
+	ID          string    `json:"id" bson:"id"`
+	FileKey     string    `json:"-" bson:"file_key"`
+	ContentType string    `json:"content_type" bson:"content_type"`
+	Note        string    `json:"note,omitzero" bson:"note,omitempty"`
+	UploadedAt  time.Time `json:"uploaded_at" bson:"uploaded_at"`
+}
+
+// IsImage reports whether the proof is an image (as opposed to a PDF).
+func (p Proof) IsImage() bool {
+	return p.ContentType != "application/pdf"
 }
 
 type ReceivedAmount struct {
@@ -170,6 +225,41 @@ func (o *Order) RemainingAmount() float64 {
 		paid += received.Amount
 	}
 	return o.TotalPrice() - paid
+}
+
+// ProofByID returns the payment proof with id.
+func (o *Order) ProofByID(id string) (*Proof, bool) {
+	for i := range o.PaymentProofs {
+		if o.PaymentProofs[i].ID == id {
+			return &o.PaymentProofs[i], true
+		}
+	}
+	return nil, false
+}
+
+// ShippingFee is the order's flat shipping addons.
+func (o *Order) ShippingFee() float64 {
+	var fee float64
+	for _, a := range o.PriceAddons {
+		if a.Kind == PriceAddonKindShipping && !a.IsPercentage {
+			fee += a.Amount
+		}
+	}
+	return fee
+}
+
+// BalanceDue is what's left to pay once the deposit is paid (cash on
+// delivery for storefront orders).
+func (o *Order) BalanceDue() float64 {
+	return max(o.TotalPrice()-o.Deposit.Amount, 0)
+}
+
+// SourceOrStaff is the order's source, staff for older orders without one.
+func (o *Order) SourceOrStaff() SourceEnum {
+	if o.Source == "" {
+		return SourceStaff
+	}
+	return o.Source
 }
 
 func (o *Order) NotFullyPaid() bool {

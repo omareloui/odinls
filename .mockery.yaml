@@ -6,6 +6,10 @@ template: testify
 template-data:
   unroll-variadic: true
 packages:
+  github.com/omareloui/odinls/internal/application/core/cart:
+    interfaces:
+      CartRepository: {}
+      CartService: {}
   github.com/omareloui/odinls/internal/application/core/client:
     interfaces:
       ClientRepository: {}
@@ -30,6 +34,10 @@ packages:
     interfaces:
       SettingsRepository: {}
       SettingsService: {}
+  github.com/omareloui/odinls/internal/application/core/shipping:
+    interfaces:
+      ShippingRepository: {}
+      ShippingService: {}
   github.com/omareloui/odinls/internal/application/core/supplier:
     interfaces:
       SupplierRepository: {}

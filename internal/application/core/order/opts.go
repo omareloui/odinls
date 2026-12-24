@@ -6,8 +6,27 @@ type (
 		PopulateCraftsmen    bool
 		PopulateClient       bool
 		PopulateItemProducts bool
+
+		// Filters (GetOrders only).
+		Source        SourceEnum
+		DepositStatus DepositStatusEnum
 	}
 )
+
+// WithSource keeps orders from source (staff also matches orders without
+// a source).
+func WithSource(source SourceEnum) RetrieveOptsFunc {
+	return func(opts *RetrieveOpts) {
+		opts.Source = source
+	}
+}
+
+// WithDepositStatus keeps orders whose deposit has status.
+func WithDepositStatus(status DepositStatusEnum) RetrieveOptsFunc {
+	return func(opts *RetrieveOpts) {
+		opts.DepositStatus = status
+	}
+}
 
 func WithPopulatedCraftsman(opts *RetrieveOpts) {
 	opts.PopulateCraftsmen = true

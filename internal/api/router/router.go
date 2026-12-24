@@ -53,6 +53,17 @@ func New(h handler.Handler, uploadDir string) Router {
 	mux.Handle("DELETE /account/addresses/{id}", rt.protected(h.DeleteAccountAddress))
 	mux.Handle("PATCH /account/addresses/{id}/default", rt.protected(h.SetDefaultAccountAddress))
 	mux.Handle("GET /account/orders", rt.protected(h.GetAccountOrders))
+	mux.Handle("GET /account/orders/{ref}", rt.protected(h.GetAccountOrder))
+	mux.Handle("POST /account/orders/{ref}/proofs", rt.protected(h.AddAccountOrderProof))
+	mux.Handle("GET /account/orders/{ref}/proofs/{proofID}", rt.file(h.GetAccountOrderProof, middleware.Protected))
+
+	mux.Handle("GET /cart", rt.protected(h.GetCart))
+	mux.Handle("GET /cart/count", rt.pub(h.GetCartCount))
+	mux.Handle("POST /cart/items", rt.protected(h.AddCartItem))
+	mux.Handle("PUT /cart/items/{variantID}", rt.protected(h.UpdateCartItem))
+	mux.Handle("DELETE /cart/items/{variantID}", rt.protected(h.RemoveCartItem))
+	mux.Handle("GET /checkout", rt.protected(h.GetCheckout))
+	mux.Handle("POST /checkout", rt.protected(h.PlaceOrder))
 
 	mux.Handle("GET /dashboard/users", rt.staff(h.GetUsers))
 	mux.Handle("GET /dashboard/users/{id}", rt.staff(h.GetUser))
@@ -95,6 +106,13 @@ func New(h handler.Handler, uploadDir string) Router {
 	mux.Handle("GET /dashboard/orders/{id}/edit", rt.staff(h.GetEditOrder))
 	mux.Handle("PUT /dashboard/orders/{id}", rt.staff(h.EditOrder))
 	mux.Handle("POST /dashboard/orders", rt.staff(h.CreateOrder))
+	mux.Handle("POST /dashboard/orders/{id}/deposit/confirm", rt.staff(h.ConfirmOrderDeposit))
+	mux.Handle("POST /dashboard/orders/{id}/deposit/reject", rt.staff(h.RejectOrderDeposit))
+	mux.Handle("PUT /dashboard/orders/{id}/deposit", rt.staff(h.EditOrderDeposit))
+	mux.Handle("GET /dashboard/orders/{id}/proofs/{proofID}", rt.file(h.GetOrderProof, middleware.Staff))
+
+	mux.Handle("GET /dashboard/shipping", rt.staff(h.GetShippingZones))
+	mux.Handle("PUT /dashboard/shipping/{governorate}", rt.staff(h.EditShippingZone))
 
 	mux.Handle("GET /unauthorized", rt.pub(h.Unauthorized))
 
@@ -194,6 +212,18 @@ func (rt routes) pub(h handler.HandlerMethod, appendMiddlewares ...(func(http.Ha
 	handler = middleware.CorrelationID(handler)
 
 	return handler
+}
+
+// file is a non-page response (e.g. a private file) behind auth middlewares
+// such as middleware.Protected or middleware.Staff.
+func (rt routes) file(h http.HandlerFunc, guards ...func(http.Handler) http.Handler) http.Handler {
+	var handler http.Handler = h
+	for i := len(guards) - 1; i >= 0; i-- {
+		handler = guards[i](handler)
+	}
+	handler = middleware.Auth(handler)
+	handler = rt.store(handler)
+	return middleware.CorrelationID(middleware.RequestLogger(middleware.Recoverer(handler)))
 }
 
 // plain is a public, non-page response (sitemap, robots.txt).

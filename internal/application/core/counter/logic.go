@@ -30,3 +30,7 @@ func (s *counterService) AddOneToOrder(claims *jwtadapter.AccessClaims) (uint, e
 
 	return s.repo.AddOneToOrder()
 }
+
+func (s *counterService) NextOrderNumber() (uint, error) {
+	return s.repo.AddOneToOrder()
+}

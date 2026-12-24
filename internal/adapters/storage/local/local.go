@@ -87,3 +87,12 @@ func (s *Storage) path(key string) (string, error) {
 	}
 	return filepath.Join(s.root, filepath.FromSlash(key)), nil
 }
+
+// Open returns the file under key.
+func (s *Storage) Open(ctx context.Context, key string) (io.ReadCloser, error) {
+	p, err := s.path(key)
+	if err != nil {
+		return nil, err
+	}
+	return os.Open(p)
+}

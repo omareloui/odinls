@@ -29,6 +29,17 @@ type StoreSettings struct {
 	// sitemap. When empty, the request's host is used.
 	SiteURL string `json:"site_url" formfield:"site_url" bson:"site_url,omitempty" conform:"trim" validate:"omitempty,http_url,max=255"`
 
+	// PickupEnabled offers free pickup from the atelier at checkout. It
+	// needs Address to be set.
+	PickupEnabled bool `json:"pickup_enabled" formfield:"pickup_enabled" bson:"pickup_enabled"`
+
+	// Manual transfer details shown to customers who owe a deposit.
+
+	// InstaPay is the InstaPay address (e.g. odin@instapay) or number.
+	InstaPay string `json:"instapay" formfield:"instapay" bson:"instapay,omitempty" conform:"trim" validate:"max=100"`
+	// VodafoneCash is the Vodafone Cash wallet number, digits only.
+	VodafoneCash string `json:"vodafone_cash" formfield:"vodafone_cash" bson:"vodafone_cash,omitempty" conform:"num" validate:"omitempty,numeric,min=8,max=15"`
+
 	UpdatedAt time.Time `json:"updated_at" formfield:"-" bson:"updated_at"`
 }
 
@@ -56,6 +67,17 @@ func (s StoreSettings) HasContact() bool {
 // HasSocials reports whether any social link is set.
 func (s StoreSettings) HasSocials() bool {
 	return s.Instagram != "" || s.Facebook != ""
+}
+
+// PickupAvailable reports whether customers can pick orders up from the
+// atelier.
+func (s StoreSettings) PickupAvailable() bool {
+	return s.PickupEnabled && strings.TrimSpace(s.Address) != ""
+}
+
+// HasTransferDetails reports whether any manual transfer method is set.
+func (s StoreSettings) HasTransferDetails() bool {
+	return s.InstaPay != "" || s.VodafoneCash != ""
 }
 
 // AbsURL joins path onto SiteURL.
