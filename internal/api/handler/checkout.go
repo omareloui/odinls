@@ -6,6 +6,7 @@ import (
 	"errors"
 	"net/http"
 	"net/url"
+	"slices"
 	"strings"
 
 	"github.com/a-h/templ"
@@ -15,6 +16,7 @@ import (
 	"github.com/omareloui/odinls/internal/application/core/cart"
 	"github.com/omareloui/odinls/internal/application/core/client"
 	"github.com/omareloui/odinls/internal/application/core/order"
+	"github.com/omareloui/odinls/internal/application/core/payment"
 	"github.com/omareloui/odinls/internal/application/core/shipping"
 	"github.com/omareloui/odinls/internal/logger"
 	"github.com/omareloui/odinls/web/views"
@@ -52,6 +54,7 @@ func (h *handler) GetCheckout(w http.ResponseWriter, r *http.Request) (templ.Com
 	}
 	h.fm.MapToForm(in, nil, data.Form)
 	data.Form.SaveAddress = true
+	setPayChoice(data, r.URL.Query())
 	return responder.OK(responder.WithComponent(views.CheckoutPage(claims, data)))
 }
 
@@ -91,7 +94,7 @@ func (h *handler) PlaceOrder(w http.ResponseWriter, r *http.Request) (templ.Comp
 		case errors.Is(err, order.ErrCartChanged):
 			return responder.RedirectHX(w, responder.WithPath("/cart?changed=1"))
 		}
-		return h.checkoutFormError(claims, cli, in, saveAddress, err)
+		return h.checkoutFormError(r, claims, cli, in, saveAddress, err)
 	}
 
 	if saveAddress && in.UsesNewAddress() && !hasAddress(cli, &in.NewAddress) {
@@ -102,11 +105,15 @@ func (h *handler) PlaceOrder(w http.ResponseWriter, r *http.Request) (templ.Comp
 		}
 	}
 
-	return responder.RedirectHX(w, responder.WithPath(views.AccountOrderPath(ord.Ref)+"?placed=1"))
+	target := h.startCheckoutPayment(r, claims, ord)
+	if strings.HasPrefix(target, "/") {
+		return responder.RedirectHX(w, responder.WithPath(target))
+	}
+	return redirectExternal(w, r, target)
 }
 
 // checkoutFormError re-renders the checkout with err on its form.
-func (h *handler) checkoutFormError(claims *jwtadapter.AccessClaims, cli *client.Client, in *order.CheckoutInput, saveAddress bool, err error) (templ.Component, error) {
+func (h *handler) checkoutFormError(r *http.Request, claims *jwtadapter.AccessClaims, cli *client.Client, in *order.CheckoutInput, saveAddress bool, err error) (templ.Component, error) {
 	v, verr := h.app.CartService.GetMyCartView(claims)
 	if verr != nil {
 		return responder.Error(verr)
@@ -124,6 +131,7 @@ func (h *handler) checkoutFormError(claims *jwtadapter.AccessClaims, cli *client
 		h.fm.MapToForm(in, nil, data.Form)
 	}
 	data.Form.SaveAddress = saveAddress
+	setPayChoice(data, r.PostForm)
 
 	switch {
 	case valErr != nil:
@@ -160,6 +168,7 @@ func (h *handler) checkoutData(cli *client.Client, v *cart.View, in *order.Check
 		Zones:           zones,
 		PickupAvailable: h.app.ShippingService.PickupAvailable(),
 		Form:            new(views.CheckoutFormData),
+		Pay:             h.onlinePay(),
 	}
 
 	sum := views.CheckoutSummary{Subtotal: v.Subtotal, Deposit: order.DepositForLines(v.Lines)}
@@ -230,6 +239,15 @@ func hasAddress(cli *client.Client, a *client.Address) bool {
 		}
 	}
 	return false
+}
+
+// setPayChoice keeps the online payment choice, when it's still offered.
+func setPayChoice(data *views.CheckoutData, v url.Values) {
+	p, ok := payment.ParseProvider(v.Get("pay_with"))
+	if ok && slices.Contains(data.Pay.Providers, p) {
+		data.PayWith = string(p)
+		data.PayFor = v.Get("pay_for")
+	}
 }
 
 func newCheckoutToken() string {

@@ -39,6 +39,15 @@ type RefundRecorded struct {
 	Refund Refund
 }
 
+// PaidOnline is a payment that went through online: the deposit or the
+// whole order (the order may have moved to confirmed with it).
+type PaidOnline struct {
+	Order   *Order
+	Amount  float64
+	Purpose PaymentPurposeEnum
+}
+
+func (PaidOnline) EventName() string      { return "order.paid_online" }
 func (Placed) EventName() string          { return "order.placed" }
 func (ProofUploaded) EventName() string   { return "order.proof_uploaded" }
 func (DepositReceived) EventName() string { return "order.deposit_received" }

@@ -62,6 +62,9 @@ func New(h handler.Handler, uploadDir string) Router {
 	mux.Handle("GET /account/orders/{ref}", rt.protected(h.GetAccountOrder))
 	mux.Handle("POST /account/orders/{ref}/proofs", rt.protected(h.AddAccountOrderProof))
 	mux.Handle("POST /account/orders/{ref}/cancel", rt.protected(h.CancelAccountOrder))
+	mux.Handle("POST /account/orders/{ref}/pay", rt.protected(h.PayAccountOrder))
+	mux.Handle("GET /account/orders/{ref}/payments/{paymentID}", rt.protected(h.GetAccountPayment))
+	mux.Handle("POST /webhooks/{provider}", rt.plain(h.PaymentWebhook))
 	mux.Handle("GET /account/orders/{ref}/proofs/{proofID}", rt.file(h.GetAccountOrderProof, middleware.Protected))
 
 	mux.Handle("GET "+views.CustomRequestPath, rt.pub(h.GetCustomRequest))
@@ -128,6 +131,7 @@ func New(h handler.Handler, uploadDir string) Router {
 	mux.Handle("GET /dashboard/orders/{id}/proofs/{proofID}", rt.file(h.GetOrderProof, middleware.Staff))
 	mux.Handle("POST /dashboard/orders/{id}/cancel", rt.staff(h.CancelOrderByStaff))
 	mux.Handle("POST /dashboard/orders/{id}/refunds", rt.staff(h.RecordOrderRefund))
+	mux.Handle("POST /dashboard/orders/{id}/refunds/online", rt.staff(h.RefundOrderOnline))
 	mux.Handle("PUT /dashboard/orders/{id}/materials", rt.staff(h.EditOrderMaterials))
 	mux.Handle("GET /dashboard/orders/{id}/items", rt.staff(h.GetOrderItemsEditor))
 	mux.Handle("PUT /dashboard/orders/{id}/items/{itemID}/progress", rt.staff(h.EditOrderItemProgress))

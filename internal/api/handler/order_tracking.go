@@ -10,6 +10,7 @@ import (
 	jwtadapter "github.com/omareloui/odinls/internal/adapters/jwt"
 	"github.com/omareloui/odinls/internal/api/responder"
 	"github.com/omareloui/odinls/internal/application/core/order"
+	"github.com/omareloui/odinls/internal/application/core/payment"
 	"github.com/omareloui/odinls/internal/application/core/user"
 	"github.com/omareloui/odinls/internal/errs"
 	"github.com/omareloui/odinls/web/views"
@@ -31,6 +32,8 @@ func orderActionMsg(err error) string {
 		return capitalize(err.Error()) + "."
 	case errors.As(err, &verr):
 		return "Check the refund amount and method."
+	case errors.Is(err, payment.ErrRefundFailed):
+		return "The online refund didn't go through. Try again, or check the provider's dashboard."
 	}
 	return ""
 }

@@ -406,7 +406,17 @@ templ orderCheckoutPanel(ord *order.Order, errMsg string) {
 				Shipping { formatEGP(ord.ShippingFee()) } · Total { formatEGP(ord.TotalPrice()) }
 			</p>
 			if ord.PaymentMethod != "" {
-				<p class="text-walnut">{ ord.PaymentMethod.View() }: { formatEGP(ord.BalanceDue()) }</p>
+				if ord.PaymentMethod == order.PaymentOnline {
+					<p class="text-walnut">Paid in full online</p>
+				} else {
+					<p class="text-walnut">{ ord.PaymentMethod.View() }: { formatEGP(ord.BalanceDue()) }</p>
+				}
+			}
+			for _, p := range ord.OnlinePayments() {
+				<p>
+					Paid online <span class="font-medium tabular-nums">{ formatEGP(p.Amount) }</span>
+					<span class="meta">· { providerName(p.Provider) } · { p.Date.Format("2 Jan 15:04") }</span>
+				</p>
 			}
 		</div>
 		<div class="grid content-start gap-2">

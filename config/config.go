@@ -1,6 +1,7 @@
 package config
 
 import (
+	"strconv"
 	"strings"
 
 	"go.mongodb.org/mongo-driver/mongo/options"
@@ -128,4 +129,61 @@ func GetAdminNotifyEmails() []string {
 		}
 	}
 	return out
+}
+
+// Payments are the online payment gateways' settings. A provider is on
+// when PAYMENTS_ENABLED lists it and its keys are set.
+type Payments struct {
+	// Enabled are the PAYMENTS_ENABLED providers, lowercase (e.g. paymob).
+	Enabled []string
+	// Sandbox runs the providers in test mode (Fawry's staging host; the
+	// keys decide for Paymob and Stripe).
+	Sandbox bool
+
+	PaymobSecretKey      string
+	PaymobPublicKey      string
+	PaymobHMACSecret     string
+	PaymobIntegrationIDs []int
+	PaymobBaseURL        string
+
+	FawryMerchantCode string
+	FawrySecureKey    string
+
+	StripeSecretKey     string
+	StripeWebhookSecret string
+}
+
+// IsEnabled reports whether PAYMENTS_ENABLED lists provider.
+func (p Payments) IsEnabled(provider string) bool {
+	for _, e := range p.Enabled {
+		if e == strings.ToLower(provider) {
+			return true
+		}
+	}
+	return false
+}
+
+func GetPayments() Payments {
+	p := Payments{
+		Sandbox:             getEnvironmentValueWithDefault("PAYMENTS_SANDBOX", "") == "true",
+		PaymobSecretKey:     getEnvironmentValueWithDefault("PAYMOB_SECRET_KEY", ""),
+		PaymobPublicKey:     getEnvironmentValueWithDefault("PAYMOB_PUBLIC_KEY", ""),
+		PaymobHMACSecret:    getEnvironmentValueWithDefault("PAYMOB_HMAC_SECRET", ""),
+		PaymobBaseURL:       getEnvironmentValueWithDefault("PAYMOB_BASE_URL", ""),
+		FawryMerchantCode:   getEnvironmentValueWithDefault("FAWRY_MERCHANT_CODE", ""),
+		FawrySecureKey:      getEnvironmentValueWithDefault("FAWRY_SECURE_KEY", ""),
+		StripeSecretKey:     getEnvironmentValueWithDefault("STRIPE_SECRET_KEY", ""),
+		StripeWebhookSecret: getEnvironmentValueWithDefault("STRIPE_WEBHOOK_SECRET", ""),
+	}
+	for _, e := range strings.Split(getEnvironmentValueWithDefault("PAYMENTS_ENABLED", ""), ",") {
+		if e = strings.ToLower(strings.TrimSpace(e)); e != "" {
+			p.Enabled = append(p.Enabled, e)
+		}
+	}
+	for _, id := range strings.Split(getEnvironmentValueWithDefault("PAYMOB_INTEGRATION_IDS", ""), ",") {
+		if n, err := strconv.Atoi(strings.TrimSpace(id)); err == nil && n > 0 {
+			p.PaymobIntegrationIDs = append(p.PaymobIntegrationIDs, n)
+		}
+	}
+	return p
 }

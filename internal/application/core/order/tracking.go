@@ -50,6 +50,10 @@ type Refund struct {
 	Method   RefundMethodEnum `json:"method" bson:"method" conform:"trim,upper" validate:"required,oneof=INSTAPAY VODAFONE_CASH BANK_TRANSFER CASH"`
 	Note     string           `json:"note,omitzero" bson:"note,omitempty" conform:"trim" validate:"max=500"`
 	ByUserID string           `json:"-" bson:"by,omitempty"`
+	// PaymentID and ProviderRef identify an online refund: the payment it
+	// went back through and the provider's refund reference.
+	PaymentID   string `json:"payment_id,omitzero" bson:"payment_id,omitempty"`
+	ProviderRef string `json:"provider_ref,omitzero" bson:"provider_ref,omitempty"`
 }
 
 // IsClosed reports whether the order is canceled or expired.
@@ -263,7 +267,8 @@ func (s *orderService) RecordRefund(claims *jwtadapter.AccessClaims, id string, 
 	if err != nil {
 		return nil, err
 	}
-	if ord.Deposit.Status != DepositRefundPending {
+	// Money paid online goes back online (see RecordOnlineRefund).
+	if ord.Deposit.Status != DepositRefundPending || ord.OnlineRefundDue() > 0 {
 		return nil, ErrDepositClosed
 	}
 
@@ -277,6 +282,7 @@ func (s *orderService) RecordRefund(claims *jwtadapter.AccessClaims, id string, 
 		refund.Date = time.Now()
 	}
 	refund.ByUserID = claims.ID
+	refund.PaymentID, refund.ProviderRef = "", ""
 
 	ord.Refunds = append(ord.Refunds, *refund)
 	ord.Deposit.Status = DepositRefunded

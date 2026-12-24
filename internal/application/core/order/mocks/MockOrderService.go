@@ -790,6 +790,68 @@ func (_c *MockOrderService_GetOrderByID_Call) RunAndReturn(run func(claims *jwta
 	return _c
 }
 
+// GetOrderForPayment provides a mock function for the type MockOrderService
+func (_mock *MockOrderService) GetOrderForPayment(id string) (*order.Order, error) {
+	ret := _mock.Called(id)
+
+	if len(ret) == 0 {
+		panic("no return value specified for GetOrderForPayment")
+	}
+
+	var r0 *order.Order
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(string) (*order.Order, error)); ok {
+		return returnFunc(id)
+	}
+	if returnFunc, ok := ret.Get(0).(func(string) *order.Order); ok {
+		r0 = returnFunc(id)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*order.Order)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(string) error); ok {
+		r1 = returnFunc(id)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockOrderService_GetOrderForPayment_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GetOrderForPayment'
+type MockOrderService_GetOrderForPayment_Call struct {
+	*mock.Call
+}
+
+// GetOrderForPayment is a helper method to define mock.On call
+//   - id string
+func (_e *MockOrderService_Expecter) GetOrderForPayment(id any) *MockOrderService_GetOrderForPayment_Call {
+	return &MockOrderService_GetOrderForPayment_Call{Call: _e.mock.On("GetOrderForPayment", id)}
+}
+
+func (_c *MockOrderService_GetOrderForPayment_Call) Run(run func(id string)) *MockOrderService_GetOrderForPayment_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 string
+		if args[0] != nil {
+			arg0 = args[0].(string)
+		}
+		run(
+			arg0,
+		)
+	})
+	return _c
+}
+
+func (_c *MockOrderService_GetOrderForPayment_Call) Return(order1 *order.Order, err error) *MockOrderService_GetOrderForPayment_Call {
+	_c.Call.Return(order1, err)
+	return _c
+}
+
+func (_c *MockOrderService_GetOrderForPayment_Call) RunAndReturn(run func(id string) (*order.Order, error)) *MockOrderService_GetOrderForPayment_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // GetOrders provides a mock function for the type MockOrderService
 func (_mock *MockOrderService) GetOrders(claims *jwtadapter.AccessClaims, opts ...order.RetrieveOptsFunc) ([]order.Order, error) {
 	// order.RetrieveOptsFunc
@@ -1167,6 +1229,136 @@ func (_c *MockOrderService_PlaceStorefrontOrder_Call) Return(order1 *order.Order
 }
 
 func (_c *MockOrderService_PlaceStorefrontOrder_Call) RunAndReturn(run func(claims *jwtadapter.AccessClaims, input *order.CheckoutInput) (*order.Order, error)) *MockOrderService_PlaceStorefrontOrder_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// RecordOnlinePayment provides a mock function for the type MockOrderService
+func (_mock *MockOrderService) RecordOnlinePayment(in *order.OnlinePayment) (*order.Order, error) {
+	ret := _mock.Called(in)
+
+	if len(ret) == 0 {
+		panic("no return value specified for RecordOnlinePayment")
+	}
+
+	var r0 *order.Order
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(*order.OnlinePayment) (*order.Order, error)); ok {
+		return returnFunc(in)
+	}
+	if returnFunc, ok := ret.Get(0).(func(*order.OnlinePayment) *order.Order); ok {
+		r0 = returnFunc(in)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*order.Order)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(*order.OnlinePayment) error); ok {
+		r1 = returnFunc(in)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockOrderService_RecordOnlinePayment_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'RecordOnlinePayment'
+type MockOrderService_RecordOnlinePayment_Call struct {
+	*mock.Call
+}
+
+// RecordOnlinePayment is a helper method to define mock.On call
+//   - in *order.OnlinePayment
+func (_e *MockOrderService_Expecter) RecordOnlinePayment(in any) *MockOrderService_RecordOnlinePayment_Call {
+	return &MockOrderService_RecordOnlinePayment_Call{Call: _e.mock.On("RecordOnlinePayment", in)}
+}
+
+func (_c *MockOrderService_RecordOnlinePayment_Call) Run(run func(in *order.OnlinePayment)) *MockOrderService_RecordOnlinePayment_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 *order.OnlinePayment
+		if args[0] != nil {
+			arg0 = args[0].(*order.OnlinePayment)
+		}
+		run(
+			arg0,
+		)
+	})
+	return _c
+}
+
+func (_c *MockOrderService_RecordOnlinePayment_Call) Return(order1 *order.Order, err error) *MockOrderService_RecordOnlinePayment_Call {
+	_c.Call.Return(order1, err)
+	return _c
+}
+
+func (_c *MockOrderService_RecordOnlinePayment_Call) RunAndReturn(run func(in *order.OnlinePayment) (*order.Order, error)) *MockOrderService_RecordOnlinePayment_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// RecordOnlineRefund provides a mock function for the type MockOrderService
+func (_mock *MockOrderService) RecordOnlineRefund(orderID string, refund *order.Refund) (*order.Order, error) {
+	ret := _mock.Called(orderID, refund)
+
+	if len(ret) == 0 {
+		panic("no return value specified for RecordOnlineRefund")
+	}
+
+	var r0 *order.Order
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(string, *order.Refund) (*order.Order, error)); ok {
+		return returnFunc(orderID, refund)
+	}
+	if returnFunc, ok := ret.Get(0).(func(string, *order.Refund) *order.Order); ok {
+		r0 = returnFunc(orderID, refund)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*order.Order)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(string, *order.Refund) error); ok {
+		r1 = returnFunc(orderID, refund)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockOrderService_RecordOnlineRefund_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'RecordOnlineRefund'
+type MockOrderService_RecordOnlineRefund_Call struct {
+	*mock.Call
+}
+
+// RecordOnlineRefund is a helper method to define mock.On call
+//   - orderID string
+//   - refund *order.Refund
+func (_e *MockOrderService_Expecter) RecordOnlineRefund(orderID any, refund any) *MockOrderService_RecordOnlineRefund_Call {
+	return &MockOrderService_RecordOnlineRefund_Call{Call: _e.mock.On("RecordOnlineRefund", orderID, refund)}
+}
+
+func (_c *MockOrderService_RecordOnlineRefund_Call) Run(run func(orderID string, refund *order.Refund)) *MockOrderService_RecordOnlineRefund_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 string
+		if args[0] != nil {
+			arg0 = args[0].(string)
+		}
+		var arg1 *order.Refund
+		if args[1] != nil {
+			arg1 = args[1].(*order.Refund)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockOrderService_RecordOnlineRefund_Call) Return(order1 *order.Order, err error) *MockOrderService_RecordOnlineRefund_Call {
+	_c.Call.Return(order1, err)
+	return _c
+}
+
+func (_c *MockOrderService_RecordOnlineRefund_Call) RunAndReturn(run func(orderID string, refund *order.Refund) (*order.Order, error)) *MockOrderService_RecordOnlineRefund_Call {
 	_c.Call.Return(run)
 	return _c
 }

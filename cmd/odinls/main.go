@@ -22,10 +22,14 @@ import (
 	"github.com/omareloui/odinls/internal/adapters/email"
 	"github.com/omareloui/odinls/internal/adapters/imageproc"
 	"github.com/omareloui/odinls/internal/adapters/oauth"
+	"github.com/omareloui/odinls/internal/adapters/payments/fawry"
+	"github.com/omareloui/odinls/internal/adapters/payments/paymob"
+	"github.com/omareloui/odinls/internal/adapters/payments/stripe"
 	"github.com/omareloui/odinls/internal/adapters/storage/local"
 	"github.com/omareloui/odinls/internal/api/handler"
 	"github.com/omareloui/odinls/internal/api/router"
 	application "github.com/omareloui/odinls/internal/application/core"
+	"github.com/omareloui/odinls/internal/application/core/payment"
 	"github.com/omareloui/odinls/internal/interfaces"
 	"github.com/omareloui/odinls/internal/logger"
 	"github.com/omareloui/odinls/internal/notifications"
@@ -72,6 +76,7 @@ func main() {
 
 	app := application.NewApplication(repo, validator, sanitizer, storage, imageproc.New(), privateFiles, application.Options{
 		CustomMinDepositPercent: config.GetCustomMinDepositPercent(),
+		Payments:                paymentOptions(),
 	})
 
 	_ = validator.RegisterValidation("not_blank", validators.NotBlank)
@@ -122,6 +127,57 @@ func main() {
 	if err := mailer.Close(shutdownCtx); err != nil {
 		log.Println("Some emails weren't sent:", err)
 	}
+}
+
+// paymentOptions builds the online payment gateways PAYMENTS_ENABLED lists
+// and has keys for.
+func paymentOptions() application.PaymentOptions {
+	cfg := config.GetPayments()
+	opts := application.PaymentOptions{
+		Gateways: map[payment.ProviderEnum]interfaces.PaymentGateway{},
+		Sandbox:  cfg.Sandbox,
+		BaseURL:  config.GetPublicBaseURL(),
+	}
+	missing := func(name, keys string) {
+		log.Printf("Payments with %s are off (set %s)\n", name, keys)
+	}
+	if cfg.IsEnabled("paymob") {
+		pc := paymob.Config{
+			SecretKey: cfg.PaymobSecretKey, PublicKey: cfg.PaymobPublicKey,
+			HMACSecret: cfg.PaymobHMACSecret, IntegrationIDs: cfg.PaymobIntegrationIDs,
+			BaseURL: cfg.PaymobBaseURL,
+		}
+		if pc.Enabled() {
+			opts.Gateways[payment.ProviderPaymob] = paymob.New(pc)
+		} else {
+			missing("Paymob", "PAYMOB_SECRET_KEY, PAYMOB_PUBLIC_KEY, PAYMOB_HMAC_SECRET and PAYMOB_INTEGRATION_IDS")
+		}
+	}
+	if cfg.IsEnabled("fawry") {
+		fc := fawry.Config{MerchantCode: cfg.FawryMerchantCode, SecureKey: cfg.FawrySecureKey, Sandbox: cfg.Sandbox}
+		if fc.Enabled() {
+			opts.Gateways[payment.ProviderFawry] = fawry.New(fc)
+		} else {
+			missing("Fawry", "FAWRY_MERCHANT_CODE and FAWRY_SECURE_KEY")
+		}
+	}
+	if cfg.IsEnabled("stripe") {
+		sc := stripe.Config{SecretKey: cfg.StripeSecretKey, WebhookSecret: cfg.StripeWebhookSecret}
+		if sc.Enabled() {
+			if cfg.Sandbox != strings.HasPrefix(sc.SecretKey, "sk_test_") {
+				log.Println("Warning: STRIPE_SECRET_KEY doesn't match PAYMENTS_SANDBOX (test keys start with sk_test_)")
+			}
+			opts.Gateways[payment.ProviderStripe] = stripe.New(sc)
+		} else {
+			missing("Stripe", "STRIPE_SECRET_KEY and STRIPE_WEBHOOK_SECRET")
+		}
+	}
+	if len(opts.Gateways) == 0 {
+		log.Println("Online payments are off (set PAYMENTS_ENABLED and the provider's keys)")
+	} else if opts.BaseURL == "" {
+		log.Println("Online payments need the site URL (store settings) or PUBLIC_BASE_URL")
+	}
+	return opts
 }
 
 // newNotifier sends email over SMTP, or only logs it when SMTP isn't

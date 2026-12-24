@@ -55,6 +55,8 @@ type Handler interface {
 	GetAccountOrder(w http.ResponseWriter, r *http.Request) (templ.Component, error)
 	AddAccountOrderProof(w http.ResponseWriter, r *http.Request) (templ.Component, error)
 	CancelAccountOrder(w http.ResponseWriter, r *http.Request) (templ.Component, error)
+	PayAccountOrder(w http.ResponseWriter, r *http.Request) (templ.Component, error)
+	GetAccountPayment(w http.ResponseWriter, r *http.Request) (templ.Component, error)
 
 	GetCustomRequest(w http.ResponseWriter, r *http.Request) (templ.Component, error)
 	SubmitCustomRequest(w http.ResponseWriter, r *http.Request) (templ.Component, error)
@@ -113,6 +115,7 @@ type Handler interface {
 	EditOrderDeposit(w http.ResponseWriter, r *http.Request) (templ.Component, error)
 	CancelOrderByStaff(w http.ResponseWriter, r *http.Request) (templ.Component, error)
 	RecordOrderRefund(w http.ResponseWriter, r *http.Request) (templ.Component, error)
+	RefundOrderOnline(w http.ResponseWriter, r *http.Request) (templ.Component, error)
 	EditOrderMaterials(w http.ResponseWriter, r *http.Request) (templ.Component, error)
 	GetOrderItemsEditor(w http.ResponseWriter, r *http.Request) (templ.Component, error)
 	EditOrderItemProgress(w http.ResponseWriter, r *http.Request) (templ.Component, error)
@@ -152,6 +155,9 @@ type Handler interface {
 	// request reference image (to its owner and to staff).
 	GetAccountRequestImage(w http.ResponseWriter, r *http.Request)
 	GetRequestImage(w http.ResponseWriter, r *http.Request)
+	// PaymentWebhook takes the payment providers' webhooks (public; the
+	// provider's signature is checked).
+	PaymentWebhook(w http.ResponseWriter, r *http.Request)
 
 	// StoreContext is a middleware that puts the store settings in the
 	// request context, for the storefront layout and SEO tags.

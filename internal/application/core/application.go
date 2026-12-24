@@ -8,6 +8,7 @@ import (
 	"github.com/omareloui/odinls/internal/application/core/events"
 	"github.com/omareloui/odinls/internal/application/core/material"
 	"github.com/omareloui/odinls/internal/application/core/order"
+	"github.com/omareloui/odinls/internal/application/core/payment"
 	"github.com/omareloui/odinls/internal/application/core/product"
 	"github.com/omareloui/odinls/internal/application/core/settings"
 	"github.com/omareloui/odinls/internal/application/core/shipping"
@@ -23,6 +24,7 @@ type Application struct {
 	CustomRequestService customrequest.CustomRequestService
 	MaterialService      material.MaterialService
 	OrderService         order.OrderService
+	PaymentService       payment.PaymentService
 	ProductService       product.ProductService
 	SettingsService      settings.SettingsService
 	ShippingService      shipping.ShippingService
@@ -40,6 +42,18 @@ type Options struct {
 	// CustomMinDepositPercent is the least deposit percent personalized
 	// pieces and custom requests ask for (product's default when 0).
 	CustomMinDepositPercent float64
+	// Payments are the online payment gateways (none turns online payments
+	// off).
+	Payments PaymentOptions
+}
+
+// PaymentOptions configure online payments.
+type PaymentOptions struct {
+	Gateways map[payment.ProviderEnum]interfaces.PaymentGateway
+	Sandbox  bool
+	// BaseURL is the public origin providers return to, when the store
+	// settings have no site URL.
+	BaseURL string
 }
 
 func NewApplication(
@@ -78,12 +92,23 @@ func NewApplication(
 		MinDepositPercent: opts.CustomMinDepositPercent,
 	})
 
+	paymentService := payment.NewPaymentService(repo, payment.Deps{
+		Orders:   orderService,
+		Settings: settingsService,
+		BaseURL:  opts.Payments.BaseURL,
+		Gateways: opts.Payments.Gateways,
+		Sandbox:  opts.Payments.Sandbox,
+	})
+	// Refund canceled orders paid online; keep manual deposits as payments.
+	bus.Subscribe(paymentService.HandleEvent)
+
 	return &Application{
 		CartService:          cartService,
 		ClientService:        clientService,
 		CustomRequestService: customRequestService,
 		MaterialService:      material.NewMaterialService(repo, validator, sanitizer),
 		OrderService:         orderService,
+		PaymentService:       paymentService,
 		ProductService:       productService,
 		SettingsService:      settingsService,
 		ShippingService:      shippingService,

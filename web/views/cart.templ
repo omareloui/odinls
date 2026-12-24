@@ -218,6 +218,13 @@ type CheckoutData struct {
 	PickupAvailable bool
 	Form            *CheckoutFormData
 	Summary         CheckoutSummary
+	// Pay is how the order can be paid online.
+	Pay OnlinePay
+	// PayWith is the provider picked to pay online now ("" pays later:
+	// transfer and cash on delivery); PayFor is what it pays (DEPOSIT or
+	// FULL).
+	PayWith string
+	PayFor  string
 	// Error is a form-wide error.
 	Error string
 }
@@ -354,7 +361,7 @@ templ checkoutForm(d *CheckoutData) {
 			</section>
 		</div>
 		<aside class="md:sticky md:top-24">
-			@checkoutSummary(d.Summary)
+			@checkoutSummary(d)
 		</aside>
 	</form>
 }
@@ -396,8 +403,9 @@ func summaryRefresh() templ.Attributes {
 	}
 }
 
-templ checkoutSummary(s CheckoutSummary) {
+templ checkoutSummary(d *CheckoutData) {
 	{{ store := settings.FromContext(ctx) }}
+	{{ s := d.Summary }}
 	<div id="checkout-summary" class="card stitch px-6 py-6">
 		<div class="relative z-10 grid gap-3 text-sm">
 			<h2 class="text-2xl">3. Payment</h2>
@@ -442,7 +450,9 @@ templ checkoutSummary(s CheckoutSummary) {
 					</div>
 					<p class="meta text-xs">
 						Some pieces are made for you, so we ask for a deposit before we start.
-						if store.HasTransferDetails() {
+						if d.Pay.Enabled() {
+							Pay it online below, or later from your order page.
+						} else if store.HasTransferDetails() {
 							After you place the order, transfer it by InstaPay or Vodafone Cash and upload a screenshot.
 						} else {
 							After you place the order, we'll contact you with how to pay it.
@@ -452,7 +462,16 @@ templ checkoutSummary(s CheckoutSummary) {
 			} else {
 				<p class="meta">Pay in cash when your order arrives.</p>
 			}
-			<button type="submit" form="checkout" class="btn btn-primary mt-2 w-full">Place order</button>
+			if d.Pay.Enabled() {
+				@checkoutPayChoice(d)
+			}
+			<button type="submit" form="checkout" class="btn btn-primary mt-2 w-full">
+				if d.PayWith != "" {
+					Place order and pay
+				} else {
+					Place order
+				}
+			</button>
 		</div>
 	</div>
 }
@@ -496,4 +515,48 @@ func addressPick(addressID string) string {
 func jsString(s string) string {
 	b, _ := json.Marshal(s)
 	return string(b)
+}
+
+// checkoutPayChoice lets the customer pay online right after placing the
+// order: the deposit or the whole order.
+templ checkoutPayChoice(d *CheckoutData) {
+	<fieldset class="grid gap-2 border-t border-vellum pt-3" { summaryRefresh()... }>
+		<legend class="eyebrow mb-2">Pay now online?</legend>
+		<label class="flex cursor-pointer items-center gap-2">
+			<input type="radio" name="pay_with" value="" checked?={ d.PayWith == "" }/>
+			<span>
+				if d.Summary.Deposit.Required() {
+					No, I'll transfer the deposit
+				} else {
+					No, cash on delivery
+				}
+			</span>
+		</label>
+		for _, p := range d.Pay.Providers {
+			<label class="flex cursor-pointer items-start gap-2">
+				<input type="radio" name="pay_with" value={ string(p) } checked?={ d.PayWith == string(p) }/>
+				<span>
+					{ p.View() }
+					<span class="meta block text-xs">{ p.Methods() }</span>
+				</span>
+			</label>
+		}
+		if d.PayWith != "" && d.Summary.Deposit.Required() {
+			<div class="subsection grid gap-2">
+				<label class="flex cursor-pointer items-center gap-2">
+					<input type="radio" name="pay_for" value={ string(order.PurposeDeposit) } checked?={ d.PayFor != string(order.PurposeFull) }/>
+					<span>The deposit · <span class="tabular-nums">{ formatEGP(d.Summary.Deposit.Amount) }</span></span>
+				</label>
+				<label class="flex cursor-pointer items-center gap-2">
+					<input type="radio" name="pay_for" value={ string(order.PurposeFull) } checked?={ d.PayFor == string(order.PurposeFull) }/>
+					<span>The whole order · <span class="tabular-nums">{ formatEGP(d.Summary.Total()) }</span></span>
+				</label>
+			</div>
+		} else if d.PayWith != "" {
+			<input type="hidden" name="pay_for" value={ string(order.PurposeFull) }/>
+		}
+		if d.Pay.Sandbox {
+			<p class="meta text-xs">Test mode: no real money is charged.</p>
+		}
+	</fieldset>
 }

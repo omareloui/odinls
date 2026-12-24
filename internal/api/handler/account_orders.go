@@ -31,8 +31,12 @@ func (h *handler) GetAccountOrder(w http.ResponseWriter, r *http.Request) (templ
 	if err != nil {
 		return responder.Error(err)
 	}
-	placed := r.URL.Query().Get("placed") != ""
-	return responder.OK(responder.WithComponent(views.AccountOrderPage(claims, ord, placed)))
+	q := r.URL.Query()
+	return responder.OK(responder.WithComponent(views.AccountOrderPage(claims, ord, views.AccountOrderView{
+		JustPlaced:    q.Get("placed") != "",
+		PaymentNotice: q.Get("payment"),
+		Pay:           h.onlinePay(),
+	})))
 }
 
 func (h *handler) AddAccountOrderProof(w http.ResponseWriter, r *http.Request) (templ.Component, error) {
@@ -45,7 +49,7 @@ func (h *handler) AddAccountOrderProof(w http.ResponseWriter, r *http.Request) (
 		return responder.Error(err)
 	}
 	proofErr := func(msg string) (templ.Component, error) {
-		return responder.UnprocessableEntity(responder.WithComponent(views.OrderPaymentPanel(ord, msg)))
+		return responder.UnprocessableEntity(responder.WithComponent(views.OrderPaymentPanel(ord, h.onlinePay(), msg)))
 	}
 
 	max := h.cfg.UploadMaxBytes
@@ -81,7 +85,7 @@ func (h *handler) AddAccountOrderProof(w http.ResponseWriter, r *http.Request) (
 		logger.FromCtx(ctx).Error("adding a payment proof", zap.String("order", ord.ID), zap.Error(err))
 		return responder.Error(err)
 	}
-	return responder.OK(responder.WithComponent(views.OrderPaymentPanel(updated, "")))
+	return responder.OK(responder.WithComponent(views.OrderPaymentPanel(updated, h.onlinePay(), "")))
 }
 
 // GetAccountOrderProof serves a payment proof of the customer's own order.

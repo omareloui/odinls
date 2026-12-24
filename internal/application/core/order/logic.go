@@ -188,6 +188,8 @@ func (s *orderService) UpdateOrderByID(claims *jwtadapter.AccessClaims, id strin
 	}
 	if len(uord.ReceivedAmounts) == 0 {
 		uord.ReceivedAmounts = curr.ReceivedAmounts
+	} else {
+		keepOnlinePayments(curr, uord)
 	}
 	// Checkout and payment details have their own flows (deposit actions,
 	// proofs); the edit form never changes them.

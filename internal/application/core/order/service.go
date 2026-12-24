@@ -66,6 +66,23 @@ type OrderService interface {
 	// commitment by hand.
 	SetMaterialsCommitted(claims *jwtadapter.AccessClaims, id string, committed bool) (*Order, error)
 
+	// Online payments. System-level (no claims): the payment service calls
+	// them for payments and refunds a provider confirmed.
+
+	// RecordOnlinePayment adds a payment that succeeded online to the order:
+	// it confirms the deposit (and a pending order) and, for a full
+	// payment, marks the order paid online. A payment already recorded is a
+	// no-op; ErrPaymentNotApplicable means the order can't take it (closed,
+	// or already paid) and the money should go back.
+	RecordOnlinePayment(in *OnlinePayment) (*Order, error)
+	// RecordOnlineRefund adds a refund sent back through the provider
+	// (idempotent on refund.ProviderRef). It settles a refund-pending
+	// deposit once nothing is due anymore.
+	RecordOnlineRefund(orderID string, refund *Refund) (*Order, error)
+	// GetOrderForPayment reads an order by id for the payment flows. Never
+	// pass it ids from request input.
+	GetOrderForPayment(id string) (*Order, error)
+
 	// Workshop.
 
 	// UpdateItemProgress moves an item along. Admins can update any item,

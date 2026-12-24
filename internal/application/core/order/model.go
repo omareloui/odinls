@@ -125,6 +125,16 @@ func (p Proof) IsImage() bool {
 type ReceivedAmount struct {
 	Amount float64   `json:"amount" bson:"amount" validate:"required,gt=0"`
 	Date   time.Time `json:"date" bson:"date" validate:"required"`
+	// PaymentID is the online payment this amount came from (empty for
+	// amounts staff recorded by hand).
+	PaymentID string `json:"payment_id,omitzero" bson:"payment_id,omitempty"`
+	// Provider is the online payment's provider (e.g. PAYMOB).
+	Provider string `json:"provider,omitzero" bson:"provider,omitempty"`
+}
+
+// Online reports whether the amount was paid online.
+func (r ReceivedAmount) Online() bool {
+	return r.PaymentID != ""
 }
 
 type Item struct {
@@ -262,11 +272,16 @@ func (o *Order) TotalPrice() float64 {
 }
 
 func (o *Order) RemainingAmount() float64 {
+	return o.TotalPrice() - o.AmountPaid()
+}
+
+// AmountPaid is the sum of the amounts received, online or by hand.
+func (o *Order) AmountPaid() float64 {
 	var paid float64
 	for _, received := range o.ReceivedAmounts {
 		paid += received.Amount
 	}
-	return o.TotalPrice() - paid
+	return paid
 }
 
 // ProofByID returns the payment proof with id.
@@ -291,8 +306,11 @@ func (o *Order) ShippingFee() float64 {
 }
 
 // BalanceDue is what's left to pay once the deposit is paid (cash on
-// delivery for storefront orders).
+// delivery for storefront orders). Orders paid in full online owe nothing.
 func (o *Order) BalanceDue() float64 {
+	if o.PaymentMethod == PaymentOnline {
+		return max(o.TotalPrice()-o.AmountPaid(), 0)
+	}
 	return max(o.TotalPrice()-o.Deposit.Amount, 0)
 }
 

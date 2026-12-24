@@ -57,16 +57,23 @@ templ AccountOrdersPage(access *jwtadapter.AccessClaims, ords []order.Order) {
 }
 
 // AccountOrderPage is one of the customer's orders.
-templ AccountOrderPage(access *jwtadapter.AccessClaims, o *order.Order, justPlaced bool) {
+templ AccountOrderPage(access *jwtadapter.AccessClaims, o *order.Order, view AccountOrderView) {
 	@accountLayout(access, "Order "+o.RefView(), AccountOrdersTab) {
 		<div class="grid gap-6">
-			if justPlaced {
+			@orderPaymentNotice(view.PaymentNotice)
+			if view.JustPlaced {
 				<div class="card stitch px-6 py-5 md:px-8" role="status">
 					<div class="relative z-10">
 						<p class="eyebrow">Thank you</p>
 						<p class="mt-1 font-display text-2xl">Your order is placed.</p>
 						<p class="meta mt-1">
-							if o.Deposit.Required() {
+							if o.PaymentMethod == order.PaymentOnline {
+								It's paid in full. We'll keep you posted here.
+							} else if o.Deposit.Required() && o.Deposit.Status == order.DepositConfirmed {
+								Your deposit is in. We'll keep you posted here.
+							} else if o.Deposit.Required() && view.Pay.Offers(o) {
+								Pay the deposit below to get your piece on the bench.
+							} else if o.Deposit.Required() {
 								Transfer the deposit below to get your piece on the bench.
 							} else {
 								We'll confirm it shortly and keep you posted here.
@@ -123,7 +130,7 @@ templ AccountOrderPage(access *jwtadapter.AccessClaims, o *order.Order, justPlac
 					<h2 class="text-2xl">{ shippingHeading(o) }</h2>
 					@orderShippingDetails(o)
 				</section>
-				@OrderPaymentPanel(o, "")
+				@OrderPaymentPanel(o, view.Pay, "")
 			</div>
 			if o.Note != "" {
 				<p class="font-display text-lg italic text-walnut">“{ o.Note }”</p>
@@ -172,7 +179,7 @@ func shippingHeading(o *order.Order) string {
 
 // OrderPaymentPanel is the order's payment status and, while a deposit is
 // due, the transfer details and proof upload.
-templ OrderPaymentPanel(o *order.Order, errMsg string) {
+templ OrderPaymentPanel(o *order.Order, pay OnlinePay, errMsg string) {
 	{{ store := settings.FromContext(ctx) }}
 	<section id="order-payment" class="card px-6 py-5">
 		<h2 class="text-2xl">Payment</h2>
@@ -186,8 +193,13 @@ templ OrderPaymentPanel(o *order.Order, errMsg string) {
 					</dd>
 				</div>
 				<div class="flex justify-between gap-4">
-					<dt class="text-walnut">Cash on delivery</dt>
-					<dd class="tabular-nums">{ formatEGP(o.BalanceDue()) }</dd>
+					if o.PaymentMethod == order.PaymentOnline {
+						<dt class="text-walnut">Balance</dt>
+						<dd>Paid online</dd>
+					} else {
+						<dt class="text-walnut">Cash on delivery</dt>
+						<dd class="tabular-nums">{ formatEGP(o.BalanceDue()) }</dd>
+					}
 				</div>
 			} else {
 				<div class="flex justify-between gap-4">
@@ -196,6 +208,14 @@ templ OrderPaymentPanel(o *order.Order, errMsg string) {
 				</div>
 			}
 		</dl>
+		if pay.Offers(o) && !o.IsClosed() {
+			<div class="mt-4 border-t border-vellum pt-4 text-sm">
+				@orderOnlinePayForm(o, pay)
+				if !o.Deposit.AcceptsProofs() {
+					@errorMessage(errMsg)
+				}
+			</div>
+		}
 		if o.Deposit.RejectionNote != "" && o.Deposit.Status == order.DepositAwaiting {
 			<p class="mt-3 rounded-sm border border-oxblood/30 bg-oxblood/5 px-3 py-2 text-sm text-oxblood">
 				We couldn't confirm your last transfer: { o.Deposit.RejectionNote }
@@ -203,6 +223,9 @@ templ OrderPaymentPanel(o *order.Order, errMsg string) {
 		}
 		if o.Deposit.AcceptsProofs() && o.Status != order.StatusCanceled && o.Status != order.StatusExpired {
 			<div class="mt-4 grid gap-3 border-t border-vellum pt-4 text-sm">
+				if pay.Offers(o) {
+					<p class="eyebrow">Or pay by transfer</p>
+				}
 				if store.HasTransferDetails() {
 					<p>Transfer <strong class="tabular-nums">{ formatEGP(o.Deposit.Amount) }</strong> to:</p>
 					<ul class="grid gap-1">
@@ -241,8 +264,12 @@ templ OrderPaymentPanel(o *order.Order, errMsg string) {
 					@errorMessage(errMsg)
 				}
 			</div>
-		} else if errMsg != "" {
+		} else if errMsg != "" && !pay.Offers(o) {
 			@errorMessage(errMsg)
+		}
+		@orderOnlinePayments(o)
+		if text := onlineRefundText(o); text != "" {
+			<p class="meta mt-3 text-sm">{ text }</p>
 		}
 		if len(o.Refunds) > 0 {
 			<ul class="mt-3 grid gap-1 border-t border-vellum pt-3 text-sm">

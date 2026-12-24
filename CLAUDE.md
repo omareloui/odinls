@@ -42,8 +42,8 @@ Request flow: `router` → middleware → `handler` → `Application.<X>Service`
 
 ### Domains (`internal/application/core/<domain>/`)
 
-Each domain (cart, client, counter, customrequest, material, order, product,
-settings, shipping, supplier, user) holds:
+Each domain (cart, client, counter, customrequest, material, order, payment,
+product, settings, shipping, supplier, user) holds:
 `model.go` (structs with `bson`, `validate`, and sanitizer tags), `service.go`
 (the `<X>Service` interface), `repository.go` (the `<X>Repository` interface),
 `logic.go` (service implementation), optionally `enums.go` / `opts.go`.
@@ -139,6 +139,29 @@ Service conventions (see `core/supplier/logic.go`):
   the authorization. Sign-up sends a verification link; routes
   `/verify-email`, `/forgot-password`, `/reset-password`,
   `POST /account/verify-email` (resend).
+- Online payments (`core/payment`, `core/order/online.go`): customers pay the
+  deposit or the whole order online (`OrderPaymentPanel` / checkout
+  `pay_with` + `pay_for`) through `PaymentService.StartMyPayment`, which saves
+  a `PENDING` `Payment` (our id is the merchant ref) and redirects to the
+  provider's hosted page (`HX-Redirect`; a pending one < 30 min old is
+  reused). Providers sit behind `interfaces.PaymentGateway`
+  (`adapters/payments/{paymob,fawry,stripe}`; amounts in piasters).
+  `POST /webhooks/{provider}` (`rt.plain`, public) → `HandleWebhook`: the
+  gateway verifies the signature (`interfaces.ErrInvalidSignature` → 400),
+  amount/currency and the checkout's `SessionRef` must match; then
+  `OrderService.RecordOnlinePayment` (system-level, idempotent on the payment
+  id in `ReceivedAmount.PaymentID`) confirms the deposit/order (`FULL` sets
+  `PaymentMethod=ONLINE`) and publishes `order.PaidOnline`. The return page
+  (`/account/orders/{ref}/payments/{id}`) only polls our status, never trusts
+  provider query params. Money an order can't take (canceled, already paid)
+  is refunded right away. Cancels refund `Order.OnlineRefundDue()` (paid
+  online, less a forfeited deposit) through the provider: `HandleEvent` on
+  `order.Canceled` (async), retry at `POST /dashboard/orders/{id}/refunds/online`;
+  refunds land as `Refund{Method: ONLINE}` via `RecordOnlineRefund` (staff
+  can't record those by hand). Manual deposit confirms also save a
+  `Payment{Provider: MANUAL}`. Work per order is serialized by an in-process
+  keyed mutex (single instance). The staff edit form never touches online
+  `ReceivedAmounts`.
 - `settings` holds the single store-settings doc (contact, socials, site URL,
   pickup toggle, InstaPay/Vodafone Cash details),
   admin-editable at `/dashboard/settings`, cached in the service and injected
@@ -161,7 +184,10 @@ for `$lookup`-based population, etc.) rather than raw driver calls.
 
 `internal/adapters/`: `email` (`interfaces.Notifier`), `jwt`, `storage/local` (implements `interfaces.Storage`,
 files served at `/uploads/` with immutable caching — keys are content-hashed),
-`oauth` (Google sign-in, authorization code + PKCE; the handler's
+`payments/{paymob,fawry,stripe}` (`interfaces.PaymentGateway`: hosted
+checkout, signed webhooks, refunds; Paymob Intention API + HMAC-SHA512
+callbacks, Fawry express checkout + SHA-256 V2 notifications, Stripe Checkout
+Sessions over raw HTTP + `Stripe-Signature`), `oauth` (Google sign-in, authorization code + PKCE; the handler's
 `OAuthProvider` port, nil when unconfigured), `imageproc` (implements `interfaces.ImageProcessor`: sniffs JPEG/PNG/WebP,
 resizes to `product.ImageSizes`, encodes WebP via cgo-free `gen2brain/webp`).
 
@@ -214,7 +240,12 @@ environment): `PORT`, `DATA_SOURCE`, `MONGO_DB_NAME`, `MONGO_DB_USER`,
 off unless all three are set; callback `/auth/google/callback`), `SMTP_HOST`,
 `SMTP_PORT` (default 587; 465 = implicit TLS), `SMTP_USER`, `SMTP_PASSWORD`,
 `MAIL_FROM`, `ADMIN_NOTIFY_EMAILS` (comma list), `CUSTOM_MIN_DEPOSIT_PERCENT`
-(default 50; least deposit of personalized/custom pieces). Email links use the store
+(default 50; least deposit of personalized/custom pieces), `PAYMENTS_ENABLED`
+(comma list of `paymob,fawry,stripe`; each also needs its keys:
+`PAYMOB_SECRET_KEY`/`PAYMOB_PUBLIC_KEY`/`PAYMOB_HMAC_SECRET`/`PAYMOB_INTEGRATION_IDS`
+(+ optional `PAYMOB_BASE_URL`), `FAWRY_MERCHANT_CODE`/`FAWRY_SECURE_KEY`,
+`STRIPE_SECRET_KEY`/`STRIPE_WEBHOOK_SECRET`), `PAYMENTS_SANDBOX` (`true`: Fawry
+staging + test-mode notes). Payments need the site URL or `PUBLIC_BASE_URL`. Email links use the store
 settings' site URL, else `PUBLIC_BASE_URL`. The dev compose profile runs Mailpit
 (UI `http://localhost:8025`) and points SMTP at it by default.
 Parsed in `config/config.go`. Tailwind config is `config/.tailwind.config.js`;

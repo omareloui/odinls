@@ -152,8 +152,16 @@ func (h *handler) GetEditOrder(w http.ResponseWriter, r *http.Request) (templ.Co
 		return responder.Error(err)
 	}
 
+	// Amounts paid online aren't editable; saving keeps them.
+	formOrd := *ord
+	formOrd.ReceivedAmounts = nil
+	for _, ra := range ord.ReceivedAmounts {
+		if !ra.Online() {
+			formOrd.ReceivedAmounts = append(formOrd.ReceivedAmounts, ra)
+		}
+	}
 	fd := new(views.OrderFormData)
-	_ = h.fm.MapToForm(ord, nil, fd)
+	_ = h.fm.MapToForm(&formOrd, nil, fd)
 
 	return responder.OK(responder.WithComponent(views.EditOrder(ord, prods, clients, fd)))
 }

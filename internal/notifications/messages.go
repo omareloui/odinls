@@ -72,6 +72,9 @@ func (d *Dispatcher) messagesFor(ctx context.Context, e events.Event) ([]interfa
 		drafts = append(drafts, d.toAdmins(proofEmail(en, ev.Order))...)
 	case order.DepositReceived:
 		drafts = append(drafts, d.toCustomer(ev.Order, depositReceivedEmail(en, ev.Order))...)
+	case order.PaidOnline:
+		drafts = append(drafts, d.toCustomer(ev.Order, paidOnlineEmail(en, ev))...)
+		drafts = append(drafts, d.toAdmins(paidOnlineAdminEmail(en, ev))...)
 	case order.DepositRejected:
 		drafts = append(drafts, d.toCustomer(ev.Order, depositRejectedEmail(en, ev.Order))...)
 	case order.StatusChanged:
@@ -259,6 +262,32 @@ func depositReceivedEmail(en env, ord *order.Order) emails.Email {
 	}
 }
 
+func paidOnlineEmail(en env, ev order.PaidOnline) emails.Email {
+	ord := ev.Order
+	what := "deposit"
+	if ev.Purpose == order.PurposeFull {
+		what = "payment"
+	}
+	p := fmt.Sprintf("We received your %s %s for order %s.", emails.EGP(ev.Amount), what, ref(ord))
+	if ord.Status == order.StatusConfirmed {
+		p += " Your order is confirmed, and we'll let you know when crafting starts."
+	}
+	paras := []string{p}
+	if ev.Purpose == order.PurposeFull {
+		paras = append(paras, "Your order is paid in full: there's nothing to pay on delivery.")
+	}
+	return emails.Email{
+		Store:      en.store,
+		Subject:    fmt.Sprintf("Payment received for order %s", ref(ord)),
+		Preheader:  p,
+		Greeting:   greeting(ord.CustomerName),
+		Heading:    "Thank you, your payment is in",
+		Paragraphs: paras,
+		Order:      summary(ord),
+		Action:     orderAction(en, ord, "View your order"),
+	}
+}
+
 func depositRejectedEmail(en env, ord *order.Order) emails.Email {
 	em := emails.Email{
 		Store:    en.store,
@@ -336,6 +365,13 @@ func statusEmail(en env, ord *order.Order) (emails.Email, bool) {
 // depositOutcome explains what the cancel did to the deposit.
 func depositOutcome(ord *order.Order) string {
 	amount := emails.EGP(ord.Deposit.Amount)
+	if due := ord.OnlineRefundDue(); due > 0 {
+		out := fmt.Sprintf("We're refunding %s to the card or wallet you paid with, and will email you once it's sent.", emails.EGP(due))
+		if ord.Deposit.Status == order.DepositForfeited {
+			out = fmt.Sprintf("Materials for your order had already been committed, so the %s deposit isn't refundable. ", amount) + out
+		}
+		return out
+	}
 	switch ord.Deposit.Status {
 	case order.DepositRefundPending:
 		return fmt.Sprintf("We'll refund your %s deposit and email you once it's sent.", amount)
@@ -386,6 +422,9 @@ func refundEmail(en env, ord *order.Order, rf order.Refund) emails.Email {
 		date = time.Now()
 	}
 	p := fmt.Sprintf("We've sent back your %s deposit for order %s.", emails.EGP(rf.Amount), ref(ord))
+	if rf.Method == order.RefundOnline {
+		p = fmt.Sprintf("We've refunded %s for order %s to the card or wallet you paid with.", emails.EGP(rf.Amount), ref(ord))
+	}
 	return emails.Email{
 		Store:      en.store,
 		Subject:    fmt.Sprintf("Your refund for order %s was sent", ref(ord)),
@@ -462,6 +501,26 @@ func proofEmail(en env, ord *order.Order) emails.Email {
 	}
 }
 
+func paidOnlineAdminEmail(en env, ev order.PaidOnline) emails.Email {
+	ord := ev.Order
+	provider := ""
+	if ps := ord.OnlinePayments(); len(ps) > 0 {
+		provider = ps[len(ps)-1].Provider
+	}
+	p := fmt.Sprintf("%s paid %s online (%s) for order %s.",
+		orDefault(ord.CustomerName, "The customer"), emails.EGP(ev.Amount), strings.ToLower(ev.Purpose.View()), ref(ord))
+	ds := append(customerDetails(ord), emails.Detail{Label: "Provider", Value: provider})
+	return emails.Email{
+		Store:      en.store,
+		Subject:    fmt.Sprintf("Online payment for order %s", ref(ord)),
+		Preheader:  p,
+		Heading:    "An online payment came in",
+		Paragraphs: []string{p},
+		Details:    ds,
+		Action:     dashAction(en, ord),
+	}
+}
+
 func canceledAdminEmail(en env, ord *order.Order) emails.Email {
 	p := fmt.Sprintf("%s canceled order %s.", orDefault(ord.CustomerName, "The customer"), ref(ord))
 	ds := customerDetails(ord)
@@ -472,7 +531,9 @@ func canceledAdminEmail(en env, ord *order.Order) emails.Email {
 		ds = append(ds, emails.Detail{Label: "Deposit", Value: ord.Deposit.Status.View() + " (" + emails.EGP(ord.Deposit.Amount) + ")"})
 	}
 	paras := []string{p}
-	if ord.Deposit.Status == order.DepositRefundPending {
+	if due := ord.OnlineRefundDue(); due > 0 {
+		paras = append(paras, fmt.Sprintf("%s paid online is being refunded through the provider; check the order if it doesn't go through.", emails.EGP(due)))
+	} else if ord.Deposit.Status == order.DepositRefundPending {
 		paras = append(paras, "The deposit is waiting to be refunded: record the refund on the order once it's sent.")
 	}
 	return emails.Email{

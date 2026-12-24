@@ -85,13 +85,20 @@ templ orderCanceledNotice(o *order.Order) {
 				This order was canceled.
 			}
 		</p>
-		if o.Deposit.Required() {
+		if o.Deposit.Required() || o.PaidOnline() > 0 {
 			<p class="meta mt-1">{ depositAfterCancelText(o) }</p>
 		}
 	</div>
 }
 
 func cancelOutcomeText(o *order.Order) string {
+	if back := cancelOnlineRefund(o); back > 0 {
+		out := formatEGP(back) + " will be refunded to the card or wallet you paid with."
+		if o.CancelDepositOutcome() == order.DepositForfeited {
+			out = "Materials for your order are already committed, so the " + formatEGP(o.Deposit.Amount) + " deposit is non-refundable. The rest, " + out
+		}
+		return out
+	}
 	switch o.CancelDepositOutcome() {
 	case order.DepositRefundPending:
 		return "Your deposit of " + formatEGP(o.Deposit.Amount) + " will be refunded in full. We'll be in touch to send it back."
@@ -105,6 +112,12 @@ func cancelOutcomeText(o *order.Order) string {
 }
 
 func depositAfterCancelText(o *order.Order) string {
+	if text := onlineRefundText(o); text != "" {
+		return text
+	}
+	if o.PaidOnline() > 0 && o.RefundedOnline() > 0 {
+		return "We refunded " + formatEGP(o.RefundedOnline()) + " to the card or wallet you paid with."
+	}
 	switch o.Deposit.Status {
 	case order.DepositRefundPending:
 		return "Your deposit of " + formatEGP(o.Deposit.Amount) + " will be refunded; we'll be in touch."
@@ -178,7 +191,8 @@ templ orderTrackingPanel(ord *order.Order) {
 					</button>
 				}
 			</div>
-			if ord.Deposit.Status == order.DepositRefundPending {
+			@orderOnlineRefundPanel(ord)
+			if ord.Deposit.Status == order.DepositRefundPending && ord.OnlineRefundDue() == 0 {
 				<form hx-post={ DashPath("orders", ord.ID, "refunds") } class="grid gap-2">
 					<p class="eyebrow">Record refund</p>
 					<div class="flex flex-wrap items-end gap-2">
@@ -248,6 +262,9 @@ func staffCancelOutcomeText(o *order.Order) string {
 		out = "Materials are committed: the deposit (" + formatEGP(o.Deposit.Amount) + ") is forfeited."
 	default:
 		out = "No deposit was paid."
+	}
+	if back := cancelOnlineRefund(o); back > 0 {
+		out += " " + formatEGP(back) + " paid online is refunded through the provider."
 	}
 	for _, it := range o.Items {
 		if it.Snapshot.StockReserved {

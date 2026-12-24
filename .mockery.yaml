@@ -30,6 +30,10 @@ packages:
     interfaces:
       OrderRepository: {}
       OrderService: {}
+  github.com/omareloui/odinls/internal/application/core/payment:
+    interfaces:
+      PaymentRepository: {}
+      PaymentService: {}
   github.com/omareloui/odinls/internal/application/core/product:
     interfaces:
       ProductRepository: {}

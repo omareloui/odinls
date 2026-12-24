@@ -28,6 +28,7 @@ const (
 	settingsCollectionName  = "settings"
 	cartsCollectionName     = "carts"
 	shippingCollectionName  = "shipping_zones"
+	paymentsCollectionName  = "payments"
 	userTokensCollName      = "user_tokens"
 	customRequestsCollName  = "custom_requests"
 )
@@ -50,6 +51,7 @@ type repository struct {
 	// userTokensColl holds one-time email tokens (verification, reset).
 	userTokensColl     *mongo.Collection
 	customRequestsColl *mongo.Collection
+	paymentsColl       *mongo.Collection
 }
 
 func (r *repository) newCtx() (context.Context, context.CancelFunc) {
@@ -140,6 +142,14 @@ func NewRepository(mongoURL, dbName string, mongoTimeout int) (r.Repository, err
 	createIndex(repo.customRequestsColl, mongo.IndexModel{Keys: bson.D{{Key: "ref", Value: 1}}, Options: options.Index().SetUnique(true)})
 	createIndex(repo.customRequestsColl, mongo.IndexModel{Keys: bson.D{{Key: "user", Value: 1}, {Key: "created_at", Value: -1}}})
 	createIndex(repo.customRequestsColl, mongo.IndexModel{Keys: bson.D{{Key: "status", Value: 1}, {Key: "created_at", Value: -1}}})
+
+	repo.paymentsColl = repo.db.Collection(paymentsCollectionName)
+	createIndex(repo.paymentsColl, mongo.IndexModel{Keys: bson.D{{Key: "order", Value: 1}, {Key: "created_at", Value: -1}}})
+	// A provider's payment can only ever count once.
+	createIndex(repo.paymentsColl, mongo.IndexModel{
+		Keys:    bson.D{{Key: "provider", Value: 1}, {Key: "provider_ref", Value: 1}},
+		Options: options.Index().SetUnique(true).SetPartialFilterExpression(bson.M{"provider_ref": bson.M{"$type": "string"}}),
+	})
 
 	return repo, nil
 }

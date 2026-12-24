@@ -21,6 +21,9 @@
 - ~~personalized products and custom requests (quote → accept → deposit)~~
   (done: storefront phase 09, `/custom`, `/account/requests`,
   `/dashboard/requests`)
+- ~~pay deposits or whole orders online (Paymob, Fawry, Stripe) with
+  automatic refunds on cancel~~ (done: storefront phase 10; needs sandbox
+  runs with real provider keys)
 
 ### Bugs
 

@@ -7,6 +7,7 @@ import (
 	"github.com/omareloui/odinls/internal/application/core/customrequest"
 	"github.com/omareloui/odinls/internal/application/core/material"
 	"github.com/omareloui/odinls/internal/application/core/order"
+	"github.com/omareloui/odinls/internal/application/core/payment"
 	"github.com/omareloui/odinls/internal/application/core/product"
 	"github.com/omareloui/odinls/internal/application/core/settings"
 	"github.com/omareloui/odinls/internal/application/core/shipping"
@@ -21,6 +22,7 @@ type Repository interface {
 	customrequest.CustomRequestRepository
 	material.MaterialRepository
 	order.OrderRepository
+	payment.PaymentRepository
 	product.ProductRepository
 	settings.SettingsRepository
 	shipping.ShippingRepository

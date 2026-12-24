@@ -1,0 +1,174 @@
+package views
+
+import (
+	"github.com/omareloui/odinls/internal/adapters/jwt"
+	"github.com/omareloui/odinls/internal/application/core/order"
+	"github.com/omareloui/odinls/internal/application/core/payment"
+	"strconv"
+)
+
+// orderOnlinePayForm lets the customer pay their order online, for the
+// deposit or in full.
+templ orderOnlinePayForm(o *order.Order, pay OnlinePay) {
+	{{ depositAmount, canDeposit := o.OnlineAmount(order.PurposeDeposit) }}
+	{{ fullAmount, canFull := o.OnlineAmount(order.PurposeFull) }}
+	<form
+		hx-post={ AccountOrderPath(o.Ref, "pay") }
+		hx-target="#order-payment"
+		hx-swap="outerHTML"
+		hx-disabled-elt="find button"
+		class="grid gap-3"
+	>
+		<p class="eyebrow">Pay online</p>
+		if canDeposit && canFull {
+			<fieldset class="grid gap-2">
+				<legend class="sr-only">How much to pay now</legend>
+				<label class="flex cursor-pointer items-center gap-2">
+					<input type="radio" name="purpose" value={ string(order.PurposeDeposit) } checked/>
+					<span>The deposit · <span class="tabular-nums">{ formatEGP(depositAmount) }</span></span>
+				</label>
+				<label class="flex cursor-pointer items-center gap-2">
+					<input type="radio" name="purpose" value={ string(order.PurposeFull) }/>
+					<span>The whole order · <span class="tabular-nums">{ formatEGP(fullAmount) }</span></span>
+				</label>
+			</fieldset>
+		} else if canDeposit {
+			<input type="hidden" name="purpose" value={ string(order.PurposeDeposit) }/>
+			<p>Pay the <strong class="tabular-nums">{ formatEGP(depositAmount) }</strong> deposit by card or wallet.</p>
+		} else {
+			<input type="hidden" name="purpose" value={ string(order.PurposeFull) }/>
+			<p>Pay <strong class="tabular-nums">{ formatEGP(fullAmount) }</strong> now instead of on delivery.</p>
+		}
+		@providerChoice("provider", pay, "")
+		<button type="submit" class="btn btn-primary">Continue to payment</button>
+	</form>
+}
+
+// providerChoice picks a payment provider (the first is preselected unless
+// selected names one).
+templ providerChoice(name string, pay OnlinePay, selected string) {
+	<fieldset class="grid gap-2">
+		<legend class="sr-only">Pay with</legend>
+		for i, p := range pay.Providers {
+			<label class="subsection flex cursor-pointer items-start gap-3">
+				<input
+					type="radio"
+					name={ name }
+					value={ string(p) }
+					checked?={ selected == string(p) || (selected == "" && i == 0) }
+				/>
+				<span>
+					<span class="font-medium">{ p.View() }</span>
+					<span class="meta block text-sm">{ p.Methods() }</span>
+				</span>
+			</label>
+		}
+		if pay.Sandbox {
+			<p class="meta text-xs">Test mode: no real money is charged.</p>
+		}
+	</fieldset>
+}
+
+// orderOnlinePayments lists what the customer paid online.
+templ orderOnlinePayments(o *order.Order) {
+	if ps := o.OnlinePayments(); len(ps) > 0 {
+		<ul class="mt-3 grid gap-1 border-t border-vellum pt-3 text-sm">
+			for _, p := range ps {
+				<li>
+					Paid <span class="font-medium tabular-nums">{ formatEGP(p.Amount) }</span> online
+					<span class="meta">· { providerName(p.Provider) } · { p.Date.Format("2 Jan 2006") }</span>
+				</li>
+			}
+		</ul>
+	}
+}
+
+func providerName(p string) string {
+	if pr, ok := payment.ParseProvider(p); ok {
+		return pr.View()
+	}
+	return p
+}
+
+// PaymentReturnPage is where customers land back from the payment page.
+// While the provider hasn't told us the result, it checks again every 2s.
+templ PaymentReturnPage(access *jwtadapter.AccessClaims, o *order.Order, p *payment.Payment, poll, maxPolls int) {
+	@accountLayout(access, "Payment for order "+o.RefView(), AccountOrdersTab) {
+		@paymentStatus(o, p, poll, maxPolls)
+	}
+}
+
+templ paymentStatus(o *order.Order, p *payment.Payment, poll, maxPolls int) {
+	<section
+		id="payment-status"
+		class="card stitch px-6 py-6 md:px-8"
+		role="status"
+		aria-live="polite"
+		if p.Status == payment.StatusPending && poll < maxPolls {
+			hx-get={ payment.ReturnPath(o.Ref, p.ID) + "?poll=" + strconv.Itoa(poll+1) }
+			hx-trigger="every 2s"
+			hx-select="#payment-status"
+			hx-swap="outerHTML"
+		}
+	>
+		<div class="relative z-10 grid gap-3">
+			<p class="eyebrow">{ p.Purpose.View() } · { formatEGP(p.Amount) } · { p.Provider.View() }</p>
+			switch p.Status {
+				case payment.StatusSucceeded, payment.StatusRefunded:
+					<p class="font-display text-2xl">Payment received. Thank you!</p>
+					<p class="meta">We've emailed you a receipt. Your order is on its way to the bench.</p>
+				case payment.StatusFailed:
+					<p class="font-display text-2xl">The payment didn't go through.</p>
+					if p.FailureReason != "" {
+						<p class="text-oxblood">{ p.FailureReason }</p>
+					}
+					<p class="meta">Nothing was charged. You can try again from your order.</p>
+				default:
+					if poll < maxPolls {
+						<p class="font-display text-2xl">Confirming your payment…</p>
+						<p class="meta">This takes a few seconds. Please keep this page open.</p>
+					} else {
+						<p class="font-display text-2xl">Your payment is still processing.</p>
+						<p class="meta">We'll email you as soon as the provider confirms it. If you paid at a Fawry outlet, that happens once you pay.</p>
+					}
+			}
+			<a href={ templ.SafeURL(AccountOrderPath(o.Ref)) } class="btn btn-secondary justify-self-start" hx-boost="true">Back to your order</a>
+		</div>
+	</section>
+}
+
+// orderPaymentNotice tells customers about a payment that didn't happen.
+templ orderPaymentNotice(notice string) {
+	switch notice {
+		case "canceled":
+			<p class="rounded-sm border border-oxblood/30 bg-oxblood/5 px-4 py-3 text-sm text-oxblood" role="alert">
+				The payment wasn't completed. You can try again below.
+			</p>
+		case "failed":
+			<p class="rounded-sm border border-oxblood/30 bg-oxblood/5 px-4 py-3 text-sm text-oxblood" role="alert">
+				Your order is placed, but we couldn't start the online payment. You can try again below.
+			</p>
+	}
+}
+
+// orderOnlineRefundPanel shows staff what a closed order owes back online.
+templ orderOnlineRefundPanel(ord *order.Order) {
+	if due := ord.OnlineRefundDue(); due > 0 {
+		<div class="grid gap-2">
+			<p class="eyebrow">Online refund due</p>
+			<p>
+				<span class="font-medium tabular-nums">{ formatEGP(due) }</span>
+				<span class="meta">goes back to the card or wallet it was paid with.</span>
+			</p>
+			<div>
+				<button
+					type="button"
+					class="btn btn-primary px-3 py-1 text-xs"
+					hx-post={ DashPath("orders", ord.ID, "refunds", "online") }
+					hx-confirm={ "Refund " + formatEGP(due) + " through the payment provider?" }
+					hx-disabled-elt="this"
+				>Refund online</button>
+			</div>
+		</div>
+	}
+}

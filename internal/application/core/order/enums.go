@@ -163,12 +163,41 @@ type PaymentMethodEnum string
 
 const (
 	PaymentCOD PaymentMethodEnum = "COD"
+	// PaymentOnline is an order paid in full online.
+	PaymentOnline PaymentMethodEnum = "ONLINE"
 )
 
 func (p PaymentMethodEnum) View() string {
 	return map[PaymentMethodEnum]string{
-		PaymentCOD: "Cash on delivery",
+		PaymentCOD:    "Cash on delivery",
+		PaymentOnline: "Paid online",
 	}[p]
+}
+
+// PaymentPurposeEnum is what an online payment pays for.
+type PaymentPurposeEnum string
+
+const (
+	// PurposeDeposit pays the order's deposit; the balance stays cash on
+	// delivery.
+	PurposeDeposit PaymentPurposeEnum = "DEPOSIT"
+	// PurposeFull pays the whole order upfront.
+	PurposeFull PaymentPurposeEnum = "FULL"
+)
+
+func (p PaymentPurposeEnum) View() string {
+	v := map[PaymentPurposeEnum]string{
+		PurposeDeposit: "Deposit",
+		PurposeFull:    "Full amount",
+	}[p]
+	if v == "" {
+		return string(p)
+	}
+	return v
+}
+
+func (p PaymentPurposeEnum) IsValid() bool {
+	return p == PurposeDeposit || p == PurposeFull
 }
 
 // DepositStatusEnum tracks an order's deposit.
@@ -232,6 +261,9 @@ const (
 	RefundVodafoneCash RefundMethodEnum = "VODAFONE_CASH"
 	RefundBankTransfer RefundMethodEnum = "BANK_TRANSFER"
 	RefundCash         RefundMethodEnum = "CASH"
+	// RefundOnline is a refund issued through the payment provider the
+	// customer paid with. Staff can't record it by hand.
+	RefundOnline RefundMethodEnum = "ONLINE"
 )
 
 func (m RefundMethodEnum) View() string {
@@ -240,6 +272,7 @@ func (m RefundMethodEnum) View() string {
 		RefundVodafoneCash: "Vodafone Cash",
 		RefundBankTransfer: "Bank transfer",
 		RefundCash:         "Cash",
+		RefundOnline:       "Online refund",
 	}[m]
 	if v == "" {
 		return string(m)
