@@ -172,3 +172,18 @@ func (r *repository) orderOptsToPopulateOpts(opts *order.RetrieveOpts) []populat
 		},
 	}
 }
+
+func (r *repository) GetOrdersByCraftsmanID(craftsmanID string) ([]order.Order, error) {
+	objID, err := primitive.ObjectIDFromHex(craftsmanID)
+	if err != nil {
+		return nil, errs.ErrInvalidID
+	}
+
+	ctx, cancel := r.newCtx()
+	defer cancel()
+
+	return PopulateAggregation[order.Order](ctx, r.ordersColl, bson.A{
+		bson.M{"$match": bson.M{"items.craftsman": objID}},
+		bson.M{"$sort": bson.D{{Key: "created_at", Value: -1}}},
+	})
+}

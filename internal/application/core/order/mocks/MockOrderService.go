@@ -128,6 +128,234 @@ func (_c *MockOrderService_AddPaymentProof_Call) RunAndReturn(run func(claims *j
 	return _c
 }
 
+// AssignItemCraftsman provides a mock function for the type MockOrderService
+func (_mock *MockOrderService) AssignItemCraftsman(claims *jwtadapter.AccessClaims, id string, itemID string, craftsmanID string) (*order.Order, error) {
+	ret := _mock.Called(claims, id, itemID, craftsmanID)
+
+	if len(ret) == 0 {
+		panic("no return value specified for AssignItemCraftsman")
+	}
+
+	var r0 *order.Order
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(*jwtadapter.AccessClaims, string, string, string) (*order.Order, error)); ok {
+		return returnFunc(claims, id, itemID, craftsmanID)
+	}
+	if returnFunc, ok := ret.Get(0).(func(*jwtadapter.AccessClaims, string, string, string) *order.Order); ok {
+		r0 = returnFunc(claims, id, itemID, craftsmanID)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*order.Order)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(*jwtadapter.AccessClaims, string, string, string) error); ok {
+		r1 = returnFunc(claims, id, itemID, craftsmanID)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockOrderService_AssignItemCraftsman_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'AssignItemCraftsman'
+type MockOrderService_AssignItemCraftsman_Call struct {
+	*mock.Call
+}
+
+// AssignItemCraftsman is a helper method to define mock.On call
+//   - claims *jwtadapter.AccessClaims
+//   - id string
+//   - itemID string
+//   - craftsmanID string
+func (_e *MockOrderService_Expecter) AssignItemCraftsman(claims any, id any, itemID any, craftsmanID any) *MockOrderService_AssignItemCraftsman_Call {
+	return &MockOrderService_AssignItemCraftsman_Call{Call: _e.mock.On("AssignItemCraftsman", claims, id, itemID, craftsmanID)}
+}
+
+func (_c *MockOrderService_AssignItemCraftsman_Call) Run(run func(claims *jwtadapter.AccessClaims, id string, itemID string, craftsmanID string)) *MockOrderService_AssignItemCraftsman_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 *jwtadapter.AccessClaims
+		if args[0] != nil {
+			arg0 = args[0].(*jwtadapter.AccessClaims)
+		}
+		var arg1 string
+		if args[1] != nil {
+			arg1 = args[1].(string)
+		}
+		var arg2 string
+		if args[2] != nil {
+			arg2 = args[2].(string)
+		}
+		var arg3 string
+		if args[3] != nil {
+			arg3 = args[3].(string)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+			arg3,
+		)
+	})
+	return _c
+}
+
+func (_c *MockOrderService_AssignItemCraftsman_Call) Return(order1 *order.Order, err error) *MockOrderService_AssignItemCraftsman_Call {
+	_c.Call.Return(order1, err)
+	return _c
+}
+
+func (_c *MockOrderService_AssignItemCraftsman_Call) RunAndReturn(run func(claims *jwtadapter.AccessClaims, id string, itemID string, craftsmanID string) (*order.Order, error)) *MockOrderService_AssignItemCraftsman_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// CancelMyOrder provides a mock function for the type MockOrderService
+func (_mock *MockOrderService) CancelMyOrder(claims *jwtadapter.AccessClaims, ref string, reason string) (*order.Order, error) {
+	ret := _mock.Called(claims, ref, reason)
+
+	if len(ret) == 0 {
+		panic("no return value specified for CancelMyOrder")
+	}
+
+	var r0 *order.Order
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(*jwtadapter.AccessClaims, string, string) (*order.Order, error)); ok {
+		return returnFunc(claims, ref, reason)
+	}
+	if returnFunc, ok := ret.Get(0).(func(*jwtadapter.AccessClaims, string, string) *order.Order); ok {
+		r0 = returnFunc(claims, ref, reason)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*order.Order)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(*jwtadapter.AccessClaims, string, string) error); ok {
+		r1 = returnFunc(claims, ref, reason)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockOrderService_CancelMyOrder_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'CancelMyOrder'
+type MockOrderService_CancelMyOrder_Call struct {
+	*mock.Call
+}
+
+// CancelMyOrder is a helper method to define mock.On call
+//   - claims *jwtadapter.AccessClaims
+//   - ref string
+//   - reason string
+func (_e *MockOrderService_Expecter) CancelMyOrder(claims any, ref any, reason any) *MockOrderService_CancelMyOrder_Call {
+	return &MockOrderService_CancelMyOrder_Call{Call: _e.mock.On("CancelMyOrder", claims, ref, reason)}
+}
+
+func (_c *MockOrderService_CancelMyOrder_Call) Run(run func(claims *jwtadapter.AccessClaims, ref string, reason string)) *MockOrderService_CancelMyOrder_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 *jwtadapter.AccessClaims
+		if args[0] != nil {
+			arg0 = args[0].(*jwtadapter.AccessClaims)
+		}
+		var arg1 string
+		if args[1] != nil {
+			arg1 = args[1].(string)
+		}
+		var arg2 string
+		if args[2] != nil {
+			arg2 = args[2].(string)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *MockOrderService_CancelMyOrder_Call) Return(order1 *order.Order, err error) *MockOrderService_CancelMyOrder_Call {
+	_c.Call.Return(order1, err)
+	return _c
+}
+
+func (_c *MockOrderService_CancelMyOrder_Call) RunAndReturn(run func(claims *jwtadapter.AccessClaims, ref string, reason string) (*order.Order, error)) *MockOrderService_CancelMyOrder_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// CancelOrder provides a mock function for the type MockOrderService
+func (_mock *MockOrderService) CancelOrder(claims *jwtadapter.AccessClaims, id string, reason string) (*order.Order, error) {
+	ret := _mock.Called(claims, id, reason)
+
+	if len(ret) == 0 {
+		panic("no return value specified for CancelOrder")
+	}
+
+	var r0 *order.Order
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(*jwtadapter.AccessClaims, string, string) (*order.Order, error)); ok {
+		return returnFunc(claims, id, reason)
+	}
+	if returnFunc, ok := ret.Get(0).(func(*jwtadapter.AccessClaims, string, string) *order.Order); ok {
+		r0 = returnFunc(claims, id, reason)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*order.Order)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(*jwtadapter.AccessClaims, string, string) error); ok {
+		r1 = returnFunc(claims, id, reason)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockOrderService_CancelOrder_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'CancelOrder'
+type MockOrderService_CancelOrder_Call struct {
+	*mock.Call
+}
+
+// CancelOrder is a helper method to define mock.On call
+//   - claims *jwtadapter.AccessClaims
+//   - id string
+//   - reason string
+func (_e *MockOrderService_Expecter) CancelOrder(claims any, id any, reason any) *MockOrderService_CancelOrder_Call {
+	return &MockOrderService_CancelOrder_Call{Call: _e.mock.On("CancelOrder", claims, id, reason)}
+}
+
+func (_c *MockOrderService_CancelOrder_Call) Run(run func(claims *jwtadapter.AccessClaims, id string, reason string)) *MockOrderService_CancelOrder_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 *jwtadapter.AccessClaims
+		if args[0] != nil {
+			arg0 = args[0].(*jwtadapter.AccessClaims)
+		}
+		var arg1 string
+		if args[1] != nil {
+			arg1 = args[1].(string)
+		}
+		var arg2 string
+		if args[2] != nil {
+			arg2 = args[2].(string)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *MockOrderService_CancelOrder_Call) Return(order1 *order.Order, err error) *MockOrderService_CancelOrder_Call {
+	_c.Call.Return(order1, err)
+	return _c
+}
+
+func (_c *MockOrderService_CancelOrder_Call) RunAndReturn(run func(claims *jwtadapter.AccessClaims, id string, reason string) (*order.Order, error)) *MockOrderService_CancelOrder_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // ConfirmDeposit provides a mock function for the type MockOrderService
 func (_mock *MockOrderService) ConfirmDeposit(claims *jwtadapter.AccessClaims, id string) (*order.Order, error) {
 	ret := _mock.Called(claims, id)
@@ -409,6 +637,68 @@ func (_c *MockOrderService_GetMyOrders_Call) Return(orders []order.Order, err er
 }
 
 func (_c *MockOrderService_GetMyOrders_Call) RunAndReturn(run func(claims *jwtadapter.AccessClaims) ([]order.Order, error)) *MockOrderService_GetMyOrders_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// GetMyWork provides a mock function for the type MockOrderService
+func (_mock *MockOrderService) GetMyWork(claims *jwtadapter.AccessClaims) ([]order.Order, error) {
+	ret := _mock.Called(claims)
+
+	if len(ret) == 0 {
+		panic("no return value specified for GetMyWork")
+	}
+
+	var r0 []order.Order
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(*jwtadapter.AccessClaims) ([]order.Order, error)); ok {
+		return returnFunc(claims)
+	}
+	if returnFunc, ok := ret.Get(0).(func(*jwtadapter.AccessClaims) []order.Order); ok {
+		r0 = returnFunc(claims)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).([]order.Order)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(*jwtadapter.AccessClaims) error); ok {
+		r1 = returnFunc(claims)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockOrderService_GetMyWork_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GetMyWork'
+type MockOrderService_GetMyWork_Call struct {
+	*mock.Call
+}
+
+// GetMyWork is a helper method to define mock.On call
+//   - claims *jwtadapter.AccessClaims
+func (_e *MockOrderService_Expecter) GetMyWork(claims any) *MockOrderService_GetMyWork_Call {
+	return &MockOrderService_GetMyWork_Call{Call: _e.mock.On("GetMyWork", claims)}
+}
+
+func (_c *MockOrderService_GetMyWork_Call) Run(run func(claims *jwtadapter.AccessClaims)) *MockOrderService_GetMyWork_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 *jwtadapter.AccessClaims
+		if args[0] != nil {
+			arg0 = args[0].(*jwtadapter.AccessClaims)
+		}
+		run(
+			arg0,
+		)
+	})
+	return _c
+}
+
+func (_c *MockOrderService_GetMyWork_Call) Return(orders []order.Order, err error) *MockOrderService_GetMyWork_Call {
+	_c.Call.Return(orders, err)
+	return _c
+}
+
+func (_c *MockOrderService_GetMyWork_Call) RunAndReturn(run func(claims *jwtadapter.AccessClaims) ([]order.Order, error)) *MockOrderService_GetMyWork_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -813,6 +1103,80 @@ func (_c *MockOrderService_PlaceStorefrontOrder_Call) RunAndReturn(run func(clai
 	return _c
 }
 
+// RecordRefund provides a mock function for the type MockOrderService
+func (_mock *MockOrderService) RecordRefund(claims *jwtadapter.AccessClaims, id string, refund *order.Refund) (*order.Order, error) {
+	ret := _mock.Called(claims, id, refund)
+
+	if len(ret) == 0 {
+		panic("no return value specified for RecordRefund")
+	}
+
+	var r0 *order.Order
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(*jwtadapter.AccessClaims, string, *order.Refund) (*order.Order, error)); ok {
+		return returnFunc(claims, id, refund)
+	}
+	if returnFunc, ok := ret.Get(0).(func(*jwtadapter.AccessClaims, string, *order.Refund) *order.Order); ok {
+		r0 = returnFunc(claims, id, refund)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*order.Order)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(*jwtadapter.AccessClaims, string, *order.Refund) error); ok {
+		r1 = returnFunc(claims, id, refund)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockOrderService_RecordRefund_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'RecordRefund'
+type MockOrderService_RecordRefund_Call struct {
+	*mock.Call
+}
+
+// RecordRefund is a helper method to define mock.On call
+//   - claims *jwtadapter.AccessClaims
+//   - id string
+//   - refund *order.Refund
+func (_e *MockOrderService_Expecter) RecordRefund(claims any, id any, refund any) *MockOrderService_RecordRefund_Call {
+	return &MockOrderService_RecordRefund_Call{Call: _e.mock.On("RecordRefund", claims, id, refund)}
+}
+
+func (_c *MockOrderService_RecordRefund_Call) Run(run func(claims *jwtadapter.AccessClaims, id string, refund *order.Refund)) *MockOrderService_RecordRefund_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 *jwtadapter.AccessClaims
+		if args[0] != nil {
+			arg0 = args[0].(*jwtadapter.AccessClaims)
+		}
+		var arg1 string
+		if args[1] != nil {
+			arg1 = args[1].(string)
+		}
+		var arg2 *order.Refund
+		if args[2] != nil {
+			arg2 = args[2].(*order.Refund)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *MockOrderService_RecordRefund_Call) Return(order1 *order.Order, err error) *MockOrderService_RecordRefund_Call {
+	_c.Call.Return(order1, err)
+	return _c
+}
+
+func (_c *MockOrderService_RecordRefund_Call) RunAndReturn(run func(claims *jwtadapter.AccessClaims, id string, refund *order.Refund) (*order.Order, error)) *MockOrderService_RecordRefund_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // RejectDepositProof provides a mock function for the type MockOrderService
 func (_mock *MockOrderService) RejectDepositProof(claims *jwtadapter.AccessClaims, id string, note string) (*order.Order, error) {
 	ret := _mock.Called(claims, id, note)
@@ -957,6 +1321,179 @@ func (_c *MockOrderService_SetDepositPercent_Call) Return(order1 *order.Order, e
 }
 
 func (_c *MockOrderService_SetDepositPercent_Call) RunAndReturn(run func(claims *jwtadapter.AccessClaims, id string, percent float64) (*order.Order, error)) *MockOrderService_SetDepositPercent_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// SetMaterialsCommitted provides a mock function for the type MockOrderService
+func (_mock *MockOrderService) SetMaterialsCommitted(claims *jwtadapter.AccessClaims, id string, committed bool) (*order.Order, error) {
+	ret := _mock.Called(claims, id, committed)
+
+	if len(ret) == 0 {
+		panic("no return value specified for SetMaterialsCommitted")
+	}
+
+	var r0 *order.Order
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(*jwtadapter.AccessClaims, string, bool) (*order.Order, error)); ok {
+		return returnFunc(claims, id, committed)
+	}
+	if returnFunc, ok := ret.Get(0).(func(*jwtadapter.AccessClaims, string, bool) *order.Order); ok {
+		r0 = returnFunc(claims, id, committed)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*order.Order)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(*jwtadapter.AccessClaims, string, bool) error); ok {
+		r1 = returnFunc(claims, id, committed)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockOrderService_SetMaterialsCommitted_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'SetMaterialsCommitted'
+type MockOrderService_SetMaterialsCommitted_Call struct {
+	*mock.Call
+}
+
+// SetMaterialsCommitted is a helper method to define mock.On call
+//   - claims *jwtadapter.AccessClaims
+//   - id string
+//   - committed bool
+func (_e *MockOrderService_Expecter) SetMaterialsCommitted(claims any, id any, committed any) *MockOrderService_SetMaterialsCommitted_Call {
+	return &MockOrderService_SetMaterialsCommitted_Call{Call: _e.mock.On("SetMaterialsCommitted", claims, id, committed)}
+}
+
+func (_c *MockOrderService_SetMaterialsCommitted_Call) Run(run func(claims *jwtadapter.AccessClaims, id string, committed bool)) *MockOrderService_SetMaterialsCommitted_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 *jwtadapter.AccessClaims
+		if args[0] != nil {
+			arg0 = args[0].(*jwtadapter.AccessClaims)
+		}
+		var arg1 string
+		if args[1] != nil {
+			arg1 = args[1].(string)
+		}
+		var arg2 bool
+		if args[2] != nil {
+			arg2 = args[2].(bool)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *MockOrderService_SetMaterialsCommitted_Call) Return(order1 *order.Order, err error) *MockOrderService_SetMaterialsCommitted_Call {
+	_c.Call.Return(order1, err)
+	return _c
+}
+
+func (_c *MockOrderService_SetMaterialsCommitted_Call) RunAndReturn(run func(claims *jwtadapter.AccessClaims, id string, committed bool) (*order.Order, error)) *MockOrderService_SetMaterialsCommitted_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// UpdateItemProgress provides a mock function for the type MockOrderService
+func (_mock *MockOrderService) UpdateItemProgress(claims *jwtadapter.AccessClaims, id string, itemID string, progress order.ItemProgressEnum, opts ...order.RetrieveOptsFunc) (*order.Order, error) {
+	// order.RetrieveOptsFunc
+	_va := make([]any, len(opts))
+	for _i := range opts {
+		_va[_i] = opts[_i]
+	}
+	var _ca []any
+	_ca = append(_ca, claims, id, itemID, progress)
+	_ca = append(_ca, _va...)
+	ret := _mock.Called(_ca...)
+
+	if len(ret) == 0 {
+		panic("no return value specified for UpdateItemProgress")
+	}
+
+	var r0 *order.Order
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(*jwtadapter.AccessClaims, string, string, order.ItemProgressEnum, ...order.RetrieveOptsFunc) (*order.Order, error)); ok {
+		return returnFunc(claims, id, itemID, progress, opts...)
+	}
+	if returnFunc, ok := ret.Get(0).(func(*jwtadapter.AccessClaims, string, string, order.ItemProgressEnum, ...order.RetrieveOptsFunc) *order.Order); ok {
+		r0 = returnFunc(claims, id, itemID, progress, opts...)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*order.Order)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(*jwtadapter.AccessClaims, string, string, order.ItemProgressEnum, ...order.RetrieveOptsFunc) error); ok {
+		r1 = returnFunc(claims, id, itemID, progress, opts...)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockOrderService_UpdateItemProgress_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'UpdateItemProgress'
+type MockOrderService_UpdateItemProgress_Call struct {
+	*mock.Call
+}
+
+// UpdateItemProgress is a helper method to define mock.On call
+//   - claims *jwtadapter.AccessClaims
+//   - id string
+//   - itemID string
+//   - progress order.ItemProgressEnum
+//   - opts ...order.RetrieveOptsFunc
+func (_e *MockOrderService_Expecter) UpdateItemProgress(claims any, id any, itemID any, progress any, opts ...any) *MockOrderService_UpdateItemProgress_Call {
+	return &MockOrderService_UpdateItemProgress_Call{Call: _e.mock.On("UpdateItemProgress",
+		append([]any{claims, id, itemID, progress}, opts...)...)}
+}
+
+func (_c *MockOrderService_UpdateItemProgress_Call) Run(run func(claims *jwtadapter.AccessClaims, id string, itemID string, progress order.ItemProgressEnum, opts ...order.RetrieveOptsFunc)) *MockOrderService_UpdateItemProgress_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 *jwtadapter.AccessClaims
+		if args[0] != nil {
+			arg0 = args[0].(*jwtadapter.AccessClaims)
+		}
+		var arg1 string
+		if args[1] != nil {
+			arg1 = args[1].(string)
+		}
+		var arg2 string
+		if args[2] != nil {
+			arg2 = args[2].(string)
+		}
+		var arg3 order.ItemProgressEnum
+		if args[3] != nil {
+			arg3 = args[3].(order.ItemProgressEnum)
+		}
+		var arg4 []order.RetrieveOptsFunc
+		variadicArgs := make([]order.RetrieveOptsFunc, len(args)-4)
+		for i, a := range args[4:] {
+			if a != nil {
+				variadicArgs[i] = a.(order.RetrieveOptsFunc)
+			}
+		}
+		arg4 = variadicArgs
+		run(
+			arg0,
+			arg1,
+			arg2,
+			arg3,
+			arg4...,
+		)
+	})
+	return _c
+}
+
+func (_c *MockOrderService_UpdateItemProgress_Call) Return(order1 *order.Order, err error) *MockOrderService_UpdateItemProgress_Call {
+	_c.Call.Return(order1, err)
+	return _c
+}
+
+func (_c *MockOrderService_UpdateItemProgress_Call) RunAndReturn(run func(claims *jwtadapter.AccessClaims, id string, itemID string, progress order.ItemProgressEnum, opts ...order.RetrieveOptsFunc) (*order.Order, error)) *MockOrderService_UpdateItemProgress_Call {
 	_c.Call.Return(run)
 	return _c
 }

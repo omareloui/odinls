@@ -86,6 +86,16 @@ Service conventions (see `core/supplier/logic.go`):
   not found). Payment proofs go to the private `FileStore`
   (`PRIVATE_UPLOAD_DIR`), never `/uploads`; they're streamed by
   `GetAccountOrderProof`/`GetOrderProof` (`rt.file` routes).
+- Order tracking (`core/order/tracking.go`): every status change goes
+  through `Order.setStatus` (appends `StatusHistory`, stamps timeline dates,
+  `IN_PROGRESS` sets `MaterialsCommittedAt`). Cancels (customer
+  `CancelMyOrder` while `CustomerCanCancel`, staff `CancelOrder` or the edit
+  form) share `Order.cancel`: paid deposit → `REFUND_PENDING` (or `FORFEITED`
+  once materials are committed), unpaid → `NONE`, and items with
+  `Snapshot.StockReserved` give their units back via `ReleaseStock` after
+  the save. Canceled orders can't be reopened. Item progress: admins or the
+  assigned craftsman (`UpdateItemProgress`); craftsman assignment is admin
+  only; craftsmen see their pieces at `/dashboard/my-work`.
 - `settings` holds the single store-settings doc (contact, socials, site URL,
   pickup toggle, InstaPay/Vodafone Cash details),
   admin-editable at `/dashboard/settings`, cached in the service and injected

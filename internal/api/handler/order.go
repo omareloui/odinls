@@ -78,20 +78,18 @@ func (h *handler) EditOrderDeposit(w http.ResponseWriter, r *http.Request) (temp
 	return h.depositResponse(r, ord, err)
 }
 
-// depositResponse answers a deposit action with the refreshed order card,
-// or the card with the action's error.
+// depositResponse answers an order card action (deposit, cancel, refund,
+// materials) with the refreshed card, or the card with the action's error.
 func (h *handler) depositResponse(r *http.Request, ord *order.Order, err error) (templ.Component, error) {
 	if err == nil {
 		return responder.OK(responder.WithComponent(views.Order(ord)))
 	}
 
-	msg := ""
-	switch {
-	case errors.Is(err, order.ErrDepositClosed):
-		msg = "The deposit can't be changed at this stage."
-	case errors.Is(err, errs.ErrInvalidFloat):
+	msg := orderActionMsg(err)
+	if errors.Is(err, errs.ErrInvalidFloat) && r.URL.Path == views.DashPath("orders", r.PathValue("id"), "deposit") {
 		msg = "Enter a percent between 0 and 100."
-	default:
+	}
+	if msg == "" {
 		return responder.Error(err)
 	}
 	curr, gerr := h.app.OrderService.GetOrderByID(getClaims(r.Context()), r.PathValue("id"), orderPopulateOpts...)

@@ -20,13 +20,20 @@ var dashboardNav = []navEntry{
 	{DashURL("shipping"), "Shipping"},
 }
 
-// dashboardNavFor is the sidebar navigation for access: settings are for
-// admins only.
+// dashboardNavFor is the sidebar navigation for access: my work is for
+// craftsmen, settings for admins only.
 func dashboardNavFor(access *jwtadapter.AccessClaims) []navEntry {
-	if access == nil || !access.Role.IsAdmin() {
-		return dashboardNav
+	nav := dashboardNav[:len(dashboardNav):len(dashboardNav)]
+	if access == nil {
+		return nav
 	}
-	return append(dashboardNav[:len(dashboardNav):len(dashboardNav)], navEntry{DashURL("settings"), "Settings"})
+	if access.IsCraftsman() {
+		nav = append([]navEntry{{DashURL("my-work"), "My work"}}, nav...)
+	}
+	if access.Role.IsAdmin() {
+		nav = append(nav, navEntry{DashURL("settings"), "Settings"})
+	}
+	return nav
 }
 
 var storeNav = []navEntry{

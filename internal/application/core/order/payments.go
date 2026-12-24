@@ -150,7 +150,7 @@ func (s *orderService) ConfirmDeposit(claims *jwtadapter.AccessClaims, id string
 	ord.Deposit.Status = DepositConfirmed
 	ord.Deposit.RejectionNote = ""
 	if ord.Status == StatusPendingConfirmation {
-		ord.Status = StatusConfirmed
+		ord.setStatus(StatusConfirmed, claims.ID, "Deposit received", time.Now())
 	}
 	return s.repo.UpdateOrderByID(id, ord, WithPopulatedClient)
 }

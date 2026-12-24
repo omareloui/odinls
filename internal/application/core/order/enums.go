@@ -179,8 +179,11 @@ const (
 	DepositAwaiting       DepositStatusEnum = "AWAITING"
 	DepositProofSubmitted DepositStatusEnum = "PROOF_SUBMITTED"
 	DepositConfirmed      DepositStatusEnum = "CONFIRMED"
-	DepositRefunded       DepositStatusEnum = "REFUNDED"
-	DepositForfeited      DepositStatusEnum = "FORFEITED"
+	// DepositRefundPending is a paid deposit of a canceled order that staff
+	// still have to pay back.
+	DepositRefundPending DepositStatusEnum = "REFUND_PENDING"
+	DepositRefunded      DepositStatusEnum = "REFUNDED"
+	DepositForfeited     DepositStatusEnum = "FORFEITED"
 )
 
 func (d DepositStatusEnum) View() string {
@@ -189,6 +192,7 @@ func (d DepositStatusEnum) View() string {
 		DepositAwaiting:       "Awaiting deposit",
 		DepositProofSubmitted: "Proof submitted",
 		DepositConfirmed:      "Deposit confirmed",
+		DepositRefundPending:  "Refund pending",
 		DepositRefunded:       "Deposit refunded",
 		DepositForfeited:      "Deposit forfeited",
 	}[d]
@@ -201,6 +205,71 @@ func (d DepositStatusEnum) View() string {
 func DepositStatusesEnums() []DepositStatusEnum {
 	return []DepositStatusEnum{
 		DepositNone, DepositAwaiting, DepositProofSubmitted,
-		DepositConfirmed, DepositRefunded, DepositForfeited,
+		DepositConfirmed, DepositRefundPending, DepositRefunded, DepositForfeited,
 	}
+}
+
+// CanceledByEnum is who canceled an order.
+type CanceledByEnum string
+
+const (
+	CanceledByCustomer CanceledByEnum = "CUSTOMER"
+	CanceledByStaff    CanceledByEnum = "STAFF"
+)
+
+func (c CanceledByEnum) View() string {
+	return map[CanceledByEnum]string{
+		CanceledByCustomer: "the customer",
+		CanceledByStaff:    "the atelier",
+	}[c]
+}
+
+// RefundMethodEnum is how a refund was paid back.
+type RefundMethodEnum string
+
+const (
+	RefundInstaPay     RefundMethodEnum = "INSTAPAY"
+	RefundVodafoneCash RefundMethodEnum = "VODAFONE_CASH"
+	RefundBankTransfer RefundMethodEnum = "BANK_TRANSFER"
+	RefundCash         RefundMethodEnum = "CASH"
+)
+
+func (m RefundMethodEnum) View() string {
+	v := map[RefundMethodEnum]string{
+		RefundInstaPay:     "InstaPay",
+		RefundVodafoneCash: "Vodafone Cash",
+		RefundBankTransfer: "Bank transfer",
+		RefundCash:         "Cash",
+	}[m]
+	if v == "" {
+		return string(m)
+	}
+	return v
+}
+
+func RefundMethodsEnums() []RefundMethodEnum {
+	return []RefundMethodEnum{RefundInstaPay, RefundVodafoneCash, RefundBankTransfer, RefundCash}
+}
+
+// committed reports whether an item at progress p has had
+// materials bought or cut for it.
+func (p ItemProgressEnum) committed() bool {
+	switch p {
+	case "", ItemProgressNotStarted, ItemProgressDesigning:
+		return false
+	case ItemProgressOnHold:
+		// On hold says nothing about materials; staff set it by hand.
+		return false
+	}
+	return true
+}
+
+// IsValid reports whether p is a known item progress.
+func (p ItemProgressEnum) IsValid() bool {
+	for _, e := range ItemsProgressEnums() {
+		if e == p {
+			return true
+		}
+	}
+	return false
 }

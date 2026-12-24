@@ -55,6 +55,7 @@ func New(h handler.Handler, uploadDir string) Router {
 	mux.Handle("GET /account/orders", rt.protected(h.GetAccountOrders))
 	mux.Handle("GET /account/orders/{ref}", rt.protected(h.GetAccountOrder))
 	mux.Handle("POST /account/orders/{ref}/proofs", rt.protected(h.AddAccountOrderProof))
+	mux.Handle("POST /account/orders/{ref}/cancel", rt.protected(h.CancelAccountOrder))
 	mux.Handle("GET /account/orders/{ref}/proofs/{proofID}", rt.file(h.GetAccountOrderProof, middleware.Protected))
 
 	mux.Handle("GET /cart", rt.protected(h.GetCart))
@@ -110,6 +111,13 @@ func New(h handler.Handler, uploadDir string) Router {
 	mux.Handle("POST /dashboard/orders/{id}/deposit/reject", rt.staff(h.RejectOrderDeposit))
 	mux.Handle("PUT /dashboard/orders/{id}/deposit", rt.staff(h.EditOrderDeposit))
 	mux.Handle("GET /dashboard/orders/{id}/proofs/{proofID}", rt.file(h.GetOrderProof, middleware.Staff))
+	mux.Handle("POST /dashboard/orders/{id}/cancel", rt.staff(h.CancelOrderByStaff))
+	mux.Handle("POST /dashboard/orders/{id}/refunds", rt.staff(h.RecordOrderRefund))
+	mux.Handle("PUT /dashboard/orders/{id}/materials", rt.staff(h.EditOrderMaterials))
+	mux.Handle("GET /dashboard/orders/{id}/items", rt.staff(h.GetOrderItemsEditor))
+	mux.Handle("PUT /dashboard/orders/{id}/items/{itemID}/progress", rt.staff(h.EditOrderItemProgress))
+	mux.Handle("PUT /dashboard/orders/{id}/items/{itemID}/craftsman", rt.staff(h.EditOrderItemCraftsman))
+	mux.Handle("GET /dashboard/my-work", rt.staff(h.GetMyWork))
 
 	mux.Handle("GET /dashboard/shipping", rt.staff(h.GetShippingZones))
 	mux.Handle("PUT /dashboard/shipping/{governorate}", rt.staff(h.EditShippingZone))

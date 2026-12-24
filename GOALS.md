@@ -6,8 +6,9 @@
 - print the order's invoice
 - ~~fix the bugs with authorization~~ (done: storefront phase 01)
 - ~~make the order updatable~~ (done: storefront phase 01)
-- make a page to view the order status (and a page for the craftsmen to update
-  the status)
+- ~~make a page to view the order status (and a page for the craftsmen to update
+  the status)~~ (done: storefront phase 07, `/account/orders/{ref}` and
+  `/dashboard/my-work`)
 - know how to navigate the app as a user, not a craftsman (customer accounts:
   storefront phase 05)
 - ~~list the products for the end user~~ (done: storefront phase 04)

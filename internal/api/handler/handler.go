@@ -46,6 +46,7 @@ type Handler interface {
 	GetAccountOrders(w http.ResponseWriter, r *http.Request) (templ.Component, error)
 	GetAccountOrder(w http.ResponseWriter, r *http.Request) (templ.Component, error)
 	AddAccountOrderProof(w http.ResponseWriter, r *http.Request) (templ.Component, error)
+	CancelAccountOrder(w http.ResponseWriter, r *http.Request) (templ.Component, error)
 
 	GetCart(w http.ResponseWriter, r *http.Request) (templ.Component, error)
 	GetCartCount(w http.ResponseWriter, r *http.Request) (templ.Component, error)
@@ -94,6 +95,13 @@ type Handler interface {
 	ConfirmOrderDeposit(w http.ResponseWriter, r *http.Request) (templ.Component, error)
 	RejectOrderDeposit(w http.ResponseWriter, r *http.Request) (templ.Component, error)
 	EditOrderDeposit(w http.ResponseWriter, r *http.Request) (templ.Component, error)
+	CancelOrderByStaff(w http.ResponseWriter, r *http.Request) (templ.Component, error)
+	RecordOrderRefund(w http.ResponseWriter, r *http.Request) (templ.Component, error)
+	EditOrderMaterials(w http.ResponseWriter, r *http.Request) (templ.Component, error)
+	GetOrderItemsEditor(w http.ResponseWriter, r *http.Request) (templ.Component, error)
+	EditOrderItemProgress(w http.ResponseWriter, r *http.Request) (templ.Component, error)
+	EditOrderItemCraftsman(w http.ResponseWriter, r *http.Request) (templ.Component, error)
+	GetMyWork(w http.ResponseWriter, r *http.Request) (templ.Component, error)
 
 	GetShippingZones(w http.ResponseWriter, r *http.Request) (templ.Component, error)
 	EditShippingZone(w http.ResponseWriter, r *http.Request) (templ.Component, error)

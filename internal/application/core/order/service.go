@@ -44,4 +44,32 @@ type OrderService interface {
 	// SetDepositPercent overrides the deposit as a percent of the subtotal
 	// (0 drops it), while it isn't confirmed yet.
 	SetDepositPercent(claims *jwtadapter.AccessClaims, id string, percent float64) (*Order, error)
+
+	// Cancellation and refunds.
+
+	// CancelMyOrder cancels the customer's order while no piece went past
+	// design (see Order.CustomerCanCancel). A paid deposit goes to refund
+	// pending, or forfeited once materials are committed; held stock goes
+	// back.
+	CancelMyOrder(claims *jwtadapter.AccessClaims, ref, reason string) (*Order, error)
+	// CancelOrder is the staff cancel, with the same deposit and stock
+	// rules, for any order not finished yet.
+	CancelOrder(claims *jwtadapter.AccessClaims, id, reason string) (*Order, error)
+	// RecordRefund records the refund of a refund-pending deposit.
+	RecordRefund(claims *jwtadapter.AccessClaims, id string, refund *Refund) (*Order, error)
+	// SetMaterialsCommitted sets (now) or clears the order's materials
+	// commitment by hand.
+	SetMaterialsCommitted(claims *jwtadapter.AccessClaims, id string, committed bool) (*Order, error)
+
+	// Workshop.
+
+	// UpdateItemProgress moves an item along. Admins can update any item,
+	// craftsmen only the items assigned to them.
+	UpdateItemProgress(claims *jwtadapter.AccessClaims, id, itemID string, progress ItemProgressEnum, opts ...RetrieveOptsFunc) (*Order, error)
+	// AssignItemCraftsman assigns an item to a craftsman ("" unassigns).
+	// Admins only.
+	AssignItemCraftsman(claims *jwtadapter.AccessClaims, id, itemID, craftsmanID string) (*Order, error)
+	// GetMyWork lists the craftsman's open orders that have items assigned
+	// to them, newest first.
+	GetMyWork(claims *jwtadapter.AccessClaims) ([]Order, error)
 }

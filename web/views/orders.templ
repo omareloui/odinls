@@ -323,7 +323,9 @@ templ orderCard(ord *order.Order, errMsg string) {
 				if ord.SourceOrStaff() != order.SourceStaff {
 					<span class="badge badge-neutral">{ ord.SourceOrStaff().View() }</span>
 				}
-				if ord.Deposit.Status == order.DepositProofSubmitted {
+				if ord.Deposit.Status == order.DepositRefundPending {
+					<span class="badge badge-danger">Refund pending</span>
+				} else if ord.Deposit.Status == order.DepositProofSubmitted {
 					<span class="badge badge-progress">Proof submitted</span>
 				} else if ord.Deposit.Status == order.DepositAwaiting {
 					<span class="badge badge-danger">Awaiting deposit</span>
@@ -333,22 +335,7 @@ templ orderCard(ord *order.Order, errMsg string) {
 			</div>
 		</div>
 		if len(ord.Items) > 0 {
-			<ul class="mt-4 divide-y divide-vellum border-y border-vellum">
-				for _, item := range ord.Items {
-					<li class="flex items-center justify-between gap-4 py-2.5 text-sm">
-						<div>
-							<span class="text-espresso">{ item.Snapshot.ProductName }</span>
-							if item.Snapshot.VariantName != "" {
-								<span class="text-walnut">· { item.Snapshot.VariantName }</span>
-							}
-							<span class="ml-1 text-walnut/70 tabular-nums">× { strconv.Itoa(int(item.Quantity)) }</span>
-						</div>
-						if item.Progress != "" {
-							<span class="badge badge-neutral">{ item.Progress.View() }</span>
-						}
-					</li>
-				}
-			</ul>
+			@orderItemsSummary(ord)
 		}
 		<div class="mt-4 flex flex-wrap items-end justify-between gap-4">
 			<dl class="flex flex-wrap gap-6">
@@ -374,6 +361,7 @@ templ orderCard(ord *order.Order, errMsg string) {
 		} else if errMsg != "" {
 			@errorMessage(errMsg)
 		}
+		@orderTrackingPanel(ord)
 		@timestamps(ord.CreatedAt, ord.UpdatedAt)
 	</article>
 }
@@ -444,7 +432,7 @@ templ orderCheckoutPanel(ord *order.Order, errMsg string) {
 				</form>
 			}
 			switch ord.Deposit.Status {
-				case order.DepositConfirmed, order.DepositRefunded, order.DepositForfeited:
+				case order.DepositConfirmed, order.DepositRefundPending, order.DepositRefunded, order.DepositForfeited:
 				default:
 					<form hx-put={ DashPath("orders", ord.ID, "deposit") } class="flex flex-wrap items-end gap-2">
 						<div>

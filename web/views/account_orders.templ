@@ -41,7 +41,7 @@ templ AccountOrdersPage(access *jwtadapter.AccessClaims, ords []order.Order) {
 									<p class="meta mt-0.5 text-sm">{ o.Timeline.IssuanceDate.Format("2 Jan 2006") } · { pluralize(itemCount(&o), "piece") }</p>
 								</div>
 								<div class="flex flex-wrap items-center gap-2">
-									if o.Deposit.Status == order.DepositAwaiting {
+									if o.Deposit.Status == order.DepositAwaiting && !o.IsClosed() {
 										<span class="badge badge-danger">Deposit due</span>
 									}
 									<span class={ "badge", orderStatusTone(o.Status) }>{ o.Status.View() }</span>
@@ -79,6 +79,10 @@ templ AccountOrderPage(access *jwtadapter.AccessClaims, o *order.Order, justPlac
 				<span class={ "badge", orderStatusTone(o.Status) }>{ o.Status.View() }</span>
 				<span class="meta text-sm">Placed { o.Timeline.IssuanceDate.Format("2 Jan 2006") }</span>
 			</div>
+			if o.Status == order.StatusCanceled {
+				@orderCanceledNotice(o)
+			}
+			@orderStatusTimeline(o)
 			<section class="card px-6 py-5 md:px-8">
 				<h2 class="text-2xl">Pieces</h2>
 				<ul class="mt-3 divide-y divide-vellum border-y border-vellum">
@@ -119,6 +123,9 @@ templ AccountOrderPage(access *jwtadapter.AccessClaims, o *order.Order, justPlac
 			</div>
 			if o.Note != "" {
 				<p class="font-display text-lg italic text-walnut">“{ o.Note }”</p>
+			}
+			if o.CustomerCanCancel() {
+				@OrderCancelPanel(o, "")
 			}
 		</div>
 	}
@@ -233,6 +240,16 @@ templ OrderPaymentPanel(o *order.Order, errMsg string) {
 		} else if errMsg != "" {
 			@errorMessage(errMsg)
 		}
+		if len(o.Refunds) > 0 {
+			<ul class="mt-3 grid gap-1 border-t border-vellum pt-3 text-sm">
+				for _, rf := range o.Refunds {
+					<li>
+						Refunded <span class="font-medium tabular-nums">{ formatEGP(rf.Amount) }</span>
+						<span class="meta">· { rf.Method.View() } · { rf.Date.Format("2 Jan 2006") }</span>
+					</li>
+				}
+			</ul>
+		}
 		if len(o.PaymentProofs) > 0 {
 			<div class="mt-4 border-t border-vellum pt-3">
 				<p class="eyebrow">Your proofs</p>
@@ -272,8 +289,10 @@ func depositTone(s order.DepositStatusEnum) string {
 		return "badge-success"
 	case order.DepositAwaiting, order.DepositForfeited:
 		return "badge-danger"
-	case order.DepositProofSubmitted:
+	case order.DepositProofSubmitted, order.DepositRefundPending:
 		return "badge-progress"
+	case order.DepositRefunded:
+		return "badge-success"
 	default:
 		return "badge-neutral"
 	}

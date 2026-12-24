@@ -1,0 +1,468 @@
+package views
+
+import (
+	"github.com/omareloui/odinls/internal/adapters/jwt"
+	"github.com/omareloui/odinls/internal/application/core/order"
+	"github.com/omareloui/odinls/internal/application/core/user"
+	"slices"
+	"strconv"
+)
+
+// --- Customer ---
+
+// orderStatusTimeline is the order's status history, oldest first.
+templ orderStatusTimeline(o *order.Order) {
+	<section class="card px-6 py-5 md:px-8">
+		<h2 class="text-2xl">Progress</h2>
+		<ol class="mt-3 grid gap-3 border-l border-vellum pl-5">
+			for _, c := range o.History() {
+				<li class="relative">
+					<span class="absolute -left-[1.62rem] top-1.5 size-2.5 rounded-full border border-cognac bg-parchment" aria-hidden="true"></span>
+					<p class="text-sm">
+						<span class="font-medium text-espresso">{ c.Status.View() }</span>
+						if !c.At.IsZero() {
+							<span class="meta">· { c.At.Format("2 Jan 2006, 15:04") }</span>
+						}
+					</p>
+					if c.Note != "" {
+						<p class="meta text-sm">{ c.Note }</p>
+					}
+				</li>
+			}
+		</ol>
+		if pieces := piecesInProgress(o); len(pieces) > 0 {
+			<ul class="mt-4 grid gap-1 border-t border-vellum pt-3 text-sm">
+				for _, it := range pieces {
+					<li class="flex justify-between gap-4">
+						<span>{ it.Snapshot.ProductName } <span class="text-walnut">· { it.Snapshot.VariantName }</span></span>
+						<span class="badge badge-neutral">{ it.Progress.View() }</span>
+					</li>
+				}
+			</ul>
+		}
+	</section>
+}
+
+// OrderCancelPanel lets the customer cancel while it's allowed, saying what
+// happens to the deposit first.
+templ OrderCancelPanel(o *order.Order, errMsg string) {
+	<section id="order-cancel" class="card px-6 py-5 md:px-8">
+		<details open?={ errMsg != "" }>
+			<summary class="cursor-pointer text-sm text-walnut hover:text-oxblood">Cancel this order</summary>
+			<form
+				hx-post={ AccountOrderPath(o.Ref, "cancel") }
+				hx-target="#order-cancel"
+				hx-swap="outerHTML"
+				hx-disabled-elt="find button"
+				class="mt-4 grid gap-3 text-sm"
+			>
+				<p>{ cancelOutcomeText(o) }</p>
+				if o.CancelDepositOutcome() == order.DepositForfeited {
+					<p class="rounded-sm border border-oxblood/30 bg-oxblood/5 px-3 py-2 text-oxblood">
+						The deposit of { formatEGP(o.Deposit.Amount) } won't be refunded.
+					</p>
+				}
+				<div>
+					<label for="cancel-reason" class="input-label">Reason (optional)</label>
+					<input id="cancel-reason" type="text" name="reason" maxlength="500" class="input-field" placeholder="e.g. ordered the wrong colour"/>
+				</div>
+				@errorMessage(errMsg)
+				<button type="submit" class="btn btn-danger w-fit">Yes, cancel my order</button>
+			</form>
+		</details>
+	</section>
+}
+
+// orderCanceledNotice tells the customer the order is canceled and what
+// happened to their deposit.
+templ orderCanceledNotice(o *order.Order) {
+	<div class="card px-6 py-5 md:px-8" role="status">
+		<p class="eyebrow">Canceled</p>
+		<p class="mt-1">
+			if by := o.CanceledBy.View(); by != "" {
+				This order was canceled by { by }.
+			} else {
+				This order was canceled.
+			}
+		</p>
+		if o.Deposit.Required() {
+			<p class="meta mt-1">{ depositAfterCancelText(o) }</p>
+		}
+	</div>
+}
+
+func cancelOutcomeText(o *order.Order) string {
+	switch o.CancelDepositOutcome() {
+	case order.DepositRefundPending:
+		return "Your deposit of " + formatEGP(o.Deposit.Amount) + " will be refunded in full. We'll be in touch to send it back."
+	case order.DepositForfeited:
+		return "Materials for your order are already committed, so the deposit is non-refundable."
+	}
+	if o.Deposit.Required() {
+		return "You haven't paid the deposit yet, so there's nothing to refund."
+	}
+	return "Nothing has been paid yet, so there's nothing to refund."
+}
+
+func depositAfterCancelText(o *order.Order) string {
+	switch o.Deposit.Status {
+	case order.DepositRefundPending:
+		return "Your deposit of " + formatEGP(o.Deposit.Amount) + " will be refunded; we'll be in touch."
+	case order.DepositRefunded:
+		return "We refunded " + formatEGP(o.RefundedAmount()) + "."
+	case order.DepositForfeited:
+		return "Materials were already committed, so the deposit wasn't refunded."
+	}
+	return "No deposit was paid."
+}
+
+// piecesInProgress are the items that started, for the customer's view.
+func piecesInProgress(o *order.Order) []order.Item {
+	if o.IsClosed() {
+		return nil
+	}
+	var out []order.Item
+	for _, it := range o.Items {
+		if it.Progress != "" && it.Progress != order.ItemProgressNotStarted {
+			out = append(out, it)
+		}
+	}
+	return out
+}
+
+// --- Staff ---
+
+// orderTrackingPanel is the staff's cancel, refund and materials controls
+// with the status history.
+templ orderTrackingPanel(ord *order.Order) {
+	<div class="subsection mt-4 grid gap-4 text-sm md:grid-cols-2">
+		<div class="grid content-start gap-2">
+			<p class="eyebrow">History</p>
+			<ol class="grid gap-1">
+				for _, c := range ord.History() {
+					<li>
+						<span class="text-espresso">{ c.Status.View() }</span>
+						if !c.At.IsZero() {
+							<span class="meta">· { c.At.Format("2 Jan 15:04") }</span>
+						}
+						if c.Note != "" {
+							<span class="meta">· “{ c.Note }”</span>
+						}
+					</li>
+				}
+			</ol>
+			if ord.IsClosed() && ord.CanceledBy != "" {
+				<p class="meta">Canceled by { ord.CanceledBy.View() }.</p>
+			}
+		</div>
+		<div class="grid content-start gap-3">
+			<div class="flex flex-wrap items-center gap-2">
+				<p class="eyebrow">Materials</p>
+				if ord.MaterialsCommitted() {
+					<span class="badge badge-progress">Committed { ord.MaterialsCommittedAt.Format("2 Jan") }</span>
+				} else {
+					<span class="badge badge-neutral">Not committed</span>
+				}
+				if !ord.IsFinished() {
+					<button
+						type="button"
+						class="btn btn-secondary px-3 py-1 text-xs"
+						hx-put={ DashPath("orders", ord.ID, "materials") }
+						hx-vals={ materialsToggleVals(ord) }
+					>
+						if ord.MaterialsCommitted() {
+							Clear
+						} else {
+							Mark committed
+						}
+					</button>
+				}
+			</div>
+			if ord.Deposit.Status == order.DepositRefundPending {
+				<form hx-post={ DashPath("orders", ord.ID, "refunds") } class="grid gap-2">
+					<p class="eyebrow">Record refund</p>
+					<div class="flex flex-wrap items-end gap-2">
+						<div>
+							<label for={ "refund-amount-" + ord.ID } class="input-label">Amount</label>
+							<input id={ "refund-amount-" + ord.ID } type="number" name="amount" min="1" step="0.01" required value={ strconv.FormatFloat(ord.Deposit.Amount, 'f', -1, 64) } class="input-field w-28 tabular-nums"/>
+						</div>
+						<div>
+							<label for={ "refund-method-" + ord.ID } class="input-label">Method</label>
+							<select id={ "refund-method-" + ord.ID } name="method" required class="input-field">
+								for _, m := range order.RefundMethodsEnums() {
+									<option value={ string(m) }>{ m.View() }</option>
+								}
+							</select>
+						</div>
+						<div class="grow">
+							<label for={ "refund-note-" + ord.ID } class="input-label">Note</label>
+							<input id={ "refund-note-" + ord.ID } type="text" name="note" maxlength="500" class="input-field" placeholder="e.g. transfer ref"/>
+						</div>
+						<button type="submit" class="btn btn-primary px-3 py-1 text-xs">Record</button>
+					</div>
+				</form>
+			}
+			if len(ord.Refunds) > 0 {
+				<ul class="grid gap-1">
+					for _, rf := range ord.Refunds {
+						<li>
+							Refunded <span class="font-medium tabular-nums">{ formatEGP(rf.Amount) }</span>
+							<span class="meta">· { rf.Method.View() } · { rf.Date.Format("2 Jan 2006") }</span>
+							if rf.Note != "" {
+								<span class="meta">· “{ rf.Note }”</span>
+							}
+						</li>
+					}
+				</ul>
+			}
+			if ord.StaffCanCancel() {
+				<details>
+					<summary class="cursor-pointer text-walnut hover:text-oxblood">Cancel order</summary>
+					<form hx-post={ DashPath("orders", ord.ID, "cancel") } class="mt-2 grid gap-2">
+						<p class="meta">{ staffCancelOutcomeText(ord) }</p>
+						<div>
+							<label for={ "cancel-reason-" + ord.ID } class="input-label">Reason (shown to the customer)</label>
+							<input id={ "cancel-reason-" + ord.ID } type="text" name="reason" maxlength="500" class="input-field"/>
+						</div>
+						<button type="submit" class="btn btn-danger w-fit px-3 py-1 text-xs">Cancel order</button>
+					</form>
+				</details>
+			}
+		</div>
+	</div>
+}
+
+func materialsToggleVals(ord *order.Order) string {
+	if ord.MaterialsCommitted() {
+		return `{"committed": "false"}`
+	}
+	return `{"committed": "true"}`
+}
+
+func staffCancelOutcomeText(o *order.Order) string {
+	out := ""
+	switch o.CancelDepositOutcome() {
+	case order.DepositRefundPending:
+		out = "The deposit (" + formatEGP(o.Deposit.Amount) + ") goes to refund pending."
+	case order.DepositForfeited:
+		out = "Materials are committed: the deposit (" + formatEGP(o.Deposit.Amount) + ") is forfeited."
+	default:
+		out = "No deposit was paid."
+	}
+	for _, it := range o.Items {
+		if it.Snapshot.StockReserved {
+			return out + " Held stock goes back."
+		}
+	}
+	return out
+}
+
+// orderItemsSummary is the order card's pieces with their progress, and
+// the button to manage them.
+templ orderItemsSummary(ord *order.Order) {
+	<div id={ "order-items-" + ord.ID } class="mt-4">
+		<ul class="divide-y divide-vellum border-y border-vellum">
+			for _, item := range ord.Items {
+				<li class="flex items-center justify-between gap-4 py-2.5 text-sm">
+					<div>
+						<span class="text-espresso">{ item.Snapshot.ProductName }</span>
+						if item.Snapshot.VariantName != "" {
+							<span class="text-walnut">· { item.Snapshot.VariantName }</span>
+						}
+						<span class="ml-1 text-walnut/70 tabular-nums">× { strconv.Itoa(int(item.Quantity)) }</span>
+					</div>
+					if item.Progress != "" {
+						<span class="badge badge-neutral">{ item.Progress.View() }</span>
+					}
+				</li>
+			}
+		</ul>
+		if !ord.IsFinished() {
+			<button
+				type="button"
+				class="link mt-2 text-xs"
+				hx-get={ DashPath("orders", ord.ID, "items") }
+				hx-target={ "#order-items-" + ord.ID }
+				hx-swap="outerHTML"
+			>Manage pieces</button>
+		}
+	</div>
+}
+
+// OrderItemsEditor lets staff assign craftsmen (admins) and move pieces
+// along (admins, and the assigned craftsman).
+templ OrderItemsEditor(access *jwtadapter.AccessClaims, ord *order.Order, craftsmen []user.User, errMsg string) {
+	{{ target := "#order-items-" + ord.ID }}
+	<div id={ "order-items-" + ord.ID } class="mt-4">
+		<ul class="divide-y divide-vellum border-y border-vellum">
+			for _, item := range ord.Items {
+				<li class="grid gap-2 py-3 text-sm sm:grid-cols-[1fr_auto_auto] sm:items-end sm:gap-4">
+					<div>
+						<span class="text-espresso">{ item.Snapshot.ProductName }</span>
+						if item.Snapshot.VariantName != "" {
+							<span class="text-walnut">· { item.Snapshot.VariantName }</span>
+						}
+						<span class="ml-1 text-walnut/70 tabular-nums">× { strconv.Itoa(int(item.Quantity)) }</span>
+						if !access.Role.IsAdmin() {
+							if item.CraftsmanID == access.ID {
+								<p class="meta">Assigned to you</p>
+							} else if item.CraftsmanID != "" {
+								<p class="meta">Assigned to another craftsman</p>
+							} else {
+								<p class="meta">Unassigned</p>
+							}
+						}
+					</div>
+					if access.Role.IsAdmin() {
+						<div>
+							<label for={ "craftsman-" + item.ID } class="input-label">Craftsman</label>
+							<select
+								id={ "craftsman-" + item.ID }
+								name="craftsman_id"
+								class="input-field"
+								hx-put={ DashPath("orders", ord.ID, "items", item.ID, "craftsman") }
+								hx-target={ target }
+								hx-swap="outerHTML"
+								hx-trigger="change"
+							>
+								<option value="">Unassigned</option>
+								for _, c := range craftsmen {
+									<option value={ c.ID } selected?={ c.ID == item.CraftsmanID }>{ c.Name.FullName() }</option>
+								}
+							</select>
+						</div>
+					}
+					if canWorkOnItem(access, item) {
+						@itemProgressSelect(ord, item, target, "")
+					} else {
+						<span class="badge badge-neutral w-fit">{ item.Progress.View() }</span>
+					}
+				</li>
+			}
+		</ul>
+		@errorMessage(errMsg)
+		<button
+			type="button"
+			class="link mt-2 text-xs"
+			hx-get={ DashPath("orders", ord.ID) }
+			hx-target="closest article"
+			hx-swap="outerHTML"
+		>Done</button>
+	</div>
+}
+
+templ itemProgressSelect(ord *order.Order, item order.Item, target, view string) {
+	<div>
+		<label for={ "progress-" + item.ID } class="input-label">Progress</label>
+		<select
+			id={ "progress-" + item.ID }
+			name="progress"
+			class="input-field"
+			hx-put={ DashPath("orders", ord.ID, "items", item.ID, "progress") }
+			hx-target={ target }
+			hx-swap="outerHTML"
+			hx-trigger="change"
+			if view != "" {
+				hx-vals={ `{"view": "` + view + `"}` }
+			}
+		>
+			for _, p := range order.ItemsProgressEnums() {
+				<option value={ string(p) } selected?={ p == item.Progress || (item.Progress == "" && p == order.ItemProgressNotStarted) }>{ p.View() }</option>
+			}
+		</select>
+	</div>
+}
+
+func sortedKeys(m map[string]string) []string {
+	keys := make([]string, 0, len(m))
+	for k := range m {
+		keys = append(keys, k)
+	}
+	slices.Sort(keys)
+	return keys
+}
+
+func canWorkOnItem(access *jwtadapter.AccessClaims, it order.Item) bool {
+	if access == nil {
+		return false
+	}
+	return access.Role.IsAdmin() || (access.IsCraftsman() && it.CraftsmanID != "" && it.CraftsmanID == access.ID)
+}
+
+// --- Craftsman ---
+
+templ MyWorkPage(access *jwtadapter.AccessClaims, ords []order.Order) {
+	@dashboardLayout(access, "My work | Odin LS") {
+		@container() {
+			@pageHeader("Workshop", "My work")
+			if len(ords) == 0 {
+				<p class="meta">Nothing on your bench. Pieces assigned to you show up here.</p>
+			} else {
+				<div class="grid gap-4">
+					for i := range ords {
+						@WorkOrderCard(access, &ords[i], "")
+					}
+				</div>
+			}
+		}
+	}
+}
+
+// WorkOrderCard is an order with the craftsman's own pieces.
+templ WorkOrderCard(access *jwtadapter.AccessClaims, ord *order.Order, errMsg string) {
+	{{ target := "#work-" + ord.ID }}
+	<article id={ "work-" + ord.ID } class="entry-container">
+		<div class="flex flex-wrap items-start justify-between gap-4">
+			<div>
+				<p class="eyebrow">Order { ord.RefView() }</p>
+				<h3 class="text-2xl">
+					if ord.CustomerName != "" {
+						{ ord.CustomerName }
+					} else {
+						{ ord.Status.View() }
+					}
+				</h3>
+			</div>
+			<div class="flex flex-wrap items-center gap-2">
+				<span class={ "badge", orderStatusTone(ord.Status) }>{ ord.Status.View() }</span>
+			</div>
+		</div>
+		<ul class="mt-4 divide-y divide-vellum border-y border-vellum">
+			for _, item := range ord.Items {
+				if item.CraftsmanID == access.ID {
+					<li class="grid gap-2 py-3 text-sm sm:grid-cols-[1fr_auto] sm:items-end sm:gap-4">
+						<div>
+							<span class="text-espresso">{ item.Snapshot.ProductName }</span>
+							if item.Snapshot.VariantName != "" {
+								<span class="text-walnut">· { item.Snapshot.VariantName }</span>
+							}
+							<span class="ml-1 text-walnut/70 tabular-nums">× { strconv.Itoa(int(item.Quantity)) }</span>
+							if len(item.Snapshot.Options) > 0 {
+								<p class="meta">
+									for _, k := range sortedKeys(item.Snapshot.Options) {
+										<span class="mr-2">{ k }: { item.Snapshot.Options[k] }</span>
+									}
+								</p>
+							}
+						</div>
+						@itemProgressSelect(ord, item, target, "work")
+					</li>
+				}
+			}
+		</ul>
+		<dl class="mt-4 flex flex-wrap gap-6">
+			@metaItem("Issued") {
+				{ ord.Timeline.IssuanceDate.Format("2 Jan 2006") }
+			}
+			if !ord.Timeline.DueDate.IsZero() {
+				@metaItem("Due") {
+					{ ord.Timeline.DueDate.Format("2 Jan 2006") }
+				}
+			}
+		</dl>
+		if ord.Note != "" {
+			<p class="mt-3 font-display text-lg italic text-walnut">“{ ord.Note }”</p>
+		}
+		@errorMessage(errMsg)
+	</article>
+}

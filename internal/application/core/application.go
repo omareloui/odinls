@@ -42,6 +42,7 @@ func NewApplication(
 	settingsService := settings.NewSettingsService(repo, validator, sanitizer)
 	shippingService := shipping.NewShippingService(repo, settingsService, validator, sanitizer)
 	cartService := cart.NewCartService(repo, productService)
+	userService := user.NewUserService(repo, validator, sanitizer)
 
 	return &Application{
 		CartService:     cartService,
@@ -52,11 +53,12 @@ func NewApplication(
 			Clients:  clientService,
 			Shipping: shippingService,
 			Files:    privateFiles,
+			Users:    userService,
 		}),
 		ProductService:  productService,
 		SettingsService: settingsService,
 		ShippingService: shippingService,
 		SupplierService: supplier.NewSupplierService(repo, validator, sanitizer),
-		UserService:     user.NewUserService(repo, validator, sanitizer),
+		UserService:     userService,
 	}
 }

@@ -34,6 +34,7 @@ type orderService struct {
 	clients  client.ClientService
 	shipping shipping.ShippingService
 	files    interfaces.FileStore
+	users    UserFinder
 }
 
 // StorefrontDeps are what customer orders need on top of staff orders.
@@ -43,6 +44,8 @@ type StorefrontDeps struct {
 	Shipping shipping.ShippingService
 	// Files stores payment proofs (private).
 	Files interfaces.FileStore
+	// Users checks craftsman assignments.
+	Users UserFinder
 }
 
 func NewOrderService(repo OrderRepository, productService product.ProductService, counterService counter.CounterService, validator interfaces.Validator, sanitizer interfaces.Sanitizer, sf StorefrontDeps) *orderService {
@@ -56,6 +59,7 @@ func NewOrderService(repo OrderRepository, productService product.ProductService
 		clients:        sf.Clients,
 		shipping:       sf.Shipping,
 		files:          sf.Files,
+		users:          sf.Users,
 	}
 }
 
@@ -97,6 +101,18 @@ func (s *orderService) CreateOrder(claims *jwtadapter.AccessClaims, ord *Order, 
 	ord.Source = SourceStaff
 	ord.Deposit = Deposit{Status: DepositNone}
 	ord.CheckoutToken = ""
+	ord.Refunds = nil
+	ord.CanceledBy = ""
+	ord.MaterialsCommittedAt = time.Time{}
+	status := ord.Status
+	ord.StatusHistory = nil
+	ord.Status = ""
+	if status != "" {
+		ord.setStatus(status, claims.ID, "", time.Now())
+	}
+	if status == StatusCanceled {
+		ord.CanceledBy = CanceledByStaff
+	}
 
 	verr := &formmap.ValidationError{Errors: formmap.Errors{}}
 	for i := range ord.Items {
@@ -177,6 +193,11 @@ func (s *orderService) UpdateOrderByID(claims *jwtadapter.AccessClaims, id strin
 	uord.Deposit = curr.Deposit
 	uord.PaymentProofs = curr.PaymentProofs
 	uord.CheckoutToken = curr.CheckoutToken
+	// Tracking has its own flows too (cancel, refunds, item progress).
+	uord.StatusHistory = curr.StatusHistory
+	uord.MaterialsCommittedAt = curr.MaterialsCommittedAt
+	uord.CanceledBy = curr.CanceledBy
+	uord.Refunds = curr.Refunds
 
 	verr := &formmap.ValidationError{Errors: formmap.Errors{}}
 	for i := range uord.Items {
@@ -215,11 +236,52 @@ func (s *orderService) UpdateOrderByID(claims *jwtadapter.AccessClaims, id strin
 		}
 	}
 
+	// Stock held by items the edit dropped or moved to another variant
+	// goes back.
+	held := droppedStock(curr, uord)
+
+	newStatus := uord.Status
+	uord.Status = curr.Status
+	switch {
+	case newStatus == curr.Status:
+	case isClosed(curr):
+		// A canceled order gave its deposit and stock up: no reopening.
+		verr.Errors["Status"] = formmap.ValidationField{Tag: "eq", Param: string(curr.Status), Field: "Status"}
+	case newStatus == StatusCanceled:
+		held = append(held, uord.cancel(CanceledByStaff, claims.ID, "", time.Now())...)
+	case newStatus != "":
+		uord.setStatus(newStatus, claims.ID, "", time.Now())
+	}
+
 	if err := s.sanitizeAndValidate(uord, verr); err != nil {
 		return nil, err
 	}
 
-	return s.repo.UpdateOrderByID(id, uord, options...)
+	updated, err := s.repo.UpdateOrderByID(id, uord, options...)
+	if err != nil {
+		return nil, err
+	}
+	s.releaseHeld(updated, held)
+	return updated, nil
+}
+
+// droppedStock is the stock held by curr's items that next no longer has
+// with the same variant.
+func droppedStock(curr, next *Order) []product.CheckoutLine {
+	var held []product.CheckoutLine
+	for i := range curr.Items {
+		l, ok := heldStock(&curr.Items[i])
+		if !ok {
+			continue
+		}
+		kept := slices.ContainsFunc(next.Items, func(it Item) bool {
+			return it.ID == curr.Items[i].ID && it.Snapshot.VariantID == curr.Items[i].Snapshot.VariantID
+		})
+		if !kept {
+			held = append(held, l)
+		}
+	}
+	return held
 }
 
 // fillItemSnapshot copies the current product/variant data into the item's

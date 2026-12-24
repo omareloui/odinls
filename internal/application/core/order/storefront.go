@@ -203,19 +203,22 @@ func (s *orderService) buildStorefrontOrder(claims *jwtadapter.AccessClaims, cli
 			Progress: ItemProgressNotStarted,
 			Quantity: uint16(l.Quantity),
 			Snapshot: ItemSnapshot{
-				ProductID:   l.ProductID,
-				ProductName: l.ProductName,
-				Category:    l.Category,
-				VariantID:   l.VariantID,
-				VariantName: l.VariantName,
-				SKU:         l.SKU,
-				Options:     l.Options,
-				Price:       l.UnitPrice,
-				TimeToCraft: l.TimeToCraft,
+				ProductID:     l.ProductID,
+				ProductName:   l.ProductName,
+				Category:      l.Category,
+				VariantID:     l.VariantID,
+				VariantName:   l.VariantName,
+				SKU:           l.SKU,
+				Options:       l.Options,
+				Price:         l.UnitPrice,
+				TimeToCraft:   l.TimeToCraft,
+				StockReserved: l.StockMode == product.InStock,
 			},
 		})
 	}
 	ord.Deposit = DepositForLines(lines)
+	ord.Status = ""
+	ord.setStatus(StatusPendingConfirmation, claims.ID, "", ord.Timeline.IssuanceDate)
 
 	if err := s.sanitizeAndValidate(ord, &formmap.ValidationError{Errors: formmap.Errors{}}); err != nil {
 		return nil, err

@@ -492,6 +492,68 @@ func (_c *MockOrderRepository_GetOrdersByClientID_Call) RunAndReturn(run func(cl
 	return _c
 }
 
+// GetOrdersByCraftsmanID provides a mock function for the type MockOrderRepository
+func (_mock *MockOrderRepository) GetOrdersByCraftsmanID(craftsmanID string) ([]order.Order, error) {
+	ret := _mock.Called(craftsmanID)
+
+	if len(ret) == 0 {
+		panic("no return value specified for GetOrdersByCraftsmanID")
+	}
+
+	var r0 []order.Order
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(string) ([]order.Order, error)); ok {
+		return returnFunc(craftsmanID)
+	}
+	if returnFunc, ok := ret.Get(0).(func(string) []order.Order); ok {
+		r0 = returnFunc(craftsmanID)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).([]order.Order)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(string) error); ok {
+		r1 = returnFunc(craftsmanID)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockOrderRepository_GetOrdersByCraftsmanID_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GetOrdersByCraftsmanID'
+type MockOrderRepository_GetOrdersByCraftsmanID_Call struct {
+	*mock.Call
+}
+
+// GetOrdersByCraftsmanID is a helper method to define mock.On call
+//   - craftsmanID string
+func (_e *MockOrderRepository_Expecter) GetOrdersByCraftsmanID(craftsmanID any) *MockOrderRepository_GetOrdersByCraftsmanID_Call {
+	return &MockOrderRepository_GetOrdersByCraftsmanID_Call{Call: _e.mock.On("GetOrdersByCraftsmanID", craftsmanID)}
+}
+
+func (_c *MockOrderRepository_GetOrdersByCraftsmanID_Call) Run(run func(craftsmanID string)) *MockOrderRepository_GetOrdersByCraftsmanID_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 string
+		if args[0] != nil {
+			arg0 = args[0].(string)
+		}
+		run(
+			arg0,
+		)
+	})
+	return _c
+}
+
+func (_c *MockOrderRepository_GetOrdersByCraftsmanID_Call) Return(orders []order.Order, err error) *MockOrderRepository_GetOrdersByCraftsmanID_Call {
+	_c.Call.Return(orders, err)
+	return _c
+}
+
+func (_c *MockOrderRepository_GetOrdersByCraftsmanID_Call) RunAndReturn(run func(craftsmanID string) ([]order.Order, error)) *MockOrderRepository_GetOrdersByCraftsmanID_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // UpdateOrderByID provides a mock function for the type MockOrderRepository
 func (_mock *MockOrderRepository) UpdateOrderByID(id string, ord *order.Order, opts ...order.RetrieveOptsFunc) (*order.Order, error) {
 	// order.RetrieveOptsFunc

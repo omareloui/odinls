@@ -50,6 +50,17 @@ type Order struct {
 	CheckoutToken string `json:"-" bson:"checkout_token,omitempty"`
 
 	Timeline Timeline `json:"timeline" bson:"timeline"`
+	// StatusHistory records every status change, oldest first.
+	StatusHistory []StatusChange `json:"status_history,omitzero" bson:"status_history,omitempty"`
+
+	// MaterialsCommittedAt is when materials were bought or cut for the
+	// order (zero = not yet). Canceling after that forfeits the deposit.
+	// No omitempty: staff can clear it.
+	MaterialsCommittedAt time.Time `json:"materials_committed_at,omitzero" bson:"materials_committed_at"`
+	// CanceledBy is who canceled the order (empty unless canceled).
+	CanceledBy CanceledByEnum `json:"canceled_by,omitzero" bson:"canceled_by,omitempty"`
+	// Refunds are the deposit refunds staff paid back.
+	Refunds []Refund `json:"refunds,omitzero" bson:"refunds,omitempty"`
 
 	CreatedAt time.Time `json:"created_at" bson:"created_at,omitempty"`
 	UpdatedAt time.Time `json:"updated_at" bson:"updated_at,omitempty"`
@@ -142,6 +153,10 @@ type ItemSnapshot struct {
 	Price float64 `json:"price" bson:"price" validate:"required,gte=0"`
 
 	TimeToCraft time.Duration `json:"time_to_craft" bson:"time_to_craft,omitempty"`
+
+	// StockReserved means the item took in-stock units at checkout, which
+	// go back to stock if the order is canceled.
+	StockReserved bool `json:"-" bson:"stock_reserved,omitempty"`
 }
 
 func (o *Order) RefView() string {
