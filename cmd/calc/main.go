@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/charmbracelet/huh"
+	"github.com/omareloui/odinls/internal/application/core/material"
 	"github.com/omareloui/odinls/internal/application/core/product"
 	"github.com/omareloui/odinls/internal/logger"
 	"go.uber.org/zap"
@@ -22,7 +23,6 @@ var (
 )
 
 func main() {
-	hourlyRate := "60"
 	var timeToCraft string
 
 	var leatherUsageInFeet string
@@ -40,8 +40,7 @@ func main() {
 			huh.NewInput().Title("Thread Cost").Value(&thread),
 		),
 		huh.NewGroup(
-			huh.NewInput().Title("Time to craft").Value(&timeToCraft),
-			huh.NewInput().Title("Hourly Rate").Value(&hourlyRate),
+			huh.NewInput().Title("Time to craft (hours)").Value(&timeToCraft),
 		),
 	)
 
@@ -52,12 +51,23 @@ func main() {
 	}
 
 	v := product.Variant{
-		TimeToCraft:   floatToDuration(parseFloat(timeToCraft)),
-		MaterialsCost: parseFloat(leatherUsageInFeet)*parseFloat(leatherPricePerFeet) + parseFloat(hardware) + parseFloat(thread) + parseFloat(transportation),
+		TimeToCraft: floatToDuration(parseFloat(timeToCraft)),
+		MaterialUsage: []product.MaterialUsage{
+			usage(parseFloat(leatherUsageInFeet), parseFloat(leatherPricePerFeet)),
+			usage(1, parseFloat(hardware)),
+			usage(1, parseFloat(transportation)),
+			usage(1, parseFloat(thread)),
+		},
 	}
 
-	fmt.Printf("Estimated Price: £E %s\n", formatNum(v.EstPrice(parseFloat(hourlyRate))))
-	fmt.Printf("Estimated Wholesale Price: £E %s\n", formatNum(v.EstWholesalePrice(parseFloat(hourlyRate))))
+	fmt.Printf("Estimated Price: £E %s\n", formatNum(v.EstPrice()))
+	fmt.Printf("Estimated Wholesale Price: £E %s\n", formatNum(v.EstWholesalePrice()))
+}
+
+// usage is an ad-hoc material usage costing qty × pricePerUnit, so the
+// calculator prices variants exactly like the app does.
+func usage(qty, pricePerUnit float64) product.MaterialUsage {
+	return product.MaterialUsage{Quantity: qty, Material: &material.Material{PricePerUnit: pricePerUnit}}
 }
 
 func floatToDuration(f float64) time.Duration {
