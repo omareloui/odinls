@@ -14,29 +14,29 @@ import (
 	"strconv"
 )
 
-// CartLink is the header's cart link with its item count. oob swaps it in
+// CartLink is the header's Bag link with its item count. oob swaps it in
 // place after a cart change.
 templ CartLink(count int, oob bool) {
 	<a
 		id="cart-link"
 		href="/cart"
-		class="btn btn-ghost relative px-3"
-		aria-label={ "Cart, " + pluralize(count, "item") }
+		class="header-link"
+		aria-label={ "Bag, " + pluralize(count, "item") }
 		if oob {
 			hx-swap-oob="true"
 		}
 	>
-		Cart
+		Bag
 		if count > 0 {
-			<span class="ml-1 inline-flex min-w-5 items-center justify-center rounded-full bg-cognac px-1.5 text-xs font-semibold tabular-nums text-parchment">{ strconv.Itoa(count) }</span>
+			<span class="inline-grid h-5 min-w-5 place-items-center rounded-full bg-chalk px-1.5 text-[0.7rem] tracking-normal tabular-nums text-cobalt">{ strconv.Itoa(count) }</span>
 		}
 	</a>
 }
 
-// cartLinkLoader loads the cart link after the page renders, so pages
+// cartLinkLoader loads the Bag link after the page renders, so pages
 // don't wait on the cart.
 templ cartLinkLoader() {
-	<a id="cart-link" href="/cart" class="btn btn-ghost px-3" hx-get="/cart/count" hx-trigger="load" hx-swap="outerHTML">Cart</a>
+	<a id="cart-link" href="/cart" class="header-link" hx-get="/cart/count" hx-trigger="load" hx-swap="outerHTML">Bag</a>
 }
 
 // AddToCartStatus is the result of adding to the cart, under the button.

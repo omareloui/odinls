@@ -26,6 +26,7 @@ func New(h handler.Handler, uploadDir string) Router {
 	mux.Handle("GET /products", rt.pub(h.GetShop))
 	mux.Handle("GET /products/{slug}", rt.pub(h.GetShopProduct))
 	mux.Handle("GET /about", rt.pub(h.GetAbout))
+	mux.Handle("GET "+views.CarePath, rt.pub(h.GetCare))
 	mux.Handle("GET /sitemap.xml", rt.plain(h.Sitemap))
 	mux.Handle("GET /robots.txt", rt.plain(h.Robots))
 

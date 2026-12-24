@@ -94,6 +94,17 @@ func priceLabel(p *product.PublicProduct) string {
 	return formatEGP(lo)
 }
 
+// heroPiece is the landing hero's piece: the first featured product with a
+// photo.
+func heroPiece(featured []product.PublicProduct) (*product.PublicProduct, product.Image, bool) {
+	for i := range featured {
+		if img, ok := featured[i].CoverImage(); ok {
+			return &featured[i], img, true
+		}
+	}
+	return nil, product.Image{}, false
+}
+
 // srcset lists an image's stored renditions for the srcset attribute.
 func srcset(img product.Image) string {
 	parts := make([]string, 0, len(product.ImageSizes))

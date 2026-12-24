@@ -7,125 +7,114 @@ import (
 	"strconv"
 )
 
-const landingDescription = "Handcrafted full-grain leather goods — wallets, bags and accessories cut, hand-stitched and finished in our atelier in Egypt."
+const landingDescription = "Leather goods saddle stitched by hand, one piece at a time, at the " + BrandName + " atelier in Egypt."
 
-// LandingPage is the storefront home.
-templ LandingPage(accessClaims *jwtadapter.AccessClaims, featured []product.PublicProduct, categories []product.CategorySummary) {
-	@storefrontLayout(accessClaims, PageMeta{Title: siteName + " · Handcrafted leather goods", Description: landingDescription, Path: "/"}) {
-		<section class="mx-auto max-w-3xl px-4 pt-16 pb-14 text-center md:px-6 md:pt-28">
-			@phryxMark("mx-auto size-20 md:size-28 text-cobalt")
-			<p class="eyebrow mt-8">Handcrafted leather goods</p>
-			<h1 class="mt-4 font-display text-5xl font-semibold leading-[1.05] md:text-7xl">
-				Made slowly.
-				<br/>
-				<span class="italic text-cognac">Made to last.</span>
-			</h1>
-			<p class="mx-auto mt-6 max-w-xl text-walnut leading-relaxed">
-				Full-grain hides, hand-stitched seams and burnished edges — each piece cut,
-				shaped and finished by hand in our atelier.
-			</p>
-			<div class="mt-10 flex flex-wrap justify-center gap-3" hx-boost="true">
-				<a href="/products" class="btn btn-primary px-8">Shop the collection</a>
-				<a href="/about" class="btn btn-secondary px-8">Our story</a>
+// LandingPage is the storefront home (brand guide §9): hero, the pieces,
+// the atelier. The header and footer come from the layout.
+templ LandingPage(accessClaims *jwtadapter.AccessClaims, featured []product.PublicProduct) {
+	@storefrontLayout(accessClaims, PageMeta{Title: siteName + " · " + BrandTagline, Description: landingDescription, Path: "/"}) {
+		<section class="mx-auto grid max-w-6xl items-center gap-10 px-4 pt-12 pb-16 md:grid-cols-2 md:gap-16 md:px-6 md:pt-20 md:pb-24">
+			<div class="text-center md:text-left">
+				@phryxMark("mx-auto size-14 text-cobalt md:mx-0 md:size-16")
+				<h1 class="mt-8 text-balance text-headline">Two needles, one hole.</h1>
+				<p class="mx-auto mt-6 max-w-md text-balance text-lg text-ink/75 md:mx-0">
+					Saddle stitched by hand, one piece at a time.
+				</p>
+				<div class="mt-10" hx-boost="true">
+					<a href="/products" class="btn btn-primary px-8">See the pieces</a>
+				</div>
 			</div>
+			@heroPhoto(featured)
 		</section>
 		if len(featured) > 0 {
-			<section class="mx-auto max-w-6xl px-4 py-10 md:px-6">
-				@sectionHeading("From the workbench", "Featured pieces", "/products", "See all")
-				@productGrid(featured)
-			</section>
-		}
-		if len(categories) > 0 {
-			<section class="mx-auto max-w-6xl px-4 py-10 md:px-6">
-				@sectionHeading("Browse", "Shop by category", "", "")
-				<div class="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4" hx-boost="true">
-					for _, c := range categories {
-						@categoryTile(c)
+			<section class="mx-auto max-w-6xl px-4 pb-20 md:px-6 md:pb-28">
+				@sectionHeading("Made one at a time", "The pieces", "/products", "See all")
+				<ul class="grid gap-x-6 gap-y-12 sm:grid-cols-3" hx-boost="true">
+					for i := range featured {
+						<li>
+							@productCard(&featured[i], "(min-width: 1152px) 368px, (min-width: 640px) 33vw, 100vw")
+						</li>
 					}
-				</div>
+				</ul>
 			</section>
 		}
-		<section class="mx-auto max-w-6xl px-4 py-10 md:px-6">
-			<div class="grid gap-px overflow-hidden rounded-sm border border-vellum bg-vellum sm:grid-cols-3">
-				@pillar("Full-grain", "Only the strongest layer of the hide, aged to a rich patina.")
-				@pillar("Saddle-stitched", "Two needles, waxed linen thread — seams that outlive machines.")
-				@pillar("Hand-finished", "Edges sanded, dyed and burnished by hand, layer after layer.")
-			</div>
-		</section>
-		<section class="mx-auto max-w-6xl px-4 py-10 md:px-6">
-			<div class="card stitch grid gap-6 p-8 md:grid-cols-[1fr_auto] md:items-center md:p-12">
-				<div class="relative z-10">
-					<p class="eyebrow">The atelier</p>
-					<h2 class="mt-2 text-3xl md:text-4xl">A small workshop, one piece at a time.</h2>
-					<p class="mt-4 max-w-2xl leading-relaxed text-walnut">
-						Every { BrandName } piece starts as a hide on our bench and ends in your hands — no
-						production line, no shortcuts. Most pieces are made to order, so yours is
-						cut for you.
+		<section class="-mb-20 bg-ink text-chalk">
+			<div class="mx-auto max-w-3xl px-4 py-20 text-center md:px-6 md:py-28">
+				<p class="eyebrow text-mist">The atelier</p>
+				<h2 class="mt-4 text-section text-chalk">No machine touches the seam.</h2>
+				<div class="mx-auto mt-8 grid max-w-xl gap-4 text-chalk/80">
+					<p>
+						Every seam is saddle stitched. Two needles pass through each hole from
+						opposite sides, so if one thread breaks, the other still holds.
+					</p>
+					<p>
+						Our name comes from Phrygia and its old leatherworking tradition. We keep
+						to its pace: cut, stitched and finished by hand, one piece at a time.
 					</p>
 				</div>
-				<div class="relative z-10" hx-boost="true">
-					<a href="/about" class="btn btn-secondary px-8">Read our story</a>
-				</div>
+				<a
+					href="/about"
+					class="mt-10 inline-block border-b border-chalk/40 pb-1 text-label uppercase tracking-[0.3em] text-chalk transition-colors hover:border-chalk"
+					hx-boost="true"
+				>About the atelier</a>
 			</div>
 		</section>
 	}
 }
 
-templ sectionHeading(eyebrow, title, href, linkText string) {
-	<div class="mb-6 flex items-end justify-between gap-4">
-		<div>
-			<p class="eyebrow">{ eyebrow }</p>
-			<h2 class="mt-1 text-3xl md:text-4xl">{ title }</h2>
+// heroPhoto is the first featured piece's photo, or a chalk panel with the
+// mark until there is one. The frame's aspect ratio keeps the layout still.
+templ heroPhoto(featured []product.PublicProduct) {
+	if p, img, ok := heroPiece(featured); ok {
+		<a href={ productURL(p.Slug) } class="relative block aspect-[4/5] overflow-hidden bg-chalk-light" hx-boost="true">
+			<img
+				src={ img.URL(product.ImageLarge) }
+				srcset={ srcset(img) }
+				sizes="(min-width: 1152px) 544px, (min-width: 768px) 50vw, 100vw"
+				alt={ imgAlt(img, p.Name) }
+				fetchpriority="high"
+				class="absolute inset-0 size-full object-cover"
+			/>
+		</a>
+	} else {
+		<div class="grid aspect-[4/5] place-items-center bg-chalk-light">
+			@phryxMark("size-24 text-cobalt md:size-32")
 		</div>
-		if href != "" {
-			<a href={ templ.SafeURL(href) } class="link shrink-0 text-sm" hx-boost="true">{ linkText } →</a>
-		}
-	</div>
+	}
 }
 
-templ categoryTile(c product.CategorySummary) {
-	<a href={ templ.SafeURL(ShopQuery{Category: c.Category}.URL()) } class="group block">
-		<div class="photo-frame aspect-[4/5]">
-			if c.Cover.ID != "" {
-				<img
-					src={ c.Cover.URL(product.ImageMedium) }
-					srcset={ srcset(c.Cover) }
-					sizes="(min-width: 1024px) 25vw, (min-width: 768px) 33vw, 50vw"
-					alt=""
-					loading="lazy"
-					class="size-full object-cover transition-transform duration-500 group-hover:scale-105"
-				/>
-			} else {
-				<div class="photo-placeholder">
-					@markPlaceholder("size-16")
-				</div>
-			}
-			<div class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-espresso/80 to-transparent p-4 pt-12">
-				<p class="font-display text-2xl font-semibold text-parchment">{ c.Category.View() }</p>
-				<p class="text-xs uppercase tracking-[0.18em] text-parchment/70">{ pluralize(c.Count, "piece") }</p>
-			</div>
+templ sectionHeading(eyebrow, title, href, linkText string) {
+	<div class="mb-10 flex items-end justify-between gap-4">
+		<div>
+			<p class="eyebrow">{ eyebrow }</p>
+			<h2 class="mt-2 text-section">{ title }</h2>
 		</div>
-	</a>
+		if href != "" {
+			<a href={ templ.SafeURL(href) } class="link shrink-0 text-sm" hx-boost="true">{ linkText }</a>
+		}
+	</div>
 }
 
 templ productGrid(prods []product.PublicProduct) {
 	<ul class="grid grid-cols-2 gap-x-4 gap-y-8 md:grid-cols-3 lg:grid-cols-4" hx-boost="true">
 		for i := range prods {
 			<li>
-				@productCard(&prods[i])
+				@productCard(&prods[i], "(min-width: 1024px) 25vw, (min-width: 768px) 33vw, 50vw")
 			</li>
 		}
 	</ul>
 }
 
-templ productCard(p *product.PublicProduct) {
+// productCard is a piece's photo, name (Italiana) and price (Jost). sizes is
+// the image's sizes attribute for the grid it sits in.
+templ productCard(p *product.PublicProduct, sizes string) {
 	<a href={ productURL(p.Slug) } class="group block">
 		<div class="photo-frame aspect-[4/5]">
 			if cover, ok := p.CoverImage(); ok {
 				<img
 					src={ cover.URL(product.ImageMedium) }
 					srcset={ srcset(cover) }
-					sizes="(min-width: 1024px) 25vw, (min-width: 768px) 33vw, 50vw"
+					sizes={ sizes }
 					alt={ imgAlt(cover, p.Name) }
 					loading="lazy"
 					class="size-full object-cover transition-transform duration-500 group-hover:scale-105"
@@ -136,13 +125,13 @@ templ productCard(p *product.PublicProduct) {
 				</div>
 			}
 			if !p.Available() {
-				<span class="badge badge-neutral absolute left-3 top-3 bg-linen/90">Sold out</span>
+				<span class="badge badge-neutral absolute left-3 top-3 bg-chalk-light/90">Sold out</span>
 			}
 		</div>
-		<div class="mt-3">
-			<p class="text-[0.7rem] uppercase tracking-[0.18em] text-walnut/70">{ p.Category.View() }</p>
-			<h3 class="mt-0.5 text-xl leading-snug transition-colors group-hover:text-cognac">{ p.Name }</h3>
-			<p class="mt-1 text-sm font-medium tabular-nums text-walnut">{ priceLabel(p) }</p>
+		<div class="mt-4">
+			<p class="text-[0.7rem] uppercase tracking-[0.3em] text-ink/60">{ p.Category.View() }</p>
+			<h3 class="mt-1 text-2xl leading-snug transition-colors group-hover:text-cobalt">{ p.Name }</h3>
+			<p class="mt-1 text-sm tabular-nums tracking-[0.08em] text-ink/75">{ priceLabel(p) }</p>
 		</div>
 	</a>
 }
@@ -469,6 +458,25 @@ templ AboutPage(accessClaims *jwtadapter.AccessClaims) {
 			</div>
 			<div class="mt-12 flex flex-wrap gap-3" hx-boost="true">
 				<a href="/products" class="btn btn-primary px-8">Shop the collection</a>
+			</div>
+		</article>
+	}
+}
+
+// CarePage is the care card (brand guide §8).
+templ CarePage(accessClaims *jwtadapter.AccessClaims) {
+	@storefrontLayout(accessClaims, PageMeta{Title: pageTitle("Care"), Description: "Looking after a " + BrandName + " piece: keep it dry, condition it sparingly, and let it mark with use.", Path: CarePath}) {
+		<article class="mx-auto max-w-xl px-4 pt-14 text-center md:px-6 md:pt-20">
+			@phryxMark("mx-auto size-12 text-cobalt")
+			<p class="eyebrow mt-8">Care</p>
+			<h1 class="page-title mt-2">Looking after leather</h1>
+			<div class="card mt-12 grid gap-6 px-8 py-10 text-left text-lg md:px-12">
+				<p>Keep it dry. If it gets wet, let it dry slowly, away from heat.</p>
+				<p>Condition it sparingly, a few times a year.</p>
+				<p>Marks and a deeper colour come with use. They are yours.</p>
+			</div>
+			<div class="mt-12" hx-boost="true">
+				<a href="/products" class="btn btn-secondary px-8">See the pieces</a>
 			</div>
 		</article>
 	}

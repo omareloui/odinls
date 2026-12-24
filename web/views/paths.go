@@ -37,6 +37,9 @@ const (
 // CustomRequestPath is the custom request form.
 const CustomRequestPath = "/custom"
 
+// CarePath is the leather care page.
+const CarePath = "/care"
+
 // AccountRequestPath is a customer's custom request page (or a path under
 // it), e.g. AccountRequestPath(ref, "accept").
 func AccountRequestPath(ref string, rest ...string) string {

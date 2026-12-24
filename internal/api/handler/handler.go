@@ -21,6 +21,7 @@ type Handler interface {
 	GetShop(w http.ResponseWriter, r *http.Request) (templ.Component, error)
 	GetShopProduct(w http.ResponseWriter, r *http.Request) (templ.Component, error)
 	GetAbout(w http.ResponseWriter, r *http.Request) (templ.Component, error)
+	GetCare(w http.ResponseWriter, r *http.Request) (templ.Component, error)
 
 	GetDashboardHome(w http.ResponseWriter, r *http.Request) (templ.Component, error)
 

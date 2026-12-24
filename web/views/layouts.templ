@@ -37,10 +37,18 @@ func dashboardNavFor(access *jwtadapter.AccessClaims) []navEntry {
 	return nav
 }
 
+// The public header splits its links around the wordmark (brand guide §9).
+var (
+	headerNavLeft  = []navEntry{{"/products", "Shop"}, {"/about", "Atelier"}}
+	headerNavRight = []navEntry{{CarePath, "Care"}}
+)
+
+// storeNav is every public page link, for the mobile menu and the footer.
 var storeNav = []navEntry{
 	{"/products", "Shop"},
+	{"/about", "Atelier"},
+	{CarePath, "Care"},
 	{CustomRequestPath, "Custom orders"},
-	{"/about", "Our atelier"},
 }
 
 // htmlShell is the document skeleton (head, SEO tags, scripts, htmx hooks)
@@ -207,71 +215,128 @@ templ sidebar(access *jwtadapter.AccessClaims) {
 	</aside>
 }
 
+// publicHeader is the cobalt bar: Shop and Atelier, the centred wordmark,
+// Care, Bag and the account. Below lg it shows the mark, a menu button and
+// the Bag, with the links in a chalk sheet.
 templ publicHeader(accessClaims *jwtadapter.AccessClaims) {
-	<header class="sticky top-0 z-30 border-b border-brass/25 bg-linen/85 backdrop-blur-sm" x-data="{ open: false }">
-		<div class="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3 md:px-6">
-			@wordmark("/", false)
-			<nav hx-boost="true" class="hidden items-center gap-1 md:flex" aria-label="Main">
-				for _, e := range storeNav {
-					<a href={ e.Href } class="btn btn-ghost px-3">{ e.Label }</a>
-				}
-			</nav>
-			<div class="flex items-center gap-2">
-				if accessClaims != nil {
-					@cartLinkLoader()
-				}
-				<div hx-boost="true" class="hidden items-center gap-2 md:flex">
-					@accountLinks(accessClaims)
-				</div>
+	<header class="sticky top-0 z-30 bg-cobalt text-chalk" x-data="{ open: false }" @keydown.escape.window="open = false">
+		<div class="mx-auto grid h-16 max-w-6xl grid-cols-[1fr_auto_1fr] items-center gap-4 px-4 md:px-6 lg:h-20">
+			<div class="flex items-center">
 				<button
 					type="button"
-					class="btn btn-ghost px-3 md:hidden"
-					aria-label="Toggle menu"
+					class="header-link -ml-1 px-1 lg:hidden"
+					aria-controls="site-menu"
 					:aria-expanded="open"
 					@click="open = !open"
 				>
 					<span x-text="open ? 'Close' : 'Menu'">Menu</span>
 				</button>
+				<nav hx-boost="true" class="hidden items-center gap-10 lg:flex" aria-label="Main">
+					for _, e := range headerNavLeft {
+						<a href={ e.Href } class="header-link">{ e.Label }</a>
+					}
+				</nav>
+			</div>
+			<a href="/" class="flex justify-center" aria-label={ siteName + " home" }>
+				<span class="lg:hidden">
+					@phryxMark("size-9 text-chalk")
+				</span>
+				<span class="hidden lg:inline-flex">
+					@wordmarkHorizontal(wordmarkReversed)
+				</span>
+			</a>
+			<div class="flex items-center justify-end gap-10">
+				<nav hx-boost="true" class="hidden items-center gap-10 lg:flex" aria-label="Help">
+					for _, e := range headerNavRight {
+						<a href={ e.Href } class="header-link">{ e.Label }</a>
+					}
+				</nav>
+				if accessClaims != nil {
+					@cartLinkLoader()
+				} else {
+					@CartLink(0, false)
+				}
+				<div class="hidden lg:block">
+					@accountMenu(accessClaims)
+				</div>
 			</div>
 		</div>
-		<div x-cloak x-show="open" x-collapse class="border-t border-vellum md:hidden">
-			<nav hx-boost="true" class="grid gap-1 px-4 py-4" aria-label="Main">
+		<div id="site-menu" x-cloak x-show="open" x-collapse class="border-b border-mist bg-chalk text-ink lg:hidden">
+			<nav hx-boost="true" class="mx-auto grid max-w-6xl px-4 py-4 md:px-6" aria-label="Menu">
 				for _, e := range storeNav {
-					<a href={ e.Href } class="btn btn-ghost justify-start">{ e.Label }</a>
+					<a href={ e.Href } class="sheet-link">{ e.Label }</a>
 				}
-				<div class="mt-2 flex flex-wrap gap-2 border-t border-vellum pt-4">
-					@accountLinks(accessClaims)
+				<div class="mt-3 grid border-t border-mist pt-3">
+					@accountSheetLinks(accessClaims)
 				</div>
 			</nav>
 		</div>
 	</header>
 }
 
-templ accountLinks(accessClaims *jwtadapter.AccessClaims) {
+// accountMenu is the header's account link: Sign in, or a small menu with
+// the dashboard (staff), the account and sign out.
+templ accountMenu(accessClaims *jwtadapter.AccessClaims) {
 	if accessClaims == nil {
-		<a href="/login" class="btn btn-ghost">Sign in</a>
-		<a href="/register" class="btn btn-secondary">Register</a>
+		<a href="/login" class="header-link" hx-boost="true">Sign in</a>
 	} else {
-		if accessClaims.IsStaff() {
-			<a href={ DashURL() } class="btn btn-secondary">Dashboard</a>
-		}
-		<a href={ templ.SafeURL(AccountRoot) } class="btn btn-ghost">Account</a>
-		<button hx-post="/logout" class="btn btn-ghost">Sign out</button>
+		<div class="relative" x-data="{ menu: false }" @click.outside="menu = false" @keydown.escape="menu = false">
+			<button
+				type="button"
+				class="header-link"
+				aria-haspopup="true"
+				aria-controls="account-menu"
+				:aria-expanded="menu"
+				@click="menu = !menu"
+			>Account</button>
+			<div
+				id="account-menu"
+				x-cloak
+				x-show="menu"
+				x-transition.opacity
+				class="absolute right-0 top-full mt-5 grid w-52 border border-mist bg-chalk-light py-2 text-ink shadow-[0_8px_24px_-12px_rgba(17,17,20,0.25)]"
+				hx-boost="true"
+			>
+				if accessClaims.IsStaff() {
+					<a href={ DashURL() } class="menu-link">Dashboard</a>
+				}
+				<a href={ templ.SafeURL(AccountRoot) } class="menu-link">Your account</a>
+				<button hx-post="/logout" class="menu-link">Sign out</button>
+			</div>
+		</div>
 	}
 }
 
+// accountSheetLinks are the account links in the mobile menu.
+templ accountSheetLinks(accessClaims *jwtadapter.AccessClaims) {
+	if accessClaims == nil {
+		<a href="/login" class="sheet-link">Sign in</a>
+		<a href="/register" class="sheet-link">Register</a>
+	} else {
+		if accessClaims.IsStaff() {
+			<a href={ DashURL() } class="sheet-link">Dashboard</a>
+		}
+		<a href={ templ.SafeURL(AccountRoot) } class="sheet-link">Your account</a>
+		<button hx-post="/logout" class="sheet-link">Sign out</button>
+	}
+}
+
+// publicFooter is quiet: the wordmark, web and handle, the page links and
+// the store's contact details from settings.
 templ publicFooter() {
 	{{ store := settings.FromContext(ctx) }}
-	<footer class="border-t border-mist/25 bg-espresso text-parchment">
+	<footer class="border-t border-mist bg-chalk-light text-ink">
 		<div class="mx-auto grid max-w-6xl gap-10 px-4 py-14 md:grid-cols-[1.4fr_1fr_1fr] md:px-6">
 			<div>
-				@wordmark("/", true)
-				<p class="mt-5 max-w-sm text-sm leading-relaxed text-parchment/70">
-					Full-grain leather goods, cut, stitched and finished by hand in our atelier in Egypt.
-				</p>
+				@wordmark("/", false)
+				<p class="mt-5 text-label uppercase tracking-[0.3em] text-ink/60">{ BrandTagline }</p>
+				<ul class="mt-6 grid gap-1 text-sm">
+					<li><a href={ templ.SafeURL(BrandURL) } class="footer-link">{ BrandDomain }</a></li>
+					<li><a href={ templ.SafeURL(BrandInstagramURL) } class="footer-link" target="_blank" rel="noopener">{ BrandHandle }</a></li>
+				</ul>
 			</div>
 			<div>
-				<p class="eyebrow text-mist">The shop</p>
+				<p class="eyebrow">The shop</p>
 				<ul class="mt-4 grid gap-2 text-sm" hx-boost="true">
 					for _, e := range storeNav {
 						<li><a href={ e.Href } class="footer-link">{ e.Label }</a></li>
@@ -280,7 +345,7 @@ templ publicFooter() {
 			</div>
 			if store.HasContact() || store.HasSocials() {
 				<div>
-					<p class="eyebrow text-mist">Get in touch</p>
+					<p class="eyebrow">Get in touch</p>
 					<ul class="mt-4 grid gap-2 text-sm">
 						if store.WhatsApp != "" {
 							<li>
@@ -293,14 +358,14 @@ templ publicFooter() {
 							<li><a href={ templ.SafeURL("mailto:" + store.Email) } class="footer-link break-all">{ store.Email }</a></li>
 						}
 						if store.Address != "" {
-							<li class="whitespace-pre-line text-parchment/70">
+							<li class="whitespace-pre-line text-ink/70">
 								{ store.Address }
 								if store.MapsURL != "" {
-									<a href={ templ.SafeURL(store.MapsURL) } class="footer-link mt-1 block" target="_blank" rel="noopener">Open in Maps →</a>
+									<a href={ templ.SafeURL(store.MapsURL) } class="footer-link mt-1 block" target="_blank" rel="noopener">Open in Maps</a>
 								}
 							</li>
 						} else if store.MapsURL != "" {
-							<li><a href={ templ.SafeURL(store.MapsURL) } class="footer-link" target="_blank" rel="noopener">Find the atelier →</a></li>
+							<li><a href={ templ.SafeURL(store.MapsURL) } class="footer-link" target="_blank" rel="noopener">Find the atelier</a></li>
 						}
 					</ul>
 					if store.HasSocials() {
@@ -316,9 +381,9 @@ templ publicFooter() {
 				</div>
 			}
 		</div>
-		<div class="border-t border-mist/20">
-			<p class="mx-auto max-w-6xl px-4 py-5 text-xs tracking-wide text-parchment/50 md:px-6">
-				© { currentYear() } { siteName }. Made by hand.
+		<div class="border-t border-mist">
+			<p class="mx-auto max-w-6xl px-4 py-5 text-xs tracking-wide text-ink/65 md:px-6">
+				© { currentYear() } { siteName }
 			</p>
 		</div>
 	</footer>

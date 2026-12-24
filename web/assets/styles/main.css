@@ -219,8 +219,23 @@
   }
 
   /* ---------- storefront ---------- */
+  /* Jost caps labels on the cobalt header bar */
+  .header-link {
+    @apply inline-flex items-center gap-2 py-2 text-label font-normal uppercase tracking-[0.3em] text-chalk/85 transition-colors hover:text-chalk cursor-pointer;
+  }
+
+  /* links in the mobile menu sheet (chalk) */
+  .sheet-link {
+    @apply block w-full py-3 text-left text-label font-normal uppercase tracking-[0.3em] text-ink transition-colors hover:text-cobalt cursor-pointer;
+  }
+
+  /* items in the header's account menu */
+  .menu-link {
+    @apply block w-full px-5 py-2.5 text-left text-label font-normal uppercase tracking-[0.25em] text-ink transition-colors hover:bg-chalk hover:text-cobalt cursor-pointer;
+  }
+
   .footer-link {
-    @apply text-parchment/80 underline decoration-transparent underline-offset-4 transition-colors hover:text-mist hover:decoration-mist/50;
+    @apply text-ink/75 underline decoration-transparent underline-offset-4 transition-colors hover:text-cobalt hover:decoration-cobalt/40;
   }
 
   .pill {

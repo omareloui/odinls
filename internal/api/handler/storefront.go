@@ -15,7 +15,7 @@ import (
 
 const (
 	shopPageSize     = 24
-	landingFeatured  = 8
+	landingFeatured  = 3
 	maxShopPageQuery = 1000
 )
 
@@ -30,13 +30,7 @@ func (h *handler) GetLanding(w http.ResponseWriter, r *http.Request) (templ.Comp
 		return responder.Error(err)
 	}
 
-	categories, err := h.app.ProductService.GetPublishedCategories(ctx, claims)
-	if err != nil {
-		l.Error("getting published categories", zap.Error(err))
-		return responder.Error(err)
-	}
-
-	return responder.OK(responder.WithComponent(views.LandingPage(claims, featured, categories)))
+	return responder.OK(responder.WithComponent(views.LandingPage(claims, featured)))
 }
 
 func (h *handler) GetShop(w http.ResponseWriter, r *http.Request) (templ.Component, error) {
@@ -111,4 +105,8 @@ func (h *handler) GetShopProduct(w http.ResponseWriter, r *http.Request) (templ.
 
 func (h *handler) GetAbout(w http.ResponseWriter, r *http.Request) (templ.Component, error) {
 	return responder.OK(responder.WithComponent(views.AboutPage(getClaims(r.Context()))))
+}
+
+func (h *handler) GetCare(w http.ResponseWriter, r *http.Request) (templ.Component, error) {
+	return responder.OK(responder.WithComponent(views.CarePage(getClaims(r.Context()))))
 }
