@@ -25,7 +25,7 @@ func (h *handler) GetProducts(w http.ResponseWriter, r *http.Request) (templ.Com
 	claims := getClaims(ctx)
 
 	l.Debug("getting the products...", zap.Any("claims", claims))
-	prods, err := h.app.ProductService.GetProducts(ctx, claims)
+	prods, err := h.app.ProductService.GetProducts(ctx, claims, product.WithPopulatedUserMaterial)
 	if err != nil {
 		l.Error("getting the products", zap.Error(err), zap.Any("claims", claims))
 		return responder.Error(err)
@@ -57,7 +57,7 @@ func (h *handler) CreateProduct(w http.ResponseWriter, r *http.Request) (templ.C
 
 	l.Debug("populated the product", zap.Any("product", prod))
 
-	createdProd, err := h.app.ProductService.CreateProduct(ctx, claims, prod)
+	createdProd, err := h.app.ProductService.CreateProduct(ctx, claims, prod, product.WithPopulatedUserMaterial)
 	if err != nil {
 		l.Error("creating the product", zap.Any("product", prod), zap.Error(err))
 		materials, matErr := h.app.MaterialService.GetMaterials(ctx, claims)
@@ -89,7 +89,7 @@ func (h *handler) GetProduct(w http.ResponseWriter, r *http.Request) (templ.Comp
 	id := r.PathValue("id")
 	claims := getClaims(r.Context())
 
-	prod, err := h.app.ProductService.GetProductByID(r.Context(), claims, id)
+	prod, err := h.app.ProductService.GetProductByID(r.Context(), claims, id, product.WithPopulatedUserMaterial)
 	if err != nil {
 		return responder.Error(err)
 	}
@@ -129,7 +129,7 @@ func (h *handler) EditProduct(w http.ResponseWriter, r *http.Request) (templ.Com
 
 	submitted := *prod
 	submitted.ID = id
-	updated, err := h.app.ProductService.UpdateProductByID(r.Context(), claims, id, prod)
+	updated, err := h.app.ProductService.UpdateProductByID(r.Context(), claims, id, prod, product.WithPopulatedUserMaterial)
 	if err != nil {
 		materials, matErr := h.app.MaterialService.GetMaterials(r.Context(), claims)
 		if matErr != nil {
