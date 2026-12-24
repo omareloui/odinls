@@ -19,14 +19,14 @@ var homeTiles = []struct {
 templ DashboardHome(accessClaims *jwtadapter.AccessClaims) {
 	@dashboardLayout(accessClaims, dashTitle("Dashboard")) {
 		@container() {
-			@pageHeader("The atelier", "Welcome back, "+accessClaims.Name.First)
+			@pageHeader(BrandName+" atelier", "Welcome back, "+accessClaims.Name.First)
 			<div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3" hx-boost="true">
 				for _, t := range homeTiles {
-					<a href={ t.Href } class="card stitch group block p-6 transition-shadow hover:shadow-lg">
-						<div class="relative z-10">
-							<h2 class="text-2xl group-hover:text-cognac transition-colors">{ t.Title }</h2>
-							<p class="mt-2 text-sm text-walnut">{ t.Desc }</p>
-							<p class="mt-5 text-xs uppercase tracking-[0.2em] text-brass group-hover:text-cognac transition-colors">Open →</p>
+					<a href={ t.Href } class="card group block p-6 transition-colors hover:border-cobalt">
+						<div>
+							<h2 class="text-xl group-hover:text-cobalt transition-colors">{ t.Title }</h2>
+							<p class="mt-2 text-sm text-ink/70">{ t.Desc }</p>
+							<p class="mt-5 text-[0.7rem] uppercase tracking-[0.25em] text-cobalt">Open →</p>
 						</div>
 					</a>
 				}

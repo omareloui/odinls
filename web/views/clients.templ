@@ -45,7 +45,7 @@ templ Client(client *client.Client) {
 	<article hx-target="this" class="entry-container">
 		<div class="flex items-start justify-between gap-4">
 			<div>
-				<h3 class="text-2xl">{ client.Name }</h3>
+				<h3 class="text-xl">{ client.Name }</h3>
 				<p class="mono-id mt-0.5">{ client.ID }</p>
 			</div>
 			<div class="flex items-center gap-2">
@@ -58,7 +58,7 @@ templ Client(client *client.Client) {
 			</div>
 		</div>
 		if client.Notes != "" {
-			<p class="mt-3 font-display text-lg italic text-walnut">“{ client.Notes }”</p>
+			<p class="mt-3 text-sm text-ink/75 border-l-2 border-mist pl-3">“{ client.Notes }”</p>
 		}
 		if client.HasContactInfo() {
 			<dl class="mt-4 grid gap-4 sm:grid-cols-2">

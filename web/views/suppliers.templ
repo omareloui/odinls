@@ -43,7 +43,7 @@ templ Supplier(supplier *supplier.Supplier) {
 	<article hx-target="this" class="entry-container">
 		<div class="flex flex-wrap items-start justify-between gap-4">
 			<div>
-				<h3 class="text-2xl">{ supplier.Name }</h3>
+				<h3 class="text-xl">{ supplier.Name }</h3>
 				if supplier.Location != "" {
 					<p class="meta">{ supplier.Location }</p>
 				}

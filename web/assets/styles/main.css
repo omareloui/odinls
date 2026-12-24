@@ -117,8 +117,6 @@
     @apply relative bg-chalk-light border border-ink/10;
   }
 
-  /* .stitch is a no-op left on dashboard cards until phase 06 */
-
   .entry-container {
     @apply py-5 px-6 md:px-8;
   }
@@ -212,13 +210,33 @@
     @apply relative border border-ink/10 bg-chalk p-4 md:p-5;
   }
 
-  /* ---------- navigation ---------- */
+  /* ---------- dashboard ---------- */
+  /* a work tool: Italiana only for page titles, Jost for everything else */
+  .dashboard :is(h2, h3, h4) {
+    @apply font-sans font-normal tracking-normal;
+  }
+
+  /* labels in dense data grids: tighter tracking so they don't wrap */
+  .dashboard .meta-label {
+    @apply text-[0.7rem] tracking-[0.12em];
+  }
+
+  .dashboard .empty-title {
+    @apply font-sans text-base text-ink/60;
+  }
+
+  /* sidebar links on ink: chalk text, mist rule when active (never cobalt
+     on ink) */
   .nav-item {
-    @apply flex items-center gap-3 border-l-2 border-transparent py-2 pl-4 pr-3 text-sm tracking-wide text-chalk/70 transition-colors hover:text-chalk hover:border-mist/50;
+    @apply flex items-center gap-3 border-l-2 border-transparent py-2 pl-5 pr-3 text-label font-normal uppercase tracking-[0.2em] text-chalk/70 transition-colors hover:text-chalk hover:border-mist/40;
   }
 
   .nav-item.active {
-    @apply border-mist text-chalk bg-white/5;
+    @apply border-mist bg-chalk/10 text-chalk;
+  }
+
+  .nav-label {
+    @apply text-[0.7rem] font-normal uppercase tracking-[0.3em] text-mist;
   }
 
   /* ---------- storefront ---------- */

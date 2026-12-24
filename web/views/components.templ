@@ -216,7 +216,7 @@ templ alipneErrMessage(msgKey string) {
 templ creationForm(title, postTo, submitStr string, close ...bool) {
 	<div
 		x-data={ fmt.Sprintf("{open: %v, toggle() {this.open = !this.open}}", close == nil || !close[0]) }
-		class="card stitch mb-10 px-6 py-5 md:px-8"
+		class="card mb-10 px-6 py-5 md:px-8"
 		hx-target="this"
 	>
 		<div
@@ -225,19 +225,19 @@ templ creationForm(title, postTo, submitStr string, close ...bool) {
 		>
 			<div>
 				<p class="eyebrow">New entry</p>
-				<h2 class="text-2xl md:text-3xl">{ title }</h2>
+				<h2 class="text-xl">{ title }</h2>
 			</div>
 			<button
 				x-show="!open"
-				class="form-visibility-button border border-brass/60 text-cognac hover:bg-vellum"
+				class="form-visibility-button border border-ink/25 hover:border-cobalt"
 				aria-label="expand form"
 				type="button"
 			>
-				@downIcon("14px", &templ.Attributes{"class": "fill-cognac"})
+				@downIcon("14px", &templ.Attributes{"class": "fill-cobalt"})
 			</button>
 			<button
 				x-show="open"
-				class="form-visibility-button bg-espresso hover:bg-oxblood"
+				class="form-visibility-button bg-ink hover:bg-cobalt"
 				aria-label="collapse form"
 				type="button"
 			>
@@ -304,7 +304,7 @@ templ pageHeader(eyebrow, title string) {
 
 templ sectionTitle(title string) {
 	<div class="flex items-baseline gap-4 mb-5">
-		<h2 class="text-3xl">{ title }</h2>
+		<h2 class="text-label uppercase tracking-[0.3em] text-ink/70">{ title }</h2>
 		<div class="h-px flex-1 bg-mist"></div>
 	</div>
 }

@@ -446,7 +446,7 @@ templ DashRequestsPage(access *jwtadapter.AccessClaims, reqs []customrequest.Cus
 				}
 			</nav>
 			if len(reqs) == 0 {
-				<p class="font-display text-lg text-ink/75">No requests here.</p>
+				<p class="empty-title">No requests here.</p>
 			} else {
 				<ul class="grid gap-3" hx-boost="true">
 					for _, r := range reqs {

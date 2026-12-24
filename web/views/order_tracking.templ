@@ -434,7 +434,7 @@ templ WorkOrderCard(access *jwtadapter.AccessClaims, ord *order.Order, errMsg st
 		<div class="flex flex-wrap items-start justify-between gap-4">
 			<div>
 				<p class="eyebrow">Order { ord.RefView() }</p>
-				<h3 class="text-2xl">
+				<h3 class="text-xl">
 					if ord.CustomerName != "" {
 						{ ord.CustomerName }
 					} else {
@@ -482,7 +482,7 @@ templ WorkOrderCard(access *jwtadapter.AccessClaims, ord *order.Order, errMsg st
 			}
 		</dl>
 		if ord.Note != "" {
-			<p class="mt-3 font-display text-lg text-ink/75">“{ ord.Note }”</p>
+			<p class="mt-3 text-sm text-ink/75 border-l-2 border-mist pl-3">“{ ord.Note }”</p>
 		}
 		@errorMessage(errMsg)
 	</article>

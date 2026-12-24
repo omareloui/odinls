@@ -30,7 +30,7 @@ templ ProductImages(prod *product.Product, open bool, errMsg string) {
 							src={ img.URL(product.ImageThumb) }
 							alt={ img.Alt }
 							loading="lazy"
-							class="h-20 w-20 rounded-sm border border-vellum object-cover"
+							class="h-20 w-20 border border-vellum object-cover"
 						/>
 					</li>
 				}
@@ -44,7 +44,7 @@ templ ProductImages(prod *product.Product, open bool, errMsg string) {
 				hx-target={ "#" + productImagesID(prod.ID) }
 				hx-swap="outerHTML"
 				hx-disabled-elt="find button"
-				class="grid gap-3 rounded-sm border border-dashed border-brass/50 p-4 sm:grid-cols-[1fr_1fr_auto] sm:items-end"
+				class="grid gap-3 border border-dashed border-brass/50 p-4 sm:grid-cols-[1fr_1fr_auto] sm:items-end"
 			>
 				<div>
 					<label class="input-label" for={ "images-" + prod.ID }>Photos (JPEG, PNG or WebP)</label>
@@ -67,7 +67,7 @@ templ ProductImages(prod *product.Product, open bool, errMsg string) {
 				</button>
 			</form>
 			if len(prod.Images) == 0 {
-				<p class="font-display text-lg italic text-walnut/60">No images yet.</p>
+				<p class="text-sm text-ink/55">No images yet.</p>
 			}
 			if len(prod.Images) > 1 {
 				<p class="text-xs text-walnut/70">Drag the photos by their thumbnail to reorder them. The first one is the cover.</p>
@@ -96,7 +96,7 @@ templ ProductImages(prod *product.Product, open bool, errMsg string) {
 }
 
 templ productImageRow(prod *product.Product, img product.Image, first bool) {
-	<li class="grid gap-3 rounded-sm border border-vellum bg-linen p-3 sm:grid-cols-[auto_1fr]">
+	<li class="grid gap-3 border border-vellum bg-linen p-3 sm:grid-cols-[auto_1fr]">
 		<input type="hidden" name="image" value={ img.ID }/>
 		<div class="flex flex-col items-center gap-2">
 			<div data-drag-handle class="cursor-grab active:cursor-grabbing touch-none" title="Drag to reorder">
@@ -105,7 +105,7 @@ templ productImageRow(prod *product.Product, img product.Image, first bool) {
 					alt={ img.Alt }
 					loading="lazy"
 					draggable="false"
-					class="h-28 w-28 rounded-sm border border-vellum object-cover select-none"
+					class="h-28 w-28 border border-vellum object-cover select-none"
 				/>
 			</div>
 			<a href={ templ.SafeURL(img.URL(product.ImageLarge)) } target="_blank" rel="noopener" class="link text-xs">Full size</a>

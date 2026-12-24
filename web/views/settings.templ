@@ -34,7 +34,7 @@ templ SettingsPage(access *jwtadapter.AccessClaims, fd *SettingsFormData) {
 }
 
 templ SettingsForm(fd *SettingsFormData, saved bool) {
-	@form("put", DashPath("settings"), templ.Attributes{"hx-target": "this", "class": "card stitch grid gap-6 px-6 py-6 md:px-8"}) {
+	@form("put", DashPath("settings"), templ.Attributes{"hx-target": "this", "class": "card grid gap-6 px-6 py-6 md:px-8"}) {
 		<div class="relative z-10 grid gap-6">
 			<fieldset class="grid gap-4">
 				<legend class="eyebrow mb-3">Contact</legend>

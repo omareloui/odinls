@@ -257,7 +257,7 @@ templ orderItemFormBody() {
 		}"
 	>
 		<div class="flex items-center justify-between">
-			<h3 class="text-xl">Item <span class="text-brass" x-text="'№ ' + (idx + 1)"></span></h3>
+			<h3 class="text-lg">Item <span class="text-ink/50" x-text="'№ ' + (idx + 1)"></span></h3>
 			<button
 				type="button"
 				@click="rmItem(idx)"
@@ -281,7 +281,7 @@ templ orderItemFormBody() {
 		</div>
 		<div class="flex justify-end gap-6 text-sm text-walnut">
 			<p>Unit price <span class="ml-1 font-medium tabular-nums text-espresso" x-text="`E£ ${variantPrice}`"></span></p>
-			<p>Line total <span class="ml-1 font-display text-lg font-semibold tabular-nums text-espresso" x-text="`E£ ${itemTotal}`"></span></p>
+			<p>Line total <span class="ml-1 text-lg font-normal tabular-nums text-ink" x-text="`E£ ${itemTotal}`"></span></p>
 		</div>
 	</div>
 }
@@ -289,7 +289,7 @@ templ orderItemFormBody() {
 templ orderPriceAddonFormBody() {
 	<div class="subsection grid gap-4">
 		<div class="flex items-center justify-between">
-			<h3 class="text-xl">Addon <span class="text-brass" x-text="'№ ' + (idx + 1)"></span></h3>
+			<h3 class="text-lg">Addon <span class="text-ink/50" x-text="'№ ' + (idx + 1)"></span></h3>
 			<button
 				type="button"
 				@click="rmPriceAddon(idx)"
@@ -326,7 +326,7 @@ templ orderCard(ord *order.Order, errMsg string) {
 		<div class="flex flex-wrap items-start justify-between gap-4">
 			<div>
 				<p class="eyebrow">Order { ord.RefView() }</p>
-				<h3 class="text-2xl">
+				<h3 class="text-xl">
 					if ord.Client != nil {
 						{ ord.Client.Name }
 					} else if ord.CustomerName != "" {
@@ -377,7 +377,7 @@ templ orderCard(ord *order.Order, errMsg string) {
 			</div>
 		</div>
 		if ord.Note != "" {
-			<p class="mt-3 font-display text-lg italic text-walnut">“{ ord.Note }”</p>
+			<p class="mt-3 text-sm text-ink/75 border-l-2 border-mist pl-3">“{ ord.Note }”</p>
 		}
 		if ord.SourceOrStaff() != order.SourceStaff || ord.Deposit.Required() {
 			@orderCheckoutPanel(ord, errMsg)
