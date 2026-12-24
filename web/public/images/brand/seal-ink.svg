@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" fill="#111114">
+  <title>Phryx · Stitched by hand</title>
+  <defs><path id="ring" d="M200 200 m-150 0 a150 150 0 1 1 300 0 a150 150 0 1 1 -300 0"/></defs>
+  <circle cx="200" cy="200" r="192" fill="none" stroke="#111114" stroke-width="3"/>
+  <circle cx="200" cy="200" r="118" fill="none" stroke="#111114" stroke-width="1.5"/>
+  <text font-family="Italiana, Didot, serif" font-size="32" letter-spacing="20.5">
+    <textPath href="#ring">PHRYX · STITCHED BY HAND · </textPath>
+  </text>
+  <g transform="translate(135 135) scale(.65)"><path d="M0 100 A100 100 0 0 1 100 0 V100 Z"/><path d="M200 100 A100 100 0 0 1 100 200 V100 Z"/></g>
+</svg>

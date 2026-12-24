@@ -139,7 +139,7 @@ templ cartLine(l product.CheckoutLine) {
 				<img src={ l.Image.URL(product.ImageThumb) } alt="" loading="lazy" class="size-full object-cover"/>
 			} else {
 				<div class="photo-placeholder">
-					<img src="/images/icons/logo.svg" alt="" class="size-8 opacity-30"/>
+					@markPlaceholder("size-8")
 				</div>
 			}
 		</div>

@@ -68,16 +68,17 @@ templ htmlShell(meta PageMeta) {
 				if meta.Description != "" {
 					<meta property="og:description" content={ meta.Description }/>
 				}
-				if meta.Image != "" {
-					<meta property="og:image" content={ store.AbsURL(meta.Image) }/>
-					<meta name="twitter:card" content="summary_large_image"/>
-				}
+				<meta property="og:image" content={ store.AbsURL(meta.ogImage()) }/>
+				<meta name="twitter:card" content="summary_large_image"/>
 			}
 			<link rel="preconnect" href="https://fonts.googleapis.com"/>
 			<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
-			<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Inter:wght@400;500;600&display=swap"/>
+			<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Inter:wght@400;500;600&family=Italiana&display=swap"/>
 			<link rel="stylesheet" href="/styles/main.css"/>
-			<link rel="icon" type="image/x-svg" href="/images/favicon.svg"/>
+			<link rel="icon" type="image/svg+xml" href="/images/brand/favicon.svg"/>
+			<link rel="icon" type="image/png" sizes="32x32" href="/images/brand/favicon-32.png"/>
+			<link rel="apple-touch-icon" href="/images/brand/apple-touch-icon.png"/>
+			<meta name="theme-color" content="#2233e0"/>
 			<script src="/js/vendor/htmx.lib.js"></script>
 			<script src="/js/vendor/litepicker.lib.js"></script>
 			<script defer src="/js/datepickers.js"></script>
@@ -143,20 +144,15 @@ templ storefrontLayout(accessClaims *jwtadapter.AccessClaims, meta PageMeta) {
 	}
 }
 
+// wordmark is the linked horizontal logo; light is the reversed (chalk)
+// version for dark backgrounds.
 templ wordmark(href templ.SafeURL, light bool) {
-	<a href={ href } class="group flex items-center gap-3">
+	<a href={ href } class="group inline-flex" aria-label={ siteName + " home" }>
 		if light {
-			<img src="/images/icons/logo_white.svg" alt="" class="size-11 opacity-90 transition-opacity group-hover:opacity-100"/>
+			@wordmarkHorizontal(wordmarkReversed)
 		} else {
-			<img src="/images/icons/logo.svg" alt="" class="size-11"/>
+			@wordmarkHorizontal(wordmarkColor)
 		}
-		<span class="leading-none">
-			<span
-				class={ "block font-display text-2xl font-semibold tracking-wide",
-					templ.KV("text-parchment", light), templ.KV("text-espresso", !light) }
-			>{ BrandName }</span>
-			<span class="eyebrow block mt-1 text-[0.6rem]">{ BrandDescriptor }</span>
-		</span>
 	</a>
 }
 

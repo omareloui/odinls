@@ -14,6 +14,9 @@ import (
 
 const siteName = BrandName + " " + BrandDescriptor
 
+// defaultOGImage is the sharing image for pages without their own.
+const defaultOGImage = "/images/brand/og-default.png"
+
 // PageMeta describes a page for the document head: title, SEO and sharing
 // tags.
 type PageMeta struct {
@@ -22,7 +25,8 @@ type PageMeta struct {
 	// Path is the page's canonical path (e.g. "/products/wallet"). When set,
 	// the canonical link and OpenGraph tags are rendered.
 	Path string
-	// Image is the sharing image URL (absolute or site-relative).
+	// Image is the sharing image URL (absolute or site-relative); the brand
+	// image when empty.
 	Image   string
 	NoIndex bool
 	// Type is the OpenGraph type, "website" when empty.
@@ -34,6 +38,14 @@ func (m PageMeta) ogType() string {
 		return "website"
 	}
 	return m.Type
+}
+
+// ogImage is the sharing image, the brand image when the page has none.
+func (m PageMeta) ogImage() string {
+	if m.Image == "" {
+		return defaultOGImage
+	}
+	return m.Image
 }
 
 func pageTitle(parts ...string) string {

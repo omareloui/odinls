@@ -1,0 +1,70 @@
+package views
+
+// wordmarkVariant is a colour version of the logo (brand guide §3).
+type wordmarkVariant string
+
+const (
+	// wordmarkColor is the cobalt mark with ink lettering, on light backgrounds.
+	wordmarkColor wordmarkVariant = "color"
+	// wordmarkReversed is all chalk, on cobalt, ink or dark photos.
+	wordmarkReversed wordmarkVariant = "reversed"
+	// wordmarkInk is one colour, for single-colour use.
+	wordmarkInk wordmarkVariant = "ink"
+)
+
+func (v wordmarkVariant) markClass() string {
+	switch v {
+	case wordmarkReversed:
+		return "text-chalk"
+	case wordmarkInk:
+		return "text-ink"
+	default:
+		return "text-cobalt"
+	}
+}
+
+func (v wordmarkVariant) textClass() string {
+	if v == wordmarkReversed {
+		return "text-chalk"
+	}
+	return "text-ink"
+}
+
+// phryxMark is the brand mark: two quarter circles meeting at one point
+// (brand guide §2). Its colour is the text colour, so pass text-cobalt,
+// text-chalk or text-ink in class. Never add a gap, overlap or outline.
+templ phryxMark(class string) {
+	<svg viewBox="0 0 200 200" class={ "shrink-0", class } fill="currentColor" aria-hidden="true">
+		<path d="M0 100 A100 100 0 0 1 100 0 V100 Z"></path>
+		<path d="M200 100 A100 100 0 0 1 100 200 V100 Z"></path>
+	</svg>
+}
+
+// brandName is the PHRYX lettering. The negative right margin cancels the
+// last letter's tracking so the name centres optically.
+templ brandName(class string) {
+	<span class={ "font-wordmark uppercase leading-none tracking-[0.42em] -mr-[0.42em]", class }>{ BrandName }</span>
+}
+
+// wordmarkHorizontal is the mark left, name right lockup (header, sidebar).
+// The gap is a quarter of the mark's width, the guide's clear space.
+templ wordmarkHorizontal(v wordmarkVariant) {
+	<span class="inline-flex items-center gap-3">
+		@phryxMark("size-10 " + v.markClass())
+		@brandName("text-[1.7rem] " + v.textClass())
+	</span>
+}
+
+// wordmarkStacked is the primary logo: mark above name, descriptor under.
+templ wordmarkStacked(v wordmarkVariant) {
+	<span class="inline-flex flex-col items-center text-center">
+		@phryxMark("size-16 md:size-20 " + v.markClass())
+		@brandName("mt-6 text-4xl md:text-5xl " + v.textClass())
+		<span class={ "mt-3 text-[0.7rem] uppercase tracking-[0.42em] -mr-[0.42em]", v.textClass() }>{ BrandDescriptor }</span>
+	</span>
+}
+
+// markPlaceholder fills a photo frame that has no image yet.
+templ markPlaceholder(size string) {
+	@phryxMark(size + " text-ink/15")
+}
