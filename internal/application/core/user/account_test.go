@@ -4,8 +4,8 @@ import (
 	"context"
 	"testing"
 
-	"github.com/omareloui/odinls/internal/application/core/user"
-	"github.com/omareloui/odinls/internal/errs"
+	"github.com/omareloui/phryx/internal/application/core/user"
+	"github.com/omareloui/phryx/internal/errs"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"

@@ -2,7 +2,7 @@ package counter
 
 import "context"
 
-import jwtadapter "github.com/omareloui/odinls/internal/adapters/jwt"
+import jwtadapter "github.com/omareloui/phryx/internal/adapters/jwt"
 
 type CounterService interface {
 	AddOneToProduct(ctx context.Context, claims *jwtadapter.AccessClaims, category string) (uint8, error)

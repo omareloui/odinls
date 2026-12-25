@@ -4,7 +4,7 @@ import (
 	"context"
 	"io"
 
-	jwtadapter "github.com/omareloui/odinls/internal/adapters/jwt"
+	jwtadapter "github.com/omareloui/phryx/internal/adapters/jwt"
 )
 
 type OrderService interface {

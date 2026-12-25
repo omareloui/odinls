@@ -5,13 +5,13 @@ import (
 	"testing"
 
 	"github.com/omareloui/formmap"
-	jwtadapter "github.com/omareloui/odinls/internal/adapters/jwt"
-	"github.com/omareloui/odinls/internal/application/core/settings"
-	settings_mock "github.com/omareloui/odinls/internal/application/core/settings/mocks"
-	"github.com/omareloui/odinls/internal/application/core/user"
-	"github.com/omareloui/odinls/internal/errs"
-	"github.com/omareloui/odinls/internal/interfaces/txtest"
-	"github.com/omareloui/odinls/internal/sanitizer/conformadaptor"
+	jwtadapter "github.com/omareloui/phryx/internal/adapters/jwt"
+	"github.com/omareloui/phryx/internal/application/core/settings"
+	settings_mock "github.com/omareloui/phryx/internal/application/core/settings/mocks"
+	"github.com/omareloui/phryx/internal/application/core/user"
+	"github.com/omareloui/phryx/internal/errs"
+	"github.com/omareloui/phryx/internal/interfaces/txtest"
+	"github.com/omareloui/phryx/internal/sanitizer/conformadaptor"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
@@ -63,18 +63,18 @@ func TestUpdateStoreSettingsSavesAndRefreshesCache(t *testing.T) {
 
 	saved, err := svc.UpdateStoreSettings(t.Context(), adminClaims, &settings.StoreSettings{
 		WhatsApp: "+20 100 123 4567",
-		SiteURL:  "https://odin.example/",
+		SiteURL:  "https://phryx.example/",
 	})
 	require.NoError(t, err)
 	assert.Equal(t, settings.StoreDocID, saved.ID)
 	assert.Equal(t, "201001234567", saved.WhatsApp)
-	assert.Equal(t, "https://odin.example", saved.SiteURL)
+	assert.Equal(t, "https://phryx.example", saved.SiteURL)
 
 	got, err := svc.GetStoreSettings(t.Context(), nil)
 	require.NoError(t, err)
 	assert.Equal(t, "201001234567", got.WhatsApp, "served from the refreshed cache")
 	assert.Equal(t, "https://wa.me/201001234567", got.WhatsAppURL())
-	assert.Equal(t, "https://odin.example/products", got.AbsURL("/products"))
+	assert.Equal(t, "https://phryx.example/products", got.AbsURL("/products"))
 }
 
 func TestUpdateStoreSettingsRolledBackLeavesCache(t *testing.T) {

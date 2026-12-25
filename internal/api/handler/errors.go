@@ -4,7 +4,7 @@ import (
 	"net/http"
 
 	"github.com/a-h/templ"
-	"github.com/omareloui/odinls/internal/api/responder"
+	"github.com/omareloui/phryx/internal/api/responder"
 )
 
 func (h *handler) NotFound(w http.ResponseWriter, r *http.Request) (templ.Component, error) {

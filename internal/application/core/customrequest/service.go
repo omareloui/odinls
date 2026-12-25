@@ -4,8 +4,8 @@ import (
 	"context"
 	"io"
 
-	jwtadapter "github.com/omareloui/odinls/internal/adapters/jwt"
-	"github.com/omareloui/odinls/internal/application/core/order"
+	jwtadapter "github.com/omareloui/phryx/internal/adapters/jwt"
+	"github.com/omareloui/phryx/internal/application/core/order"
 )
 
 // CustomRequestService handles custom requests. Customer methods act only

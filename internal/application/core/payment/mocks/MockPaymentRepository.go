@@ -7,7 +7,7 @@ package payment_mock
 import (
 	"context"
 
-	"github.com/omareloui/odinls/internal/application/core/payment"
+	"github.com/omareloui/phryx/internal/application/core/payment"
 	mock "github.com/stretchr/testify/mock"
 )
 

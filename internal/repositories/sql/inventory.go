@@ -4,9 +4,9 @@ import (
 	"context"
 	stdsql "database/sql"
 
-	"github.com/omareloui/odinls/internal/application/core/material"
-	"github.com/omareloui/odinls/internal/application/core/supplier"
-	"github.com/omareloui/odinls/internal/repositories/sql/sqldb"
+	"github.com/omareloui/phryx/internal/application/core/material"
+	"github.com/omareloui/phryx/internal/application/core/supplier"
+	"github.com/omareloui/phryx/internal/repositories/sql/sqldb"
 )
 
 // Suppliers -----------------------------------------------------------------

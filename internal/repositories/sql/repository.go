@@ -6,9 +6,9 @@ package sql
 import (
 	"context"
 
-	"github.com/omareloui/odinls/internal/errs"
-	repository "github.com/omareloui/odinls/internal/repositories"
-	"github.com/omareloui/odinls/internal/repositories/sql/sqldb"
+	"github.com/omareloui/phryx/internal/errs"
+	repository "github.com/omareloui/phryx/internal/repositories"
+	"github.com/omareloui/phryx/internal/repositories/sql/sqldb"
 )
 
 type repo struct {

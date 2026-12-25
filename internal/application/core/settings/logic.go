@@ -7,9 +7,9 @@ import (
 	"sync"
 	"time"
 
-	jwtadapter "github.com/omareloui/odinls/internal/adapters/jwt"
-	"github.com/omareloui/odinls/internal/errs"
-	"github.com/omareloui/odinls/internal/interfaces"
+	jwtadapter "github.com/omareloui/phryx/internal/adapters/jwt"
+	"github.com/omareloui/phryx/internal/errs"
+	"github.com/omareloui/phryx/internal/interfaces"
 )
 
 // cacheTTL bounds how stale the cached settings can get (e.g. after an edit

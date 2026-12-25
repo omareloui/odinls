@@ -3,8 +3,8 @@ package email
 import (
 	"context"
 
-	"github.com/omareloui/odinls/internal/interfaces"
-	"github.com/omareloui/odinls/internal/logger"
+	"github.com/omareloui/phryx/internal/interfaces"
+	"github.com/omareloui/phryx/internal/logger"
 	"go.uber.org/zap"
 )
 

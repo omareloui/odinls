@@ -1,7 +1,9 @@
 ---
+name: phryx
+
 services:
-  odinls:
-    container_name: odinls
+  phryx:
+    container_name: phryx
     build:
       context: .
       dockerfile: ./build/package/Dockerfile
@@ -20,8 +22,8 @@ services:
       - private-uploads:/app/private-uploads
       - db-data:/app/data
 
-  odinls-dev:
-    container_name: odinls-dev
+  phryx-dev:
+    container_name: phryx-dev
     build:
       context: .
       dockerfile: ./build/package/dev.Dockerfile
@@ -94,7 +96,12 @@ services:
 
 networks:
   default:
+# Pinned to the volumes created before the rename from odinls, so the data
+# carries over.
 volumes:
   db-data:
+    name: odinls_db-data
   uploads:
+    name: odinls_uploads
   private-uploads:
+    name: odinls_private-uploads

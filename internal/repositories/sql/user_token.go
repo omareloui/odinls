@@ -3,8 +3,8 @@ package sql
 import (
 	"context"
 
-	"github.com/omareloui/odinls/internal/application/core/user"
-	"github.com/omareloui/odinls/internal/repositories/sql/sqldb"
+	"github.com/omareloui/phryx/internal/application/core/user"
+	"github.com/omareloui/phryx/internal/repositories/sql/sqldb"
 )
 
 type tokenRow struct {

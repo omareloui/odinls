@@ -3,8 +3,8 @@ package counter
 import (
 	"context"
 
-	jwtadapter "github.com/omareloui/odinls/internal/adapters/jwt"
-	"github.com/omareloui/odinls/internal/errs"
+	jwtadapter "github.com/omareloui/phryx/internal/adapters/jwt"
+	"github.com/omareloui/phryx/internal/errs"
 )
 
 type counterService struct {

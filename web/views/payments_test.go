@@ -5,8 +5,8 @@ import (
 	"context"
 	"testing"
 
-	"github.com/omareloui/odinls/internal/application/core/order"
-	"github.com/omareloui/odinls/internal/application/core/payment"
+	"github.com/omareloui/phryx/internal/application/core/order"
+	"github.com/omareloui/phryx/internal/application/core/payment"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )

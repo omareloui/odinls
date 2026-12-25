@@ -13,8 +13,8 @@ import (
 
 	"github.com/disintegration/imaging"
 	"github.com/gen2brain/webp"
-	"github.com/omareloui/odinls/internal/errs"
-	"github.com/omareloui/odinls/internal/interfaces"
+	"github.com/omareloui/phryx/internal/errs"
+	"github.com/omareloui/phryx/internal/interfaces"
 )
 
 const (

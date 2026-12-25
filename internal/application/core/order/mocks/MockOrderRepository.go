@@ -7,7 +7,7 @@ package order_mock
 import (
 	"context"
 
-	"github.com/omareloui/odinls/internal/application/core/order"
+	"github.com/omareloui/phryx/internal/application/core/order"
 	mock "github.com/stretchr/testify/mock"
 )
 

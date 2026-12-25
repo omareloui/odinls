@@ -9,7 +9,7 @@ import (
 	"time"
 
 	"github.com/a-h/templ"
-	"github.com/omareloui/odinls/internal/application/core/product"
+	"github.com/omareloui/phryx/internal/application/core/product"
 )
 
 const siteName = BrandName + " " + BrandDescriptor

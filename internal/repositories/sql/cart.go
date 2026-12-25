@@ -3,8 +3,8 @@ package sql
 import (
 	"context"
 
-	"github.com/omareloui/odinls/internal/application/core/cart"
-	"github.com/omareloui/odinls/internal/repositories/sql/sqldb"
+	"github.com/omareloui/phryx/internal/application/core/cart"
+	"github.com/omareloui/phryx/internal/repositories/sql/sqldb"
 )
 
 type cartRow struct {

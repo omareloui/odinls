@@ -4,8 +4,8 @@ import (
 	"net/http"
 
 	"github.com/a-h/templ"
-	"github.com/omareloui/odinls/internal/api/responder"
-	"github.com/omareloui/odinls/web/views"
+	"github.com/omareloui/phryx/internal/api/responder"
+	"github.com/omareloui/phryx/web/views"
 )
 
 func (h *handler) GetDashboardHome(w http.ResponseWriter, r *http.Request) (templ.Component, error) {

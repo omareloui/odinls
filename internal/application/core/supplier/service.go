@@ -2,7 +2,7 @@ package supplier
 
 import "context"
 
-import jwtadapter "github.com/omareloui/odinls/internal/adapters/jwt"
+import jwtadapter "github.com/omareloui/phryx/internal/adapters/jwt"
 
 type SupplierService interface {
 	GetSuppliers(ctx context.Context, claims *jwtadapter.AccessClaims) ([]Supplier, error)

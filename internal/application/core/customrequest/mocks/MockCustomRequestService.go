@@ -8,9 +8,9 @@ import (
 	"context"
 	"io"
 
-	"github.com/omareloui/odinls/internal/adapters/jwt"
-	"github.com/omareloui/odinls/internal/application/core/customrequest"
-	"github.com/omareloui/odinls/internal/application/core/order"
+	"github.com/omareloui/phryx/internal/adapters/jwt"
+	"github.com/omareloui/phryx/internal/application/core/customrequest"
+	"github.com/omareloui/phryx/internal/application/core/order"
 	mock "github.com/stretchr/testify/mock"
 )
 

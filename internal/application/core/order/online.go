@@ -8,8 +8,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/omareloui/odinls/internal/errs"
-	"github.com/omareloui/odinls/internal/interfaces"
+	"github.com/omareloui/phryx/internal/errs"
+	"github.com/omareloui/phryx/internal/interfaces"
 )
 
 // ErrPaymentNotApplicable is an online payment the order can't take

@@ -8,8 +8,8 @@ import (
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
-	"github.com/omareloui/odinls/internal/application/core/order"
-	"github.com/omareloui/odinls/internal/errs"
+	"github.com/omareloui/phryx/internal/application/core/order"
+	"github.com/omareloui/phryx/internal/errs"
 )
 
 func TestWritesRunInATransaction(t *testing.T) {

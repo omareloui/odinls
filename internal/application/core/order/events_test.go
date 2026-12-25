@@ -4,8 +4,8 @@ import (
 	"bytes"
 	"testing"
 
-	"github.com/omareloui/odinls/internal/application/core/events"
-	"github.com/omareloui/odinls/internal/application/core/order"
+	"github.com/omareloui/phryx/internal/application/core/events"
+	"github.com/omareloui/phryx/internal/application/core/order"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"

@@ -7,9 +7,9 @@ package client_mock
 import (
 	"context"
 
-	"github.com/omareloui/odinls/internal/adapters/jwt"
-	"github.com/omareloui/odinls/internal/application/core/client"
-	"github.com/omareloui/odinls/internal/application/core/user"
+	"github.com/omareloui/phryx/internal/adapters/jwt"
+	"github.com/omareloui/phryx/internal/application/core/client"
+	"github.com/omareloui/phryx/internal/application/core/user"
 	mock "github.com/stretchr/testify/mock"
 )
 

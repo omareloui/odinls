@@ -18,7 +18,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/omareloui/odinls/internal/interfaces"
+	"github.com/omareloui/phryx/internal/interfaces"
 )
 
 // DefaultBaseURL is Paymob Egypt. Test and live mode go to the same host;

@@ -16,9 +16,9 @@ import (
 	sqlite "modernc.org/sqlite"
 	sqlite3 "modernc.org/sqlite/lib"
 
-	"github.com/omareloui/odinls/internal/errs"
-	"github.com/omareloui/odinls/internal/repositories/sql/migrations"
-	"github.com/omareloui/odinls/internal/repositories/sql/sqldb"
+	"github.com/omareloui/phryx/internal/errs"
+	"github.com/omareloui/phryx/internal/repositories/sql/migrations"
+	"github.com/omareloui/phryx/internal/repositories/sql/sqldb"
 )
 
 const driverName = "sqlite"

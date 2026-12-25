@@ -7,7 +7,7 @@ import (
 	"github.com/go-playground/validator/v10"
 	"github.com/go-playground/validator/v10/non-standard/validators"
 	"github.com/omareloui/formmap"
-	"github.com/omareloui/odinls/internal/ids"
+	"github.com/omareloui/phryx/internal/ids"
 )
 
 type playgroundValidator struct {

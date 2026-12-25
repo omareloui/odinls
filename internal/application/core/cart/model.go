@@ -6,7 +6,7 @@ package cart
 import (
 	"time"
 
-	"github.com/omareloui/odinls/internal/application/core/product"
+	"github.com/omareloui/phryx/internal/application/core/product"
 )
 
 const (

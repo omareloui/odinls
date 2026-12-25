@@ -7,7 +7,7 @@ package supplier_mock
 import (
 	"context"
 
-	"github.com/omareloui/odinls/internal/application/core/supplier"
+	"github.com/omareloui/phryx/internal/application/core/supplier"
 	mock "github.com/stretchr/testify/mock"
 )
 

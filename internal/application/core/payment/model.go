@@ -5,7 +5,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/omareloui/odinls/internal/application/core/order"
+	"github.com/omareloui/phryx/internal/application/core/order"
 )
 
 // Currency is the only currency the store charges in.

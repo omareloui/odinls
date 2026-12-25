@@ -5,10 +5,10 @@ import (
 	"fmt"
 	"net/http"
 
-	"github.com/omareloui/odinls/internal/application/core/product"
-	"github.com/omareloui/odinls/internal/application/core/settings"
-	"github.com/omareloui/odinls/internal/logger"
-	"github.com/omareloui/odinls/web/views"
+	"github.com/omareloui/phryx/internal/application/core/product"
+	"github.com/omareloui/phryx/internal/application/core/settings"
+	"github.com/omareloui/phryx/internal/logger"
+	"github.com/omareloui/phryx/web/views"
 	"go.uber.org/zap"
 )
 

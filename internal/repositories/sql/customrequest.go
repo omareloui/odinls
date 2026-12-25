@@ -5,9 +5,9 @@ import (
 	stdsql "database/sql"
 	"time"
 
-	"github.com/omareloui/odinls/internal/application/core/customrequest"
-	"github.com/omareloui/odinls/internal/application/core/product"
-	"github.com/omareloui/odinls/internal/repositories/sql/sqldb"
+	"github.com/omareloui/phryx/internal/application/core/customrequest"
+	"github.com/omareloui/phryx/internal/application/core/product"
+	"github.com/omareloui/phryx/internal/repositories/sql/sqldb"
 )
 
 type requestRow struct {

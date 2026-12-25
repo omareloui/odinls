@@ -6,7 +6,7 @@ import (
 	"slices"
 	"time"
 
-	"github.com/omareloui/odinls/internal/application/core/material"
+	"github.com/omareloui/phryx/internal/application/core/material"
 )
 
 const (

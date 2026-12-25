@@ -9,9 +9,9 @@ import (
 
 	"github.com/a-h/templ"
 	"github.com/omareloui/formmap"
-	application "github.com/omareloui/odinls/internal/application/core"
-	"github.com/omareloui/odinls/internal/application/core/user"
-	"github.com/omareloui/odinls/internal/interfaces"
+	application "github.com/omareloui/phryx/internal/application/core"
+	"github.com/omareloui/phryx/internal/application/core/user"
+	"github.com/omareloui/phryx/internal/interfaces"
 )
 
 type HandlerMethod func(w http.ResponseWriter, r *http.Request) (templ.Component, error)

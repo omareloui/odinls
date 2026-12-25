@@ -7,7 +7,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/omareloui/odinls/internal/ids"
+	"github.com/omareloui/phryx/internal/ids"
 )
 
 // column is one `db`-tagged field of a row struct. Only tagged fields are

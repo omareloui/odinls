@@ -5,9 +5,9 @@ import (
 	"fmt"
 	"math"
 
-	"github.com/omareloui/odinls/internal/application/core/settings"
-	"github.com/omareloui/odinls/internal/application/core/shipping"
-	"github.com/omareloui/odinls/internal/repositories/sql/sqldb"
+	"github.com/omareloui/phryx/internal/application/core/settings"
+	"github.com/omareloui/phryx/internal/application/core/shipping"
+	"github.com/omareloui/phryx/internal/repositories/sql/sqldb"
 )
 
 // Counters ------------------------------------------------------------------

@@ -7,7 +7,7 @@ package counter_mock
 import (
 	"context"
 
-	"github.com/omareloui/odinls/internal/adapters/jwt"
+	"github.com/omareloui/phryx/internal/adapters/jwt"
 	mock "github.com/stretchr/testify/mock"
 )
 

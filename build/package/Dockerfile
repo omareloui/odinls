@@ -33,8 +33,8 @@ COPY ./web ./web
 
 RUN go tool templ generate && \
   CGO_ENABLED=0 go build -v -trimpath -ldflags="-s -w" \
-  -o /usr/local/bin/odinls \
-  ./cmd/odinls
+  -o /usr/local/bin/phryx \
+  ./cmd/phryx
 
 ###
 FROM scratch
@@ -42,7 +42,7 @@ WORKDIR /app
 
 COPY --from=build /etc/passwd /etc/passwd
 COPY --from=build /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/
-COPY --from=build /usr/local/bin/odinls ./bin/odinls
+COPY --from=build /usr/local/bin/phryx ./bin/phryx
 COPY --from=build /usr/src/web/public ./web/public
 COPY --from=css /usr/src/web/public/styles ./web/public/styles
 COPY --from=build --chown=nonroot /out/logs ./logs
@@ -54,4 +54,4 @@ COPY --from=build --chown=nonroot /out/data ./data
 
 USER nonroot
 
-CMD ["./bin/odinls"]
+CMD ["./bin/phryx"]

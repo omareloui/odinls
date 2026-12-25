@@ -9,7 +9,7 @@ import (
 	"testing"
 
 	"github.com/gen2brain/webp"
-	"github.com/omareloui/odinls/internal/errs"
+	"github.com/omareloui/phryx/internal/errs"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )

@@ -8,7 +8,7 @@ import (
 	"context"
 	"time"
 
-	"github.com/omareloui/odinls/internal/application/core/customrequest"
+	"github.com/omareloui/phryx/internal/application/core/customrequest"
 	mock "github.com/stretchr/testify/mock"
 )
 

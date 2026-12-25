@@ -6,10 +6,10 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/omareloui/odinls/internal/application/core/client"
-	"github.com/omareloui/odinls/internal/application/core/shipping"
-	"github.com/omareloui/odinls/internal/errs"
-	"github.com/omareloui/odinls/internal/ids"
+	"github.com/omareloui/phryx/internal/application/core/client"
+	"github.com/omareloui/phryx/internal/application/core/shipping"
+	"github.com/omareloui/phryx/internal/errs"
+	"github.com/omareloui/phryx/internal/ids"
 )
 
 func address(label string, def bool) client.Address {

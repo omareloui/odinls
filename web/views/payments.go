@@ -1,8 +1,8 @@
 package views
 
 import (
-	"github.com/omareloui/odinls/internal/application/core/order"
-	"github.com/omareloui/odinls/internal/application/core/payment"
+	"github.com/omareloui/phryx/internal/application/core/order"
+	"github.com/omareloui/phryx/internal/application/core/payment"
 )
 
 // OnlinePay is how customers can pay online (no providers: online payments

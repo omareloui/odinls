@@ -7,12 +7,12 @@ import (
 
 	"github.com/a-h/templ"
 	"github.com/omareloui/former"
-	jwtadapter "github.com/omareloui/odinls/internal/adapters/jwt"
-	"github.com/omareloui/odinls/internal/api/responder"
-	"github.com/omareloui/odinls/internal/application/core/client"
-	"github.com/omareloui/odinls/internal/application/core/user"
-	"github.com/omareloui/odinls/internal/logger"
-	"github.com/omareloui/odinls/web/views"
+	jwtadapter "github.com/omareloui/phryx/internal/adapters/jwt"
+	"github.com/omareloui/phryx/internal/api/responder"
+	"github.com/omareloui/phryx/internal/application/core/client"
+	"github.com/omareloui/phryx/internal/application/core/user"
+	"github.com/omareloui/phryx/internal/logger"
+	"github.com/omareloui/phryx/web/views"
 	"go.uber.org/zap"
 )
 

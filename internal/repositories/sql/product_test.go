@@ -8,9 +8,9 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/omareloui/odinls/internal/application/core/product"
-	"github.com/omareloui/odinls/internal/errs"
-	"github.com/omareloui/odinls/internal/ids"
+	"github.com/omareloui/phryx/internal/application/core/product"
+	"github.com/omareloui/phryx/internal/errs"
+	"github.com/omareloui/phryx/internal/ids"
 )
 
 func TestProductCRUD(t *testing.T) {

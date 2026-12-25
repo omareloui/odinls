@@ -8,9 +8,9 @@ import (
 	"time"
 
 	"github.com/charmbracelet/huh"
-	"github.com/omareloui/odinls/internal/application/core/material"
-	"github.com/omareloui/odinls/internal/application/core/product"
-	"github.com/omareloui/odinls/internal/logger"
+	"github.com/omareloui/phryx/internal/application/core/material"
+	"github.com/omareloui/phryx/internal/application/core/product"
+	"github.com/omareloui/phryx/internal/logger"
 	"go.uber.org/zap"
 	"golang.org/x/text/language"
 	"golang.org/x/text/message"

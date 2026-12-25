@@ -9,8 +9,8 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/omareloui/odinls/internal/errs"
-	"github.com/omareloui/odinls/internal/interfaces"
+	"github.com/omareloui/phryx/internal/errs"
+	"github.com/omareloui/phryx/internal/interfaces"
 	"golang.org/x/crypto/bcrypt"
 )
 

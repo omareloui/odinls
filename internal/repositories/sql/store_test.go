@@ -9,11 +9,11 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/omareloui/odinls/internal/application/core/cart"
-	"github.com/omareloui/odinls/internal/application/core/settings"
-	"github.com/omareloui/odinls/internal/application/core/shipping"
-	"github.com/omareloui/odinls/internal/errs"
-	"github.com/omareloui/odinls/internal/ids"
+	"github.com/omareloui/phryx/internal/application/core/cart"
+	"github.com/omareloui/phryx/internal/application/core/settings"
+	"github.com/omareloui/phryx/internal/application/core/shipping"
+	"github.com/omareloui/phryx/internal/errs"
+	"github.com/omareloui/phryx/internal/ids"
 )
 
 func TestCounters(t *testing.T) {
@@ -77,11 +77,11 @@ func TestStoreSettings(t *testing.T) {
 	assert.False(t, s.UpdatedAt.IsZero())
 
 	s.WhatsApp = ""
-	s.SiteURL = "https://odin.example"
+	s.SiteURL = "https://phryx.example"
 	s, err = tr.UpsertStoreSettings(tr.ctx, s)
 	require.NoError(t, err)
 	assert.Empty(t, s.WhatsApp)
-	assert.Equal(t, "https://odin.example", s.SiteURL)
+	assert.Equal(t, "https://phryx.example", s.SiteURL)
 	assert.Equal(t, 1, tr.count("store_settings"))
 }
 

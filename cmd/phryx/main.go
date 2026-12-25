@@ -19,27 +19,27 @@ import (
 	"github.com/go-playground/validator/v10/non-standard/validators"
 	"github.com/joho/godotenv"
 	"github.com/omareloui/formmap"
-	"github.com/omareloui/odinls/config"
-	"github.com/omareloui/odinls/internal/adapters/email"
-	"github.com/omareloui/odinls/internal/adapters/imageproc"
-	"github.com/omareloui/odinls/internal/adapters/oauth"
-	"github.com/omareloui/odinls/internal/adapters/payments/fawry"
-	"github.com/omareloui/odinls/internal/adapters/payments/paymob"
-	"github.com/omareloui/odinls/internal/adapters/payments/stripe"
-	"github.com/omareloui/odinls/internal/adapters/storage/local"
-	"github.com/omareloui/odinls/internal/api/handler"
-	"github.com/omareloui/odinls/internal/api/router"
-	application "github.com/omareloui/odinls/internal/application/core"
-	"github.com/omareloui/odinls/internal/application/core/payment"
-	"github.com/omareloui/odinls/internal/ids"
-	"github.com/omareloui/odinls/internal/interfaces"
-	"github.com/omareloui/odinls/internal/logger"
-	"github.com/omareloui/odinls/internal/notifications"
-	repository "github.com/omareloui/odinls/internal/repositories"
-	sqlrepo "github.com/omareloui/odinls/internal/repositories/sql"
-	"github.com/omareloui/odinls/internal/repositories/sql/sqldb"
-	"github.com/omareloui/odinls/internal/repositories/sql/sqlite"
-	"github.com/omareloui/odinls/internal/sanitizer/conformadaptor"
+	"github.com/omareloui/phryx/config"
+	"github.com/omareloui/phryx/internal/adapters/email"
+	"github.com/omareloui/phryx/internal/adapters/imageproc"
+	"github.com/omareloui/phryx/internal/adapters/oauth"
+	"github.com/omareloui/phryx/internal/adapters/payments/fawry"
+	"github.com/omareloui/phryx/internal/adapters/payments/paymob"
+	"github.com/omareloui/phryx/internal/adapters/payments/stripe"
+	"github.com/omareloui/phryx/internal/adapters/storage/local"
+	"github.com/omareloui/phryx/internal/api/handler"
+	"github.com/omareloui/phryx/internal/api/router"
+	application "github.com/omareloui/phryx/internal/application/core"
+	"github.com/omareloui/phryx/internal/application/core/payment"
+	"github.com/omareloui/phryx/internal/ids"
+	"github.com/omareloui/phryx/internal/interfaces"
+	"github.com/omareloui/phryx/internal/logger"
+	"github.com/omareloui/phryx/internal/notifications"
+	repository "github.com/omareloui/phryx/internal/repositories"
+	sqlrepo "github.com/omareloui/phryx/internal/repositories/sql"
+	"github.com/omareloui/phryx/internal/repositories/sql/sqldb"
+	"github.com/omareloui/phryx/internal/repositories/sql/sqlite"
+	"github.com/omareloui/phryx/internal/sanitizer/conformadaptor"
 	"go.uber.org/zap"
 )
 
@@ -146,17 +146,44 @@ func openDB(ctx context.Context) (*sqldb.DB, error) {
 	case "sqlite":
 		path := strings.TrimPrefix(config.GetDataSource(), "file:")
 		if strings.Contains(path, "://") || strings.ContainsAny(path, "?#") {
-			return nil, fmt.Errorf("DATA_SOURCE must be a sqlite file path, e.g. ./data/odinls.db, not a URL")
+			return nil, fmt.Errorf("DATA_SOURCE must be a sqlite file path, e.g. ./data/phryx.db, not a URL")
 		}
 		if path != ":memory:" {
 			if err := os.MkdirAll(filepath.Dir(path), 0o750); err != nil {
 				return nil, fmt.Errorf("create the database directory: %w", err)
 			}
 		}
+		if os.Getenv("DATA_SOURCE") == "" {
+			if err := renameLegacyDB(legacyDataSource, path); err != nil {
+				return nil, err
+			}
+		}
 		return sqlite.Open(ctx, path, config.GetDBQueryTimeout())
 	default:
 		return nil, fmt.Errorf("unsupported DB_DRIVER %q (supported: sqlite)", driver)
 	}
+}
+
+// legacyDataSource is the default database file from before the rename to
+// Phryx.
+const legacyDataSource = "./data/odinls.db"
+
+// renameLegacyDB moves the database at from (with its -wal and -shm files)
+// to to, once: only when to doesn't exist yet and from does.
+func renameLegacyDB(from, to string) error {
+	if _, err := os.Stat(to); !errors.Is(err, fs.ErrNotExist) {
+		return nil
+	}
+	if _, err := os.Stat(from); err != nil {
+		return nil
+	}
+	for _, suffix := range []string{"-wal", "-shm", ""} {
+		if err := os.Rename(from+suffix, to+suffix); err != nil && !errors.Is(err, fs.ErrNotExist) {
+			return fmt.Errorf("rename the database %s to %s: %w", from+suffix, to+suffix, err)
+		}
+	}
+	log.Printf("Renamed the database %s to %s", from, to)
+	return nil
 }
 
 // tokenSweeper is the repository method that drops expired user tokens.

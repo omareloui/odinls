@@ -7,7 +7,7 @@ import (
 	"context"
 	"sync"
 
-	"github.com/omareloui/odinls/internal/logger"
+	"github.com/omareloui/phryx/internal/logger"
 	"go.uber.org/zap"
 )
 

@@ -7,7 +7,7 @@ package material_mock
 import (
 	"context"
 
-	"github.com/omareloui/odinls/internal/application/core/material"
+	"github.com/omareloui/phryx/internal/application/core/material"
 	mock "github.com/stretchr/testify/mock"
 )
 

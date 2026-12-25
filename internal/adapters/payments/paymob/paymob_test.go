@@ -10,8 +10,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/omareloui/odinls/internal/adapters/payments/paymob"
-	"github.com/omareloui/odinls/internal/interfaces"
+	"github.com/omareloui/phryx/internal/adapters/payments/paymob"
+	"github.com/omareloui/phryx/internal/interfaces"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -135,7 +135,7 @@ func TestCreateCheckoutAndRefund(t *testing.T) {
 	sess, err := g.CreateCheckout(context.Background(), interfaces.CheckoutRequest{
 		MerchantRef: "pay-1", AmountCents: 30000, Currency: "egp", Description: "Deposit for order ABCD-1234",
 		Customer:  interfaces.CheckoutCustomer{FirstName: "Mona", Email: "mona@example.com"},
-		ReturnURL: "https://odin.test/return", WebhookURL: "https://odin.test/webhooks/paymob",
+		ReturnURL: "https://phryx.test/return", WebhookURL: "https://phryx.test/webhooks/paymob",
 	})
 	require.NoError(t, err)
 	assert.Equal(t, srv.URL+"/unifiedcheckout/?clientSecret=egy_csk_test_1&publicKey=pk_test_x", sess.RedirectURL)

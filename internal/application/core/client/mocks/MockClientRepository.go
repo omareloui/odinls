@@ -7,7 +7,7 @@ package client_mock
 import (
 	"context"
 
-	"github.com/omareloui/odinls/internal/application/core/client"
+	"github.com/omareloui/phryx/internal/application/core/client"
 	mock "github.com/stretchr/testify/mock"
 )
 

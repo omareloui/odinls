@@ -8,8 +8,8 @@ import (
 	"context"
 	"io"
 
-	"github.com/omareloui/odinls/internal/adapters/jwt"
-	"github.com/omareloui/odinls/internal/application/core/product"
+	"github.com/omareloui/phryx/internal/adapters/jwt"
+	"github.com/omareloui/phryx/internal/application/core/product"
 	mock "github.com/stretchr/testify/mock"
 )
 

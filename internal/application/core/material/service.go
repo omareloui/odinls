@@ -2,7 +2,7 @@ package material
 
 import "context"
 
-import jwtadapter "github.com/omareloui/odinls/internal/adapters/jwt"
+import jwtadapter "github.com/omareloui/phryx/internal/adapters/jwt"
 
 type MaterialService interface {
 	GetMaterials(ctx context.Context, claims *jwtadapter.AccessClaims, opts ...RetrieveOptsFunc) ([]Material, error)

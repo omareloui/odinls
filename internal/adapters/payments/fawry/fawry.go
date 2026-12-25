@@ -18,7 +18,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/omareloui/odinls/internal/interfaces"
+	"github.com/omareloui/phryx/internal/interfaces"
 )
 
 const (

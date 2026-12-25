@@ -6,9 +6,9 @@ import (
 	"maps"
 	"slices"
 
-	"github.com/omareloui/odinls/internal/application/core/client"
-	"github.com/omareloui/odinls/internal/application/core/shipping"
-	"github.com/omareloui/odinls/internal/repositories/sql/sqldb"
+	"github.com/omareloui/phryx/internal/application/core/client"
+	"github.com/omareloui/phryx/internal/application/core/shipping"
+	"github.com/omareloui/phryx/internal/repositories/sql/sqldb"
 )
 
 type clientRow struct {

@@ -4,9 +4,9 @@ import (
 	"context"
 	stdsql "database/sql"
 
-	"github.com/omareloui/odinls/internal/application/core/order"
-	"github.com/omareloui/odinls/internal/application/core/payment"
-	"github.com/omareloui/odinls/internal/repositories/sql/sqldb"
+	"github.com/omareloui/phryx/internal/application/core/order"
+	"github.com/omareloui/phryx/internal/application/core/payment"
+	"github.com/omareloui/phryx/internal/repositories/sql/sqldb"
 )
 
 type paymentRow struct {

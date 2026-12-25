@@ -3,7 +3,7 @@ package customrequest
 import (
 	"context"
 
-	"github.com/omareloui/odinls/internal/application/core/events"
+	"github.com/omareloui/phryx/internal/application/core/events"
 )
 
 // Custom request events, published after the change is saved. Subscribers

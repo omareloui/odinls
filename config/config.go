@@ -18,7 +18,7 @@ func GetDBDriver() string {
 // GetDataSource is where the database lives (DATA_SOURCE). For sqlite it's
 // the database file path; the connection pragmas are added by the driver.
 func GetDataSource() string {
-	return getEnvironmentValueWithDefault("DATA_SOURCE", "./data/odinls.db")
+	return getEnvironmentValueWithDefault("DATA_SOURCE", "./data/phryx.db")
 }
 
 // GetDBQueryTimeout bounds each statement and each transaction

@@ -7,10 +7,10 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/omareloui/odinls/internal/application/core/order"
-	"github.com/omareloui/odinls/internal/application/core/payment"
-	"github.com/omareloui/odinls/internal/errs"
-	"github.com/omareloui/odinls/internal/ids"
+	"github.com/omareloui/phryx/internal/application/core/order"
+	"github.com/omareloui/phryx/internal/application/core/payment"
+	"github.com/omareloui/phryx/internal/errs"
+	"github.com/omareloui/phryx/internal/ids"
 )
 
 func TestPayments(t *testing.T) {

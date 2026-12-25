@@ -4,9 +4,9 @@ import (
 	"context"
 	"regexp"
 
-	jwtadapter "github.com/omareloui/odinls/internal/adapters/jwt"
-	"github.com/omareloui/odinls/internal/api/middleware"
-	"github.com/omareloui/odinls/internal/application/core/user"
+	jwtadapter "github.com/omareloui/phryx/internal/adapters/jwt"
+	"github.com/omareloui/phryx/internal/api/middleware"
+	"github.com/omareloui/phryx/internal/application/core/user"
 )
 
 var nonDigitRegexp *regexp.Regexp = regexp.MustCompile(`\D+`)

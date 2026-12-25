@@ -5,7 +5,7 @@ import (
 	"os"
 	"sync"
 
-	"github.com/omareloui/odinls/config"
+	"github.com/omareloui/phryx/config"
 	"go.uber.org/zap"
 	"go.uber.org/zap/zapcore"
 	"gopkg.in/natefinch/lumberjack.v2"

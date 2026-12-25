@@ -5,9 +5,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/omareloui/odinls/internal/application/core/customrequest"
-	"github.com/omareloui/odinls/internal/application/core/product"
-	"github.com/omareloui/odinls/internal/notifications"
+	"github.com/omareloui/phryx/internal/application/core/customrequest"
+	"github.com/omareloui/phryx/internal/application/core/product"
+	"github.com/omareloui/phryx/internal/notifications"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -22,7 +22,7 @@ func customRequest() *customrequest.CustomRequest {
 }
 
 func TestCustomRequestEmails(t *testing.T) {
-	admins := notifications.Config{AdminEmails: []string{"admin@odin.test"}}
+	admins := notifications.Config{AdminEmails: []string{"admin@phryx.test"}}
 
 	t.Run("submitted: customer and staff", func(t *testing.T) {
 		n := &fakeNotifier{}
@@ -33,13 +33,13 @@ func TestCustomRequestEmails(t *testing.T) {
 		cust, ok := byRecipient(n.Sent(), "jane@example.com")
 		require.True(t, ok)
 		assert.Equal(t, "We received your custom request REQ1-2345", cust.Subject)
-		assert.Contains(t, cust.Text, "https://odin.test/account/requests/REQ12345")
+		assert.Contains(t, cust.Text, "https://phryx.test/account/requests/REQ12345")
 
-		adm, ok := byRecipient(n.Sent(), "admin@odin.test")
+		adm, ok := byRecipient(n.Sent(), "admin@phryx.test")
 		require.True(t, ok)
 		assert.Contains(t, adm.Subject, "New custom request REQ1-2345 from Jane Doe")
 		assert.Contains(t, adm.Text, "A bifold wallet with my initials.")
-		assert.Contains(t, adm.Text, "https://odin.test/dashboard/requests/665dbe5ac352603c7e73da50")
+		assert.Contains(t, adm.Text, "https://phryx.test/dashboard/requests/665dbe5ac352603c7e73da50")
 	})
 
 	t.Run("quoted", func(t *testing.T) {
@@ -69,7 +69,7 @@ func TestCustomRequestEmails(t *testing.T) {
 		cust, ok := byRecipient(n.Sent(), "jane@example.com")
 		require.True(t, ok)
 		assert.Contains(t, cust.Text, "Which color?")
-		adm, ok := byRecipient(n.Sent(), "admin@odin.test")
+		adm, ok := byRecipient(n.Sent(), "admin@phryx.test")
 		require.True(t, ok)
 		assert.Contains(t, adm.Text, "Brown please")
 	})
@@ -90,7 +90,7 @@ func TestCustomRequestEmails(t *testing.T) {
 		c, ok := byRecipient(n.Sent(), "jane@example.com")
 		require.True(t, ok)
 		assert.Contains(t, c.Text, "No exotic leathers")
-		a, ok := byRecipient(n.Sent(), "admin@odin.test")
+		a, ok := byRecipient(n.Sent(), "admin@phryx.test")
 		require.True(t, ok)
 		assert.Equal(t, "Request REQ1-2345 was declined", a.Subject)
 	})

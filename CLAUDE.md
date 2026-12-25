@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-Odin Leather Store (odinls) is a server-rendered Go web app for managing a
+Phryx (`phryx`, Leather Atelier) is a server-rendered Go web app for running a
 leather crafting business: clients, products, orders, materials, suppliers, and
 users/craftsmen, with JWT auth. UI is Templ + HTMX + Tailwind. `GOALS.md` holds
 the roadmap and known bugs (e.g. order updating is broken).
@@ -12,10 +12,10 @@ the roadmap and known bugs (e.g. order updating is broken).
 ## Commands
 
 ```bash
-docker compose --profile dev up --watch --build   # dev: odinls-dev (Air live reload) + Mailpit
+docker compose --profile dev up --watch --build   # dev: phryx-dev (Air live reload) + Mailpit
 pnpm install && pnpm css:dev                      # Tailwind watch (run alongside)
 
-make build        # templ generate + css + go build -o ./tmp/main ./cmd/odinls
+make build        # templ generate + css + go build -o ./tmp/main ./cmd/phryx
 make start        # build and run
 make watch        # Air locally (config/.air.toml; runs `go tool templ generate` pre-build)
 make templ        # go tool templ generate
@@ -178,7 +178,7 @@ Service conventions (see `core/supplier/logic.go`):
   into every page's context by `Handler.StoreContext`; views read it with
   `settings.FromContext(ctx)`.
 
-Wiring is in `core/application.go`; `cmd/odinls/main.go` opens the database
+Wiring is in `core/application.go`; `cmd/phryx/main.go` opens the database
 (`sqlite.Open`, which runs the migrations), passes the `*sqldb.DB` as both
 the SQL repository's DB and the app's `Transactor`, runs an hourly sweeper of
 expired `user_tokens`, and builds
@@ -264,8 +264,9 @@ and `.mockery.yaml`.
 
 Env vars (see `.env.example`; `.env` is optional when vars come from the
 environment): `PORT`, `TOKEN_SECRET`; optional `DB_DRIVER` (default `sqlite`,
-the only one), `DATA_SOURCE` (the SQLite file, default `./data/odinls.db`, a
-Docker volume; its directory is created on start), `DB_QUERY_TIMEOUT` (seconds
+the only one), `DATA_SOURCE` (the SQLite file, default `./data/phryx.db`, a
+Docker volume; its directory is created on start; an unset `DATA_SOURCE` renames
+a leftover `./data/odinls.db` once), `DB_QUERY_TIMEOUT` (seconds
 per statement/transaction, default 15, 0 = none),
 `UPLOAD_DIR` (default `./uploads`, a Docker volume), `PRIVATE_UPLOAD_DIR` (default
 `./private-uploads`, a Docker volume, never served), `UPLOAD_MAX_MB` (default 10),

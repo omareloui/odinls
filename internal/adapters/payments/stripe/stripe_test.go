@@ -10,8 +10,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/omareloui/odinls/internal/adapters/payments/stripe"
-	"github.com/omareloui/odinls/internal/interfaces"
+	"github.com/omareloui/phryx/internal/adapters/payments/stripe"
+	"github.com/omareloui/phryx/internal/interfaces"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -96,7 +96,7 @@ func TestCreateCheckoutAndRefund(t *testing.T) {
 	sess, err := g.CreateCheckout(context.Background(), interfaces.CheckoutRequest{
 		MerchantRef: "pay-1", AmountCents: 30000, Currency: "EGP", Description: "Order ABCD-1234",
 		Customer:  interfaces.CheckoutCustomer{Email: "mona@example.com"},
-		ReturnURL: "https://odin.test/return", CancelURL: "https://odin.test/cancel",
+		ReturnURL: "https://phryx.test/return", CancelURL: "https://phryx.test/cancel",
 	})
 	require.NoError(t, err)
 	assert.Equal(t, "https://checkout.stripe.com/c/pay/cs_test_1", sess.RedirectURL)
@@ -105,7 +105,7 @@ func TestCreateCheckoutAndRefund(t *testing.T) {
 	assert.Equal(t, "egp", form.Get("line_items[0][price_data][currency]"))
 	assert.Equal(t, "30000", form.Get("line_items[0][price_data][unit_amount]"))
 	assert.Equal(t, "pay-1", form.Get("client_reference_id"))
-	assert.Equal(t, "https://odin.test/cancel", form.Get("cancel_url"))
+	assert.Equal(t, "https://phryx.test/cancel", form.Get("cancel_url"))
 
 	res, err := g.Refund(context.Background(), interfaces.RefundRequest{ProviderRef: "pi_1", AmountCents: 15000, IdempotencyKey: "pay-1-refund-1"})
 	require.NoError(t, err)

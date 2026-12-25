@@ -7,7 +7,7 @@ package shipping_mock
 import (
 	"context"
 
-	"github.com/omareloui/odinls/internal/application/core/shipping"
+	"github.com/omareloui/phryx/internal/application/core/shipping"
 	mock "github.com/stretchr/testify/mock"
 )
 

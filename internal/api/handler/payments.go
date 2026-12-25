@@ -7,14 +7,14 @@ import (
 	"strconv"
 
 	"github.com/a-h/templ"
-	jwtadapter "github.com/omareloui/odinls/internal/adapters/jwt"
-	"github.com/omareloui/odinls/internal/api/responder"
-	"github.com/omareloui/odinls/internal/application/core/order"
-	"github.com/omareloui/odinls/internal/application/core/payment"
-	"github.com/omareloui/odinls/internal/errs"
-	"github.com/omareloui/odinls/internal/interfaces"
-	"github.com/omareloui/odinls/internal/logger"
-	"github.com/omareloui/odinls/web/views"
+	jwtadapter "github.com/omareloui/phryx/internal/adapters/jwt"
+	"github.com/omareloui/phryx/internal/api/responder"
+	"github.com/omareloui/phryx/internal/application/core/order"
+	"github.com/omareloui/phryx/internal/application/core/payment"
+	"github.com/omareloui/phryx/internal/errs"
+	"github.com/omareloui/phryx/internal/interfaces"
+	"github.com/omareloui/phryx/internal/logger"
+	"github.com/omareloui/phryx/web/views"
 	"go.uber.org/zap"
 )
 

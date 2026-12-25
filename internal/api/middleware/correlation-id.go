@@ -4,7 +4,7 @@ import (
 	"context"
 	"net/http"
 
-	"github.com/omareloui/odinls/internal/ids"
+	"github.com/omareloui/phryx/internal/ids"
 )
 
 type correlationIDCtxKey struct{}

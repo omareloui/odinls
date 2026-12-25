@@ -1,4 +1,4 @@
-module github.com/omareloui/odinls
+module github.com/omareloui/phryx
 
 go 1.26.0
 

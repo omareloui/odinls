@@ -9,15 +9,15 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/omareloui/odinls/internal/application/core/client"
-	"github.com/omareloui/odinls/internal/application/core/material"
-	"github.com/omareloui/odinls/internal/application/core/order"
-	"github.com/omareloui/odinls/internal/application/core/product"
-	"github.com/omareloui/odinls/internal/application/core/supplier"
-	"github.com/omareloui/odinls/internal/application/core/user"
-	"github.com/omareloui/odinls/internal/ids"
-	"github.com/omareloui/odinls/internal/repositories/sql/sqldb"
-	"github.com/omareloui/odinls/internal/repositories/sql/sqlite"
+	"github.com/omareloui/phryx/internal/application/core/client"
+	"github.com/omareloui/phryx/internal/application/core/material"
+	"github.com/omareloui/phryx/internal/application/core/order"
+	"github.com/omareloui/phryx/internal/application/core/product"
+	"github.com/omareloui/phryx/internal/application/core/supplier"
+	"github.com/omareloui/phryx/internal/application/core/user"
+	"github.com/omareloui/phryx/internal/ids"
+	"github.com/omareloui/phryx/internal/repositories/sql/sqldb"
+	"github.com/omareloui/phryx/internal/repositories/sql/sqlite"
 )
 
 // testRepo is a repository on a fresh, migrated database file. A file

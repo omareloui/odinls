@@ -2,7 +2,7 @@ package settings
 
 import "context"
 
-import jwtadapter "github.com/omareloui/odinls/internal/adapters/jwt"
+import jwtadapter "github.com/omareloui/phryx/internal/adapters/jwt"
 
 type SettingsService interface {
 	// GetStoreSettings returns the store settings. They're public, so claims

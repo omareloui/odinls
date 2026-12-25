@@ -4,8 +4,8 @@ import (
 	"context"
 	"testing"
 
-	"github.com/omareloui/odinls/internal/application/core/events"
-	"github.com/omareloui/odinls/internal/interfaces/txtest"
+	"github.com/omareloui/phryx/internal/application/core/events"
+	"github.com/omareloui/phryx/internal/interfaces/txtest"
 	"github.com/stretchr/testify/assert"
 )
 

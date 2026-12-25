@@ -3,8 +3,8 @@ package client
 import (
 	"time"
 
-	"github.com/omareloui/odinls/internal/application/core/shipping"
-	"github.com/omareloui/odinls/internal/application/core/user"
+	"github.com/omareloui/phryx/internal/application/core/shipping"
+	"github.com/omareloui/phryx/internal/application/core/user"
 )
 
 type Client struct {

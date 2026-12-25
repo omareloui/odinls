@@ -3,7 +3,7 @@ package views
 import (
 	"encoding/json"
 
-	"github.com/omareloui/odinls/internal/application/core/product"
+	"github.com/omareloui/phryx/internal/application/core/product"
 )
 
 // The Alpine-driven forms read `field.value` / `field.error`, but

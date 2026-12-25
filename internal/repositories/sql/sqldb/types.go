@@ -7,8 +7,8 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/omareloui/odinls/internal/errs"
-	"github.com/omareloui/odinls/internal/ids"
+	"github.com/omareloui/phryx/internal/errs"
+	"github.com/omareloui/phryx/internal/ids"
 )
 
 // JSON stores V as a JSON document (TEXT on sqlite, JSONB on postgres). Use

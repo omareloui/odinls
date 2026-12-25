@@ -8,7 +8,7 @@ import (
 
 	"github.com/a-h/templ"
 	"github.com/omareloui/formmap"
-	"github.com/omareloui/odinls/internal/errs"
+	"github.com/omareloui/phryx/internal/errs"
 )
 
 type responseOpts struct {

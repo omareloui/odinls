@@ -7,7 +7,7 @@ package cart_mock
 import (
 	"context"
 
-	"github.com/omareloui/odinls/internal/application/core/cart"
+	"github.com/omareloui/phryx/internal/application/core/cart"
 	mock "github.com/stretchr/testify/mock"
 )
 

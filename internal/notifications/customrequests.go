@@ -4,9 +4,9 @@ import (
 	"fmt"
 	"strconv"
 
-	"github.com/omareloui/odinls/internal/application/core/customrequest"
-	"github.com/omareloui/odinls/web/views"
-	"github.com/omareloui/odinls/web/views/emails"
+	"github.com/omareloui/phryx/internal/application/core/customrequest"
+	"github.com/omareloui/phryx/web/views"
+	"github.com/omareloui/phryx/web/views/emails"
 )
 
 // Custom request emails.

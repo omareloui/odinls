@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"time"
 
-	jwtadapter "github.com/omareloui/odinls/internal/adapters/jwt"
+	jwtadapter "github.com/omareloui/phryx/internal/adapters/jwt"
 )
 
 // ErrOutOfStock is returned when an in-stock variant doesn't have enough

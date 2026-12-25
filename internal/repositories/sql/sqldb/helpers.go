@@ -9,7 +9,7 @@ import (
 
 	"github.com/jmoiron/sqlx"
 
-	"github.com/omareloui/odinls/internal/errs"
+	"github.com/omareloui/phryx/internal/errs"
 )
 
 // maxBindVars caps the placeholders of one bulk insert (SQLite's historical

@@ -5,9 +5,9 @@ import (
 
 	"github.com/a-h/templ"
 	"github.com/omareloui/former"
-	"github.com/omareloui/odinls/internal/api/responder"
-	"github.com/omareloui/odinls/internal/application/core/client"
-	"github.com/omareloui/odinls/web/views"
+	"github.com/omareloui/phryx/internal/api/responder"
+	"github.com/omareloui/phryx/internal/application/core/client"
+	"github.com/omareloui/phryx/web/views"
 )
 
 func (h *handler) GetClients(w http.ResponseWriter, r *http.Request) (templ.Component, error) {

@@ -5,8 +5,8 @@ import (
 	"time"
 
 	"github.com/golang-jwt/jwt/v5"
-	"github.com/omareloui/odinls/config"
-	"github.com/omareloui/odinls/internal/application/core/user"
+	"github.com/omareloui/phryx/config"
+	"github.com/omareloui/phryx/internal/application/core/user"
 )
 
 type TokenType int

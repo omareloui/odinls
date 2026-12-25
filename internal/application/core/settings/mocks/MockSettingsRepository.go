@@ -7,7 +7,7 @@ package settings_mock
 import (
 	"context"
 
-	"github.com/omareloui/odinls/internal/application/core/settings"
+	"github.com/omareloui/phryx/internal/application/core/settings"
 	mock "github.com/stretchr/testify/mock"
 )
 

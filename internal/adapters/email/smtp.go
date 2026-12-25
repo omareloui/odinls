@@ -21,7 +21,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/omareloui/odinls/internal/interfaces"
+	"github.com/omareloui/phryx/internal/interfaces"
 )
 
 // SMTPConfig is how to reach the SMTP server.

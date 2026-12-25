@@ -3,7 +3,7 @@ package order
 import (
 	"context"
 
-	"github.com/omareloui/odinls/internal/application/core/events"
+	"github.com/omareloui/phryx/internal/application/core/events"
 )
 
 // Order events, published after the change is saved. Subscribers get the

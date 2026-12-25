@@ -12,13 +12,13 @@ import (
 	"testing"
 	"time"
 
-	"github.com/omareloui/odinls/internal/interfaces"
+	"github.com/omareloui/phryx/internal/interfaces"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
 func TestBuildMessage(t *testing.T) {
-	from := &mail.Address{Name: "Odin", Address: "hello@odin.test"}
+	from := &mail.Address{Name: "Phryx", Address: "hello@phryx.test"}
 	to := []*mail.Address{{Address: "a@example.com"}, {Address: "b@example.com"}}
 	raw, err := buildMessage(from, to, interfaces.Message{
 		Subject: "Order ABCD-1234 placed ✓\r\nBcc: evil@example.com",
@@ -30,7 +30,7 @@ func TestBuildMessage(t *testing.T) {
 	msg, err := mail.ReadMessage(strings.NewReader(string(raw)))
 	require.NoError(t, err)
 	assert.Empty(t, msg.Header.Get("Bcc"), "subject can't inject headers")
-	assert.Equal(t, `"Odin" <hello@odin.test>`, msg.Header.Get("From"))
+	assert.Equal(t, `"Phryx" <hello@phryx.test>`, msg.Header.Get("From"))
 	assert.Equal(t, "<a@example.com>, <b@example.com>", msg.Header.Get("To"))
 
 	subj, err := new(mime.WordDecoder).DecodeHeader(msg.Header.Get("Subject"))
@@ -124,7 +124,7 @@ func fakeSMTP(t *testing.T) (port int, got chan string) {
 
 func TestNotifyOverSMTP(t *testing.T) {
 	port, got := fakeSMTP(t)
-	s, err := NewSMTP(SMTPConfig{Host: "127.0.0.1", Port: port, From: "Odin <hello@odin.test>", Timeout: 5 * time.Second})
+	s, err := NewSMTP(SMTPConfig{Host: "127.0.0.1", Port: port, From: "Phryx <hello@phryx.test>", Timeout: 5 * time.Second})
 	require.NoError(t, err)
 
 	err = s.Notify(context.Background(), interfaces.Message{

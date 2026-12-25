@@ -6,8 +6,8 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	jwtadapter "github.com/omareloui/odinls/internal/adapters/jwt"
-	"github.com/omareloui/odinls/internal/application/core/user"
+	jwtadapter "github.com/omareloui/phryx/internal/adapters/jwt"
+	"github.com/omareloui/phryx/internal/application/core/user"
 	"github.com/stretchr/testify/assert"
 )
 

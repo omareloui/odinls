@@ -4,9 +4,9 @@ import (
 	"context"
 	"net/http"
 
-	jwtadapter "github.com/omareloui/odinls/internal/adapters/jwt"
-	"github.com/omareloui/odinls/internal/application/core/events"
-	"github.com/omareloui/odinls/internal/application/core/order"
+	jwtadapter "github.com/omareloui/phryx/internal/adapters/jwt"
+	"github.com/omareloui/phryx/internal/application/core/events"
+	"github.com/omareloui/phryx/internal/application/core/order"
 )
 
 type PaymentService interface {

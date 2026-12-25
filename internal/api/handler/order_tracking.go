@@ -8,13 +8,13 @@ import (
 
 	"github.com/a-h/templ"
 	"github.com/omareloui/formmap"
-	jwtadapter "github.com/omareloui/odinls/internal/adapters/jwt"
-	"github.com/omareloui/odinls/internal/api/responder"
-	"github.com/omareloui/odinls/internal/application/core/order"
-	"github.com/omareloui/odinls/internal/application/core/payment"
-	"github.com/omareloui/odinls/internal/application/core/user"
-	"github.com/omareloui/odinls/internal/errs"
-	"github.com/omareloui/odinls/web/views"
+	jwtadapter "github.com/omareloui/phryx/internal/adapters/jwt"
+	"github.com/omareloui/phryx/internal/api/responder"
+	"github.com/omareloui/phryx/internal/application/core/order"
+	"github.com/omareloui/phryx/internal/application/core/payment"
+	"github.com/omareloui/phryx/internal/application/core/user"
+	"github.com/omareloui/phryx/internal/errs"
+	"github.com/omareloui/phryx/web/views"
 )
 
 // orderActionMsg is the message for an order action's expected failures,

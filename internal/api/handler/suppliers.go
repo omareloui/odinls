@@ -5,10 +5,10 @@ import (
 
 	"github.com/a-h/templ"
 	"github.com/omareloui/former"
-	"github.com/omareloui/odinls/internal/api/responder"
-	"github.com/omareloui/odinls/internal/application/core/supplier"
-	"github.com/omareloui/odinls/internal/logger"
-	"github.com/omareloui/odinls/web/views"
+	"github.com/omareloui/phryx/internal/api/responder"
+	"github.com/omareloui/phryx/internal/application/core/supplier"
+	"github.com/omareloui/phryx/internal/logger"
+	"github.com/omareloui/phryx/web/views"
 	"go.uber.org/zap"
 )
 

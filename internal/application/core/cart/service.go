@@ -2,7 +2,7 @@ package cart
 
 import "context"
 
-import jwtadapter "github.com/omareloui/odinls/internal/adapters/jwt"
+import jwtadapter "github.com/omareloui/phryx/internal/adapters/jwt"
 
 // CartService manages the signed-in user's own cart; every method acts on
 // claims.ID's cart and needs claims.

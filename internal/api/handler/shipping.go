@@ -5,10 +5,10 @@ import (
 	"strings"
 
 	"github.com/a-h/templ"
-	"github.com/omareloui/odinls/internal/api/responder"
-	"github.com/omareloui/odinls/internal/application/core/shipping"
-	"github.com/omareloui/odinls/internal/errs"
-	"github.com/omareloui/odinls/web/views"
+	"github.com/omareloui/phryx/internal/api/responder"
+	"github.com/omareloui/phryx/internal/application/core/shipping"
+	"github.com/omareloui/phryx/internal/errs"
+	"github.com/omareloui/phryx/web/views"
 )
 
 func (h *handler) GetShippingZones(w http.ResponseWriter, r *http.Request) (templ.Component, error) {

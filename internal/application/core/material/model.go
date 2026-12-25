@@ -5,7 +5,7 @@ package material
 import (
 	"time"
 
-	"github.com/omareloui/odinls/internal/application/core/supplier"
+	"github.com/omareloui/phryx/internal/application/core/supplier"
 )
 
 type Material struct {

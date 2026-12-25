@@ -11,8 +11,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/omareloui/odinls/internal/adapters/payments/fawry"
-	"github.com/omareloui/odinls/internal/interfaces"
+	"github.com/omareloui/phryx/internal/adapters/payments/fawry"
+	"github.com/omareloui/phryx/internal/interfaces"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -100,11 +100,11 @@ func TestCreateCheckoutAndRefund(t *testing.T) {
 
 	sess, err := g.CreateCheckout(context.Background(), interfaces.CheckoutRequest{
 		MerchantRef: "pay-1", AmountCents: 30050, Currency: "EGP", Description: "Order ABCD-1234",
-		ReturnURL: "https://odin.test/return", WebhookURL: "https://odin.test/webhooks/fawry",
+		ReturnURL: "https://phryx.test/return", WebhookURL: "https://phryx.test/webhooks/fawry",
 	})
 	require.NoError(t, err)
 	assert.Equal(t, "https://atfawry.fawrystaging.com/atfawry/plugin/?token=abc", sess.RedirectURL)
-	assert.Equal(t, sha(merchant+"pay-1"+""+"https://odin.test/return"+"pay-1"+"1"+"300.50"+secureKey), got["signature"])
+	assert.Equal(t, sha(merchant+"pay-1"+""+"https://phryx.test/return"+"pay-1"+"1"+"300.50"+secureKey), got["signature"])
 	item := got["chargeItems"].([]any)[0].(map[string]any)
 	assert.Equal(t, 300.5, item["price"])
 

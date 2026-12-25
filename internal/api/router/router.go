@@ -5,10 +5,10 @@ import (
 	"io/fs"
 	"net/http"
 
-	"github.com/omareloui/odinls/config"
-	"github.com/omareloui/odinls/internal/api/handler"
-	"github.com/omareloui/odinls/internal/api/middleware"
-	"github.com/omareloui/odinls/web/views"
+	"github.com/omareloui/phryx/config"
+	"github.com/omareloui/phryx/internal/api/handler"
+	"github.com/omareloui/phryx/internal/api/middleware"
+	"github.com/omareloui/phryx/web/views"
 )
 
 type Router interface {

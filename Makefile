@@ -3,7 +3,7 @@ watch:
 
 build: templ css
 	@echo "Building the binary..."
-	@go build -o ./tmp/main ./cmd/odinls
+	@go build -o ./tmp/main ./cmd/phryx
 
 templ:
 	@echo "Generating the templates..."

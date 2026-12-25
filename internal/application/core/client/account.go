@@ -8,11 +8,11 @@ import (
 	"strings"
 
 	"github.com/omareloui/formmap"
-	jwtadapter "github.com/omareloui/odinls/internal/adapters/jwt"
-	"github.com/omareloui/odinls/internal/application/core/user"
-	"github.com/omareloui/odinls/internal/errs"
-	"github.com/omareloui/odinls/internal/ids"
-	"github.com/omareloui/odinls/internal/interfaces"
+	jwtadapter "github.com/omareloui/phryx/internal/adapters/jwt"
+	"github.com/omareloui/phryx/internal/application/core/user"
+	"github.com/omareloui/phryx/internal/errs"
+	"github.com/omareloui/phryx/internal/ids"
+	"github.com/omareloui/phryx/internal/interfaces"
 )
 
 // MaxAddresses caps a client's address book.

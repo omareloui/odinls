@@ -2,7 +2,7 @@ package shipping
 
 import "context"
 
-import jwtadapter "github.com/omareloui/odinls/internal/adapters/jwt"
+import jwtadapter "github.com/omareloui/phryx/internal/adapters/jwt"
 
 type ShippingService interface {
 	// GetZones lists every governorate's zone, alphabetically; governorates

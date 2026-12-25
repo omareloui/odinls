@@ -8,14 +8,14 @@ import (
 	"testing"
 	"time"
 
-	"github.com/omareloui/odinls/internal/application/core/client"
-	"github.com/omareloui/odinls/internal/application/core/order"
-	"github.com/omareloui/odinls/internal/application/core/settings"
-	settings_mock "github.com/omareloui/odinls/internal/application/core/settings/mocks"
-	"github.com/omareloui/odinls/internal/application/core/shipping"
-	"github.com/omareloui/odinls/internal/application/core/user"
-	"github.com/omareloui/odinls/internal/interfaces"
-	"github.com/omareloui/odinls/internal/notifications"
+	"github.com/omareloui/phryx/internal/application/core/client"
+	"github.com/omareloui/phryx/internal/application/core/order"
+	"github.com/omareloui/phryx/internal/application/core/settings"
+	settings_mock "github.com/omareloui/phryx/internal/application/core/settings/mocks"
+	"github.com/omareloui/phryx/internal/application/core/shipping"
+	"github.com/omareloui/phryx/internal/application/core/user"
+	"github.com/omareloui/phryx/internal/interfaces"
+	"github.com/omareloui/phryx/internal/notifications"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
@@ -64,8 +64,8 @@ func storeSettings(t *testing.T, s *settings.StoreSettings) *settings_mock.MockS
 }
 
 var store = &settings.StoreSettings{
-	SiteURL: "https://odin.test/", Email: "hello@odin.test", Address: "5 Atelier St, Cairo",
-	InstaPay: "odin@instapay", VodafoneCash: "01001234567",
+	SiteURL: "https://phryx.test/", Email: "hello@phryx.test", Address: "5 Atelier St, Cairo",
+	InstaPay: "phryx@instapay", VodafoneCash: "01001234567",
 }
 
 func newDispatcher(t *testing.T, n *fakeNotifier, cfg notifications.Config) *notifications.Dispatcher {
@@ -117,7 +117,7 @@ func byRecipient(msgs []interfaces.Message, to string) (interfaces.Message, bool
 
 func TestOrderPlaced(t *testing.T) {
 	n := &fakeNotifier{}
-	d := newDispatcher(t, n, notifications.Config{AdminEmails: []string{"admin@odin.test", "owner@odin.test"}})
+	d := newDispatcher(t, n, notifications.Config{AdminEmails: []string{"admin@phryx.test", "owner@phryx.test"}})
 	d.Handle(context.Background(), order.Placed{Order: storefrontOrder()})
 	flush(t, d)
 
@@ -129,19 +129,19 @@ func TestOrderPlaced(t *testing.T) {
 	assert.Equal(t, "We received your order ABCD-1234", cust.Subject)
 	for _, body := range []string{cust.Text, cust.HTML} {
 		assert.Contains(t, body, "Hi Jane,")
-		assert.Contains(t, body, "odin@instapay", "transfer details for the deposit")
-		assert.Contains(t, body, "https://odin.test/account/orders/ABCD1234")
+		assert.Contains(t, body, "phryx@instapay", "transfer details for the deposit")
+		assert.Contains(t, body, "https://phryx.test/account/orders/ABCD1234")
 		assert.Contains(t, body, "Minimal Wallet")
 		assert.Contains(t, body, "650 EGP", "total")
 		assert.Contains(t, body, "12 Abbas St, Nasr City, Cairo")
 	}
 	assert.True(t, strings.HasPrefix(cust.HTML, "<!doctype html>") || strings.HasPrefix(cust.HTML, "<!DOCTYPE html>"))
 
-	adm, ok := byRecipient(sent, "admin@odin.test")
+	adm, ok := byRecipient(sent, "admin@phryx.test")
 	require.True(t, ok)
-	assert.Equal(t, []string{"admin@odin.test", "owner@odin.test"}, adm.To)
+	assert.Equal(t, []string{"admin@phryx.test", "owner@phryx.test"}, adm.To)
 	assert.Contains(t, adm.Subject, "New order ABCD-1234")
-	assert.Contains(t, adm.Text, "https://odin.test/dashboard/orders/665dbe5ac352603c7e73da4f")
+	assert.Contains(t, adm.Text, "https://phryx.test/dashboard/orders/665dbe5ac352603c7e73da4f")
 	assert.Contains(t, adm.Text, "jane@example.com")
 }
 
@@ -172,7 +172,7 @@ func TestStatusChanged(t *testing.T) {
 	}
 	for _, c := range cases {
 		n := &fakeNotifier{}
-		d := newDispatcher(t, n, notifications.Config{AdminEmails: []string{"admin@odin.test"}})
+		d := newDispatcher(t, n, notifications.Config{AdminEmails: []string{"admin@phryx.test"}})
 		ord := storefrontOrder()
 		ord.Status = c.status
 		if c.pickup {
@@ -208,7 +208,7 @@ func TestShippingMentionsCashDue(t *testing.T) {
 func TestCanceled(t *testing.T) {
 	t.Run("by the customer: customer and admins, refund pending", func(t *testing.T) {
 		n := &fakeNotifier{}
-		d := newDispatcher(t, n, notifications.Config{AdminEmails: []string{"admin@odin.test"}})
+		d := newDispatcher(t, n, notifications.Config{AdminEmails: []string{"admin@phryx.test"}})
 		ord := storefrontOrder()
 		ord.Status = order.StatusCanceled
 		ord.CanceledBy = order.CanceledByCustomer
@@ -222,14 +222,14 @@ func TestCanceled(t *testing.T) {
 		cust, _ := byRecipient(sent, "jane@example.com")
 		assert.Contains(t, cust.Text, "As you asked")
 		assert.Contains(t, cust.Text, "We'll refund your 300 EGP deposit")
-		adm, _ := byRecipient(sent, "admin@odin.test")
+		adm, _ := byRecipient(sent, "admin@phryx.test")
 		assert.Contains(t, adm.Text, "changed my mind")
 		assert.Contains(t, adm.Text, "record the refund")
 	})
 
 	t.Run("by staff: customer only, forfeited, with the reason", func(t *testing.T) {
 		n := &fakeNotifier{}
-		d := newDispatcher(t, n, notifications.Config{AdminEmails: []string{"admin@odin.test"}})
+		d := newDispatcher(t, n, notifications.Config{AdminEmails: []string{"admin@phryx.test"}})
 		ord := storefrontOrder()
 		ord.Status = order.StatusCanceled
 		ord.CanceledBy = order.CanceledByStaff
@@ -249,7 +249,7 @@ func TestCanceled(t *testing.T) {
 
 func TestDepositAndRefundEmails(t *testing.T) {
 	n := &fakeNotifier{}
-	d := newDispatcher(t, n, notifications.Config{AdminEmails: []string{"admin@odin.test"}})
+	d := newDispatcher(t, n, notifications.Config{AdminEmails: []string{"admin@phryx.test"}})
 	ord := storefrontOrder()
 
 	ord.Deposit.Status = order.DepositProofSubmitted
@@ -274,7 +274,7 @@ func TestDepositAndRefundEmails(t *testing.T) {
 	require.Len(t, subjects, 4)
 
 	proof := subjects["Deposit proof for order ABCD-1234"]
-	assert.Equal(t, []string{"admin@odin.test"}, proof.To)
+	assert.Equal(t, []string{"admin@phryx.test"}, proof.To)
 	assert.Contains(t, proof.Text, "sent from Ahmed's phone")
 
 	assert.Contains(t, subjects["We couldn't confirm your deposit for order ABCD-1234"].Text, "amount doesn't match")
@@ -291,8 +291,8 @@ func TestAccountEmails(t *testing.T) {
 
 	sent := n.Sent()
 	require.Len(t, sent, 2)
-	assert.Contains(t, sent[0].Text, "https://odin.test/verify-email?token=a%2Bb%2Fc", "site URL from the settings, token escaped")
-	assert.Contains(t, sent[1].Text, "https://odin.test/reset-password?token=tok")
+	assert.Contains(t, sent[0].Text, "https://phryx.test/verify-email?token=a%2Bb%2Fc", "site URL from the settings, token escaped")
+	assert.Contains(t, sent[1].Text, "https://phryx.test/reset-password?token=tok")
 }
 
 func TestBaseURLFallback(t *testing.T) {
