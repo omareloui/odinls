@@ -49,11 +49,14 @@ func (d *Dispatcher) env(ctx context.Context) env {
 	return env{
 		settings: s,
 		store: emails.Store{
-			Name:     views.SiteName,
-			BaseURL:  base,
-			Email:    s.Email,
-			WhatsApp: s.WhatsApp,
-			Address:  s.Address,
+			Name:       views.BrandName,
+			Descriptor: views.BrandDescriptor,
+			Domain:     views.BrandDomain,
+			Handle:     views.BrandHandle,
+			BaseURL:    base,
+			Email:      s.Email,
+			WhatsApp:   s.WhatsApp,
+			Address:    s.Address,
 		},
 	}
 }
@@ -281,7 +284,7 @@ func paidOnlineEmail(en env, ev order.PaidOnline) emails.Email {
 		Subject:    fmt.Sprintf("Payment received for order %s", ref(ord)),
 		Preheader:  p,
 		Greeting:   greeting(ord.CustomerName),
-		Heading:    "Thank you, your payment is in",
+		Heading:    "Your payment is in",
 		Paragraphs: paras,
 		Order:      summary(ord),
 		Action:     orderAction(en, ord, "View your order"),
@@ -324,7 +327,7 @@ func statusEmail(en env, ord *order.Order) (emails.Email, bool) {
 	case order.StatusInProgress:
 		em.Subject = fmt.Sprintf("Order %s is being crafted", r)
 		em.Heading = "We've started crafting"
-		em.Paragraphs = []string{"Our craftsmen have started on your order. Every piece is made by hand, so it takes a little time, and we'll email you when it's on its way."}
+		em.Paragraphs = []string{"We've started on your order. Each piece is cut and stitched by hand, so it takes time. We'll email you when it leaves the atelier."}
 	case order.StatusShipping:
 		due := ord.RemainingAmount()
 		if ord.ShippingMethod == shipping.Pickup {
@@ -353,8 +356,8 @@ func statusEmail(en env, ord *order.Order) (emails.Email, bool) {
 	case order.StatusCompleted:
 		em.Subject = fmt.Sprintf("Order %s is complete", r)
 		em.Heading = "Thank you"
-		em.Paragraphs = []string{"Your order is complete. We hope you enjoy it for years to come, and leather only gets better with use."}
-		em.Action = &emails.Action{Label: "Visit the shop", URL: en.link("/products")}
+		em.Paragraphs = []string{"Your order is complete. Use it every day: the leather softens and darkens with wear, and only gets better."}
+		em.Action = &emails.Action{Label: "Back to the shop", URL: en.link("/products")}
 	default:
 		return emails.Email{}, false
 	}
@@ -569,7 +572,7 @@ func resetEmail(en env, ev user.PasswordResetRequested) emails.Email {
 		Preheader:  "A link to choose a new password.",
 		Greeting:   greeting(ev.Name.FullName()),
 		Heading:    "Reset your password",
-		Paragraphs: []string{"Someone, hopefully you, asked to reset the password of your account. Choose a new one with the button below."},
+		Paragraphs: []string{fmt.Sprintf("We received a request to reset the password of your %s account. Choose a new one with the button below.", en.store.Name)},
 		Action:     &emails.Action{Label: "Choose a new password", URL: en.link(views.ResetPasswordPath + "?token=" + url.QueryEscape(ev.Token))},
 		Footnote:   "The link works once, for an hour. If you didn't ask for it, ignore this email: your password won't change.",
 	}

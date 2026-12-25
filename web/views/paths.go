@@ -24,9 +24,6 @@ func DashURL(parts ...string) templ.SafeURL {
 	return templ.SafeURL(DashPath(parts...))
 }
 
-// SiteName is the store's name, as shown to customers.
-const SiteName = siteName
-
 // Pages reached from email links (and the forms that send them).
 const (
 	VerifyEmailPath    = "/verify-email"

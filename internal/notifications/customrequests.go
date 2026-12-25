@@ -135,7 +135,7 @@ func requestDeclinedEmail(en env, r *customrequest.CustomRequest) emails.Email {
 		Greeting: greeting(r.CustomerName),
 		Heading:  "We can't take this one on",
 		Paragraphs: []string{
-			"Thank you for thinking of us. Unfortunately we can't make this piece for you.",
+			"Thank you for thinking of us. This isn't a piece we can make for you.",
 		},
 		Action: &emails.Action{Label: "Browse the shop", URL: en.link("/products")},
 	}

@@ -10,9 +10,17 @@ import (
 	"strings"
 )
 
+// markPath is the header mark, a chalk PNG for the cobalt band.
+const markPath = "/images/brand/mark-email-chalk.png"
+
 // Store is the sender's details, for the header and footer.
 type Store struct {
 	Name string
+	// Descriptor sits under the name in the header (e.g. "Leather Atelier").
+	Descriptor string
+	// Domain and Handle sign the footer (e.g. "byphryx.com", "@byphryx").
+	Domain string
+	Handle string
 	// BaseURL is the site's origin, without a trailing slash.
 	BaseURL  string
 	Email    string
@@ -127,7 +135,7 @@ func (e Email) Text() string {
 		line("")
 	}
 	line("-- ")
-	line(e.Store.Name)
+	line(e.Store.signature())
 	for _, s := range e.Store.contact() {
 		line(s)
 	}
@@ -158,11 +166,31 @@ func (o *OrderSummary) totals() []Detail {
 	return rows
 }
 
+// signature is the footer's brand line: "Phryx · byphryx.com · @byphryx".
+func (s Store) signature() string {
+	parts := []string{}
+	for _, p := range []string{s.Name, s.Domain, s.Handle} {
+		if p != "" {
+			parts = append(parts, p)
+		}
+	}
+	return strings.Join(parts, " · ")
+}
+
+// homeURL is where the header links: the site, else the brand domain.
+func (s Store) homeURL() string {
+	switch {
+	case s.BaseURL != "":
+		return s.BaseURL
+	case s.Domain != "":
+		return "https://" + s.Domain
+	}
+	return "#"
+}
+
+// contact is the store settings' contact lines, under the signature.
 func (s Store) contact() []string {
 	var out []string
-	if s.BaseURL != "" {
-		out = append(out, s.BaseURL)
-	}
 	if s.Email != "" {
 		out = append(out, s.Email)
 	}
@@ -205,12 +233,12 @@ func qty(n int) string {
 }
 
 func totalStyle(strong, first bool) string {
-	s := "padding:6px 0 0;font-size:14px;color:" + cWalnut + ";"
+	s := "padding:6px 0 0;font-size:14px;color:" + cMuted + ";"
 	if first {
-		s = "padding:12px 0 0;font-size:14px;color:" + cWalnut + ";"
+		s = "padding:12px 0 0;font-size:14px;color:" + cMuted + ";"
 	}
 	if strong {
-		s += "font-weight:600;color:" + cEspresso + ";"
+		s += "font-weight:500;color:" + cInk + ";"
 	}
 	return s
 }
